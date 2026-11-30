@@ -102,3 +102,18 @@
   plots, importing `scripts/plot_bench.py` so it cannot drift from the committed
   PNGs. Executed with `uvx --from jupyterlab --with matplotlib`; no new repo
   dependency and no pandas. `BENCHMARKS.md`/`README.md` point to it.
+- 2026-11-27 — Reviewed and fixed the LaTeX reports for Labs 1–3: section
+  numbering now prints `chapter.section` (so every `§x.y` reference resolves),
+  figure captions use `\thefigure` instead of hard-coded `Hình 6.x`, the TOC
+  chapter box fits `VIII`/`IX`, Lab 1's benchmark environment table and text now
+  match the committed `bench_environment.txt` (governor `performance`,
+  CPU pinning, High performance/AC), the cover shows `\ReportClass`, and wrong
+  cross-references (`§9.2`, `§7.1`) were corrected. `\texttt` now breaks only at
+  path separators, which removes the mid-word splits in the requirement tables.
+  PDFs were not regenerated.
+- 2026-11-28 — Audited Lab 4 and wrote `docs/missing/lab4.md`. Ubuntu state
+  re-verified: `ctest` 5/5, KAT 31/31, `md5` rejected. Only core gap is the TLS
+  deployment (8 self-deducted points); Windows build/test and benchmark are
+  optional and scripted; full chosen-prefix (+10) is marked as skip. Document
+  includes the exact Windows checklist, the local-CA TLS fallback, the YAGNI
+  list and the regrade (97 → 105 after TLS). No Lab 4 code changed.
