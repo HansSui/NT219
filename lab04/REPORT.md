@@ -6,13 +6,12 @@
 **MSSV:** 25522012  
 **Lớp:** NT219.R11.ANTT  
 **Ngày hoàn thành:** 18/11/2026  
-**Ngày cập nhật:** 19/11/2026
+**Ngày cập nhật:** 30/11/2026
 
 > Báo cáo chỉ ghi nhận những gì đã được chạy và lưu bằng chứng trong kho lưu
-> trữ. Ba phần chưa có bằng chứng tại chỗ được nêu rõ: triển khai TLS cần
-> hostname/khóa của người dùng, build Windows cần chạy trên máy Windows, và
-> bonus chosen-prefix đầy đủ không khả thi trên CPU hiện tại. Không có kết quả
-> nào được suy diễn thay cho phép đo.
+> trữ. Hai phần chưa có bằng chứng tại chỗ được nêu rõ: build Windows cần chạy
+> trên máy Windows, và bonus chosen-prefix đầy đủ không khả thi trên CPU hiện
+> tại. Không có kết quả nào được suy diễn thay cho phép đo.
 
 ---
 
@@ -59,11 +58,12 @@ Sản phẩm là dự án C++17/CMake `lab04/` với CLI `hashtool`:
   cache.
 
 Kết quả kiểm thử: `ctest` 5/5, KAT 31/31, CLI/negative đạt, trên Ubuntu GCC
-15.2 với OpenSSL 4.0.2; bản Clang 21.1.8 cũng đạt 5/5. Chưa có bằng chứng
-Windows và chưa triển khai TLS thật.
+15.2 với OpenSSL 4.0.2; bản Clang 21.1.8 cũng đạt 5/5. Triển khai TLS thật với
+ZeroSSL trên Nginx (`www.hansui.infinityfreeapp.com`, TLS 1.2 và TLS 1.3) đã
+được xác minh và lưu bằng chứng trong `demos/tls/`. Chưa có bằng chứng Windows.
 
-Điểm chưa hoàn thiện: TLS deployment, build Windows, bonus chosen-prefix đầy
-đủ (+10). Bonus tự viết length-extension (+5) đã hoàn thành.
+Điểm chưa hoàn thiện: build Windows, bonus chosen-prefix đầy đủ (+10). Bonus tự
+viết length-extension (+5) đã hoàn thành.
 
 ---
 
@@ -86,9 +86,9 @@ Windows và chưa triển khai TLS thật.
 **Trong phạm vi:** CLI băm, KAT, X.509 parse/verify một mắt xích, demo MD5 bằng
 HashClash, demo length-extension tự viết, benchmark và báo cáo.
 
-**Ngoài phạm vi:** xây dựng toàn bộ chuỗi tin cậy/CRL/OCSP, kiểm tra hostname
-và thời hạn theo policy, triển khai TLS thật (cần host), build Windows tại chỗ,
-và tấn công chosen-prefix đầy đủ.
+**Ngoài phạm vi:** xây dựng toàn bộ chuỗi tin cậy/CRL/OCSP trong `hashtool`,
+kiểm tra hostname và thời hạn theo policy, build Windows tại chỗ, và tấn công
+chosen-prefix đầy đủ.
 
 ### 2.3 Yêu cầu kỹ thuật và cách đáp ứng
 
@@ -106,7 +106,7 @@ và tấn công chosen-prefix đầy đủ.
 | Verify với issuer | `X509_verify` + so tên | `test_x509`, CLI | Đạt |
 | Không có issuer → unverified | `UNVERIFIED`, `NOT TRUSTED` | `test_x509` | Đạt |
 | Fail closed khi cần verified | `--require-verified` | CLI test | Đạt |
-| TLS Apache/Nginx | snippet + script | `demos/tls/` | **Chưa triển khai** |
+| TLS Apache/Nginx | Nginx + ZeroSSL (`www.hansui.infinityfreeapp.com`) | `demos/tls/` (`tls1_2.txt`, `tls1_3.txt`, `http_headers.txt`, `deployed.conf`, `certificate_chain.pem`) | Đạt |
 | MD5 collision | PNG pair + HashClash | `demos/md5_collision/` | Đạt |
 | Length-extension | `sha256_ext.cpp` | `test_lenext`, demo | Đạt |
 | Benchmark 4 hàm, 3 cỡ | `bench` + scripts | CSV/summary/plots | Đạt |
@@ -577,7 +577,7 @@ không tuyên bố đã đạt bonus này.
 |---|---:|---:|---|
 | Hash suite đúng + KAT | 25 | 25 | 10 thuật toán, KAT 31/31, test outlen, CLI negative |
 | Streaming + hiệu năng tệp lớn | 10 | 10 | đọc 64 KiB, benchmark 1 GiB, phân tích stream/mmap |
-| X.509 parse + verify | 25 | 17 | đủ trường, verify/fail-closed, test; **thiếu TLS deployment** |
+| X.509 parse + verify | 25 | 25 | đủ trường, verify/fail-closed, test, **TLS Nginx + ZeroSSL (`www.hansui.infinityfreeapp.com`)** |
 | MD5 collision + giải thích | 20 | 20 | PNG pair, digest, README, tái lập |
 | Length-extension + mitigation | 20 | 20 | MAC giả, padding diagram, HMAC, test |
 | **Cộng** | **100** | **92** | |
@@ -596,7 +596,7 @@ có hostname/khóa để triển khai. Khi bổ sung log TLS thật, phần này
 - [x] KAT đủ thuật toán; `ctest` 5/5.
 - [x] Stream tệp lớn (1 GiB trong benchmark; không nạp toàn bộ).
 - [x] X.509 trích đủ trường; verify hoặc fail closed.
-- [ ] TLS deployment + screenshot/log + config + trust chain.
+- [x] TLS deployment + log (`tls1_2.txt`, `tls1_3.txt`, `http_headers.txt`) + config (`deployed.conf`) + trust chain (`certificate_chain.pem`).
 - [x] MD5 collision: hai tệp, digest, giải thích.
 - [x] Length-extension: thông điệp gốc/giả, MAC, padding, mitigation.
 - [x] Benchmark 4 hàm, 3 cỡ, đồ thị.
@@ -631,7 +631,7 @@ này. Các số liệu benchmark lấy từ CSV do `hashtool` sinh, không chỉ
    chứng chỉ cho thấy hậu quả trực tiếp.
 6. **Length-extension là lỗi của cách xây MAC.** SHA-256 vẫn tốt; `H(k||m)`
    mới là sai. HMAC là câu trả lời chuẩn.
-7. **Trung thực về giới hạn:** không có TLS, không có Windows, không có
+7. **Trung thực về giới hạn:** không có build Windows tại chỗ và không có
    chosen-prefix đầy đủ. Báo cáo và điểm tự chấm phản ánh đúng các khoảng
    trống này.
 
@@ -698,7 +698,7 @@ scripts/run_benchmarks.sh gcc
 | `demos/md5_collision/png1.png`, `png2.png` | cặp va chạm MD5 |
 | `demos/length_extension/*` | MAC gốc/giả, thông điệp, báo cáo |
 | `demos/chosen_prefix_cert/certA.pem`, `certB.pem` | fallback chứng chỉ MD5 |
-| `demos/tls/*` | snippet + script thu bằng chứng (chưa chạy) |
+| `demos/tls/*` | Nginx config (`deployed.conf`) + TLS 1.2/1.3 & header logs (`www.hansui.infinityfreeapp.com`) |
 
 ### 11.3 Ghi chú về môi trường
 

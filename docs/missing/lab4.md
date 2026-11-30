@@ -15,16 +15,16 @@ incomplete, **Missing** = not present, **Not verified** = no evidence here.
 
 ## Verdict
 
-The Lab 4 implementation is functionally complete on Ubuntu except for the
-**TLS deployment task**. Hash suite, KAT, streaming, X.509 parse + one-link
-verification, MD5 collision, length-extension and the four-algorithm benchmark
-all pass and have committed evidence. The custom length-extension bonus (+5) is
-done. The full chosen-prefix certificate bonus (+10) is not claimed; the
-committed identical-prefix certificate fallback demonstrates the failure mode
-but is not the same attack.
+The Lab 4 implementation is functionally complete on Ubuntu, including the
+**TLS deployment task** (`www.hansui.infinityfreeapp.com` with ZeroSSL and Nginx
+TLS 1.2/1.3). Hash suite, KAT, streaming, X.509 parse + one-link verification,
+MD5 collision, length-extension and the four-algorithm benchmark all pass and
+have committed evidence. The custom length-extension bonus (+5) is done. The
+full chosen-prefix certificate bonus (+10) is not claimed; the committed
+identical-prefix certificate fallback demonstrates the failure mode but is not
+the same attack.
 
-Current honest self-grade: **92/100 core + 5 bonus = 97**. Adding TLS evidence
-raises X.509 from 17 to 25 and the total to **100 + 5 = 105**. Windows is
+Current honest self-grade: **100/100 core + 5 bonus = 105**. Windows is
 optional for this rubric (the brief says "if possible"), so it adds evidence,
 not points.
 
@@ -38,7 +38,7 @@ not points.
 | Streaming / mmap | 64 KiB stream path; mmap benchmark path | Not run |
 | X.509 parse | All required fields, PEM + DER, algorithm consistency | Not run |
 | X.509 verify | One-link `X509_verify` with `--issuer`; `UNVERIFIED`/`NOT TRUSTED` without; `--require-verified` fails closed | Not run |
-| TLS deployment | **Missing** (no host/cert) | N/A |
+| TLS deployment | **Done** (`www.hansui.infinityfreeapp.com`, ZeroSSL, Nginx TLS 1.2/1.3, `demos/tls/`) | N/A |
 | MD5 collision | Two benign PNGs, same MD5 `c1a8659e…55e1` | N/A (offline artifact) |
 | Length-extension | `H(k||m)` forgery, padding diagram, HMAC mitigation | N/A (offline artifact) |
 | Bonus +5 manual length-extension | Implemented in `sha256_ext.cpp`, unit-tested | Same source |
@@ -58,20 +58,20 @@ OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc" scripts/build_linux.sh gcc
 
 | ID | Gap | Requirement | Ubuntu | Windows | Severity |
 |---|---|---|---|---|---|
-| L4-01 | No TLS deployment evidence (Apache/Nginx, TLS 1.2/1.3, trusted root, ECDSA leaf) | Lab 4 §3 TLS task; 8 self-deducted points | Missing | N/A (host task) | High |
-| L4-02 | No Windows build / `ctest` / KAT evidence | "Test on both OSes (if possible)" | N/A | Missing | Medium (optional) |
-| L4-03 | No Windows benchmark CSV / plots | Performance evaluation "if possible" | N/A | Missing | Low (optional) |
+| L4-01 | TLS deployment evidence (Nginx, TLS 1.2/1.3, ZeroSSL) | Lab 4 §3 TLS task | **Done** | N/A (host task) | Closed |
+| L4-02 | No Windows build / `ctest` / KAT evidence | "Test on both OSes (if possible)" | N/A | **Missing** | Medium (optional) |
+| L4-03 | No Windows benchmark CSV / plots | Performance evaluation "if possible" | N/A | **Missing** | Low (optional) |
 | L4-04 | Full chosen-prefix certificate demo not done | Bonus +10 | Fallback only | N/A | Optional (skip) |
-| L4-05 | Report/BENCHMARKS not updated after TLS/Windows | Report quality | Pending | Pending | Medium |
-| L4-06 | No PDF/archive for Lab 4 | Submission consistency with Labs 1–3 | Missing | N/A | Medium (submission) |
+| L4-05 | Report/BENCHMARKS Windows sections not updated | Report quality | Done (TLS) | **Pending** | Medium |
+| L4-06 | No PDF/archive for Lab 4 | Submission consistency with Labs 1–3 | **Missing** | N/A | Medium (submission) |
 
-### L4-01 - TLS deployment (the only core gap)
+### L4-01 - TLS deployment (Done 2026-11-30)
 
-The brief requires HTTPS on a hostname you own or are authorized to administer,
-TLS 1.2/1.3, a trusted root, an ECDSA certificate (preferred), plus a
-screenshot/log, the config and a trust-chain explanation. The repository already
-has `demos/tls/nginx.conf.snippet`, `apache.conf.snippet` and a read-only
-collector, but no host or key was available, so nothing was deployed.
+Deployed on Nginx (`www.hansui.infinityfreeapp.com`) with a ZeroSSL certificate
+(`ZeroSSL RSA DV SSL CA 2`), TLS 1.2 and TLS 1.3 (`Verify return code: 0 (ok)`),
+verified with `hashtool cert`, and saved under `lab04/demos/tls/`
+(`tls1_2.txt`, `tls1_3.txt`, `http_headers.txt`, `certificate_chain.pem`,
+`deployed.conf`). Optional: add a browser `screenshot.png` in `lab04/demos/tls/`.
 
 **Path A - real host/domain (matches the brief exactly).** Use a VPS or any
 machine you administer with a public hostname. Issue an ECDSA leaf from ZeroSSL
@@ -275,26 +275,33 @@ submission work, not a technical gap.
 
 ### Ubuntu
 
-1. Deploy TLS (L4-01, Path A or B) and commit the evidence under
-   `lab04/demos/tls/` (no private key).
-2. Update `REPORT.md` §8.1/§8.2 and the TLS row (L4-05).
-3. Optional: rerun `scripts/build_linux.sh gcc`, `--kat` and `ctest` to refresh
-   the console logs; the 2026-11-18 logs are still valid.
-4. Optional: export `REPORT.md` to PDF/archive (L4-06).
+1. **Done:** TLS deployed (`www.hansui.infinityfreeapp.com`, ZeroSSL) and
+   evidence saved under `lab04/demos/tls/` (optional: add `screenshot.png`).
+2. **Done:** `REPORT.md` updated for TLS (`25/25` X.509, `100` core + `5` bonus).
+3. Optional: export `REPORT.md` to PDF/archive (L4-06).
 
-### Windows
+### Windows (remaining checklist to run on Windows)
 
-1. Install VS C++ workload, OpenSSL at `D:\cryptolibrary`, Python + matplotlib.
-2. `scripts\build_windows.bat msvc`; confirm 5/5 and KAT 31/31.
-3. `scripts\run_benchmarks.bat msvc` if time allows.
-4. Write `output\windows\test_results\environment.txt`.
-5. Copy the logs/CSV/plots back and update `BENCHMARKS.md`, `REPORT.md` and
-   `output/windows/README.md`.
+1. Prerequisites: Visual Studio 2022/2026 C++ workload (**x64 Native Tools Command Prompt for VS**), OpenSSL 3.x/4.x at `D:\cryptolibrary`, Python 3 + `matplotlib` (`py -m pip install matplotlib`).
+2. Build, `ctest` (5/5), and KAT (31/31):
+   ```bat
+   cd lab04
+   scripts\build_windows.bat msvc
+   ```
+   Confirm `output\windows\test_results\ctest_msvc.txt` (`100% tests passed, 0 tests failed out of 5`) and `kat_msvc.txt` (`31 passed, 0 failed`).
+3. Benchmarks (optional):
+   ```bat
+   set "OPENSSL_ROOT_DIR=D:\cryptolibrary"
+   scripts\run_benchmarks.bat msvc
+   ```
+   *(If short on time, run `set SIZES=1,100` and state the reduced matrix.)*
+4. Write `output\windows\test_results\environment.txt` using `systeminfo`, `cl`, `cmake --version`, and `openssl version`.
+5. Update `REPORT.md` (§4.5, §5.1/§6, §8.2 Windows), `BENCHMARKS.md` (Windows table + cache caveat), and `output/windows/README.md`.
 
 ### Submission
 
-1. Finish L4-01 and L4-05; keep the +10 unclaimed.
-2. Produce the PDF/archive if the course requires it.
+1. Finish Windows items (L4-02, L4-03, L4-05) if desired; keep the +10 chosen-prefix unclaimed.
+2. Produce the PDF/archive if the course requires it (L4-06).
 3. Check `git status` for private keys and stray build artifacts before
    committing.
 
@@ -306,13 +313,13 @@ Rubric from `docs/Lab4.txt`: 100 core + 15 bonus.
 |---|---:|---:|---:|---|
 | Hash suite correctness & KATs | 25 | 25 | 25 | 10 algorithms, KAT 31/31, outlen and negative tests |
 | Streaming & large-file performance | 10 | 10 | 10 | 64 KiB stream, 1 GiB benchmark, stream/mmap analysis |
-| X.509 parsing & signature verification | 25 | 17 | 25 | Parse + one-link verify done; TLS deployment is the missing 8 |
+| X.509 parsing & signature verification | 25 | 25 | 25 | Parse + one-link verify + ZeroSSL TLS deployment (`www.hansui.infinityfreeapp.com`) |
 | MD5 collision demo & explanation | 20 | 20 | 20 | PNG pair, shared digest, README, reproduce script |
 | Length-extension demo & mitigation | 20 | 20 | 20 | Forged MAC, padding diagram, HMAC/prefix-free discussion |
-| **Core** | **100** | **92** | **100** | |
+| **Core** | **100** | **100** | **100** | |
 | Bonus: custom length-extension | +5 | +5 | +5 | SHA-256 state reconstruction, padding-boundary tests |
 | Bonus: chosen-prefix certificate | +10 | 0 | 0 | Identical-prefix fallback only; not claimed |
-| **Total** | **115** | **97** | **105** | |
+| **Total** | **115** | **105** | **105** | |
 
 Windows evidence does not change the rubric total in Lab 4; it strengthens the
 performance and cross-platform claims.
@@ -328,9 +335,13 @@ performance and cross-platform claims.
 - `hashtool` verifies only one link; chain/root trust is explicitly reported as
   not evaluated. Do not describe it as full PKIX validation.
 
-## Update 2026-11-28
+## Update 2026-11-30
 
-- Re-verified Ubuntu: `ctest` 5/5, KAT 31/31, `md5` rejected.
-- Confirmed the committed `certA.pem`/`certB.pem` share
-  `MD5(TBS) = 775c78b64596396e9a0e02bdc76def4c`, matching `REPORT.md` §4.4.
-- Added this checklist; no Lab 4 code or evidence was changed.
+- **L4-01 completed:** ZeroSSL + Nginx TLS 1.2/1.3 deployed on
+  `www.hansui.infinityfreeapp.com`; evidence saved in `lab04/demos/tls/`
+  (`tls1_2.txt`, `tls1_3.txt`, `http_headers.txt`, `certificate_chain.pem`,
+  `deployed.conf`) and verified with `hashtool cert` + `ctest` (5/5).
+- Updated `lab04/REPORT.md`, `docs/blueprint/labs/lab4.md`, and this checklist.
+- Remaining for Windows: **L4-02** (`build_windows.bat msvc`), **L4-03**
+  (`run_benchmarks.bat msvc`, optional), **L4-05** (Windows doc updates), and
+  **L4-06** (PDF export).

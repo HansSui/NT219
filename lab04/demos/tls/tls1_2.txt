@@ -1,0 +1,138 @@
+Connecting to 127.0.0.1
+depth=2 C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46
+verify return:1
+depth=1 C=AT, O=ZeroSSL GmbH, CN=ZeroSSL RSA DV SSL CA 2
+verify return:1
+depth=0 CN=www.hansui.infinityfreeapp.com
+verify return:1
+CONNECTED(00000004)
+---
+Certificate chain
+ 0 s:CN=www.hansui.infinityfreeapp.com
+   i:C=AT, O=ZeroSSL GmbH, CN=ZeroSSL RSA DV SSL CA 2
+   a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Nov 30 00:00:00 2026 GMT; NotAfter: Feb 28 23:59:59 2027 GMT
+-----BEGIN CERTIFICATE-----
+MIIFsjCCBBqgAwIBAgIQUiJ3t+cUYjogoqaoZcINxTANBgkqhkiG9w0BAQsFADBG
+MQswCQYDVQQGEwJBVDEVMBMGA1UEChMMWmVyb1NTTCBHbWJIMSAwHgYDVQQDExda
+ZXJvU1NMIFJTQSBEViBTU0wgQ0EgMjAeFw0yNjExMzAwMDAwMDBaFw0yNzAyMjgy
+MzU5NTlaMCkxJzAlBgNVBAMTHnd3dy5oYW5zdWkuaW5maW5pdHlmcmVlYXBwLmNv
+bTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANC0rl1SQLcq71m8BD4K
+WQxgHBKw+MM7M/IIOC1qxW8zejRQgsxwDxXG07dw0Cmxw+xqGEaWOFcQabqjJ+uI
+x1tC5r18Lok7TxApByIFcURQnPPa8VXLfj/LWR6hqgjBDJNwFJjCIATuQJrGqcGh
+rhoq/Gy6QmBQUZUAkhCevckVw4QZwrI0/5EWzFbZ08c255x+FkXTTMlQdCXWezOw
+4LlAxm9twF8A2IKdjIst+aORljzK+eFtlQFt1H1hGBTC9vmihnaanPxIBs1K2Zot
+FimQ8KGVRKPxaHU4xRnH8jpdgI09NQduqkd8IVY0uyl7NdrzcJDdn1Mf7pTVgnDv
+5MMCAwEAAaOCAjcwggIzMB8GA1UdIwQYMBaAFEu++naEI0QEuc6+MW/p9TIG/wxX
+MB0GA1UdDgQWBBQyfNrvVi3BwssCdGLTaqsjZOcvQzAOBgNVHQ8BAf8EBAMCBaAw
+DAYDVR0TAQH/BAIwADATBgNVHSUEDDAKBggrBgEFBQcDATATBgNVHSAEDDAKMAgG
+BmeBDAECATBuBggrBgEFBQcBAQRiMGAwOQYIKwYBBQUHMAKGLWh0dHA6Ly9jcnQu
+c2VjdGlnby5jb20vWmVyb1NTTFJTQURWU1NMQ0EyLmNydDAjBggrBgEFBQcwAYYX
+aHR0cDovL29jc3Auc2VjdGlnby5jb20wKQYDVR0RBCIwIIIed3d3LmhhbnN1aS5p
+bmZpbml0eWZyZWVhcHAuY29tMIIBDAYKKwYBBAHWeQIEAgSB/QSB+gD4AHYARqI5
+Z8YNtkaHxm89+ZmUdpOmphEghFfVVefj0KHZtkYAAAGiLGXlIQAABAMARzBFAiAz
+6tlynYlCxuL4G/p6PgdryICgXbvao01zNvivbC7O5wIhAO4JSHJukURFf2rJIhTn
+01AG7xP7VocOKnbz6LmXMb6RAH4AjspHC6zeavOiBrCkeoS3Rv4fxr+VPiXmm07k
+AkjzxugAAAGiLGXopAAIAAAFAFy2l9kEAwBHMEUCICyHPc6cIzjGzVPMu6FZIroC
+mDdg3AF+4W0lpel5y3GqAiEA8zyrZYunhUWfwjQQqkh92XwPyTTNj1QW6wq1w1Dq
+JPAwDQYJKoZIhvcNAQELBQADggGBAHYIREaUTT+RSwRgzzjtHMvD6HeTiH0W9Pde
+AQmvuVlvER6su+fcEi7ji4vM5OYi+7yUAmNs4A2zc4wxPlVXDHJ3En7bOo9Rhj+c
+ORwDTsa3qhg8wK5yBjavw7J4txkQVzDZFZ8KgRdHoBtPUQi7lid1IgJJMw5BzHqU
+1GRqdP8lYRZdVmoKEl9ZH7VnnukHR4Re2/iycqFF2TD1amGZq0SasrrE1OMQZKxQ
+oPHmVYmTmBMWadupUMbdznzI0IDnQxYUYZsiMxtrLWckAmpqnAvZ+1swctgl/wbK
+aMV8LSmENcqtMTONjLlFj1YI4ZZ3iZMKAYNyMonbuHFWLiFwtQok2mSOw9gKak2e
+3K4RPYW7rmRCxTSVTYuBnSVfl6fLX+5XY5yZjxKwTjD9la5epNkgDnXbWbfMjo0b
+3DKyKXl+WAsNR32SqwhsPPJcBxVH4/znU2FeOMwyTfekOmSSmG/nwPhV6geuSn1Q
+dCqL7l7k8uwg0ZfG5hr9aGFwKhEKlA==
+-----END CERTIFICATE-----
+ 1 s:C=AT, O=ZeroSSL GmbH, CN=ZeroSSL RSA DV SSL CA 2
+   i:C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46
+   a:PKEY: RSA, 3072 (bit); sigalg: sha384WithRSAEncryption
+   v:NotBefore: Sep 24 00:00:00 2025 GMT; NotAfter: Sep 23 23:59:59 2035 GMT
+-----BEGIN CERTIFICATE-----
+MIIGITCCBAmgAwIBAgIRANCpCCVfjlDl8zltERRwKjcwDQYJKoZIhvcNAQEMBQAw
+XzELMAkGA1UEBhMCR0IxGDAWBgNVBAoTD1NlY3RpZ28gTGltaXRlZDE2MDQGA1UE
+AxMtU2VjdGlnbyBQdWJsaWMgU2VydmVyIEF1dGhlbnRpY2F0aW9uIFJvb3QgUjQ2
+MB4XDTI1MDkyNDAwMDAwMFoXDTM1MDkyMzIzNTk1OVowRjELMAkGA1UEBhMCQVQx
+FTATBgNVBAoTDFplcm9TU0wgR21iSDEgMB4GA1UEAxMXWmVyb1NTTCBSU0EgRFYg
+U1NMIENBIDIwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQCnXX3Qm/G+
+ujylvYIkhJ53ZZ7XM03vXY03sCnO9VWjwMsV0qCQMlvhuRiJwrm4M5jgGehxIiCR
+1qT0AyL2rHTWJR07vjJzuNmp7uoKu3HKwixBk9QuXD5aliO8/EDbzdZDcG/Hm5pC
+mOeusLtds/UE/Iq24nw5WpcgZE5Ly+F/yCYDuEa7hXLJAPM5SecJIblG1OQ3ukMl
+HHNBbDxBpGWTyDudd0DTed0NTgCPs1t8RZPhW9Gt/8nDwFX0pQ4eHfPEB8c6eNl2
+sRr2Afp1YErakR+53yEX2SXc2Kz0fbTlUc+To0ULGcJiWNyZwj//DTZ+M4xxsT2T
+qjQ4Xfvm2EUTymrXDrh1Pm/wkBouu860c6eeQfNlKlccUyHOSeKCtPIWreMvH3Be
+Ydeu3DwI8lefn/VUhSB2Bbz7hX3qz3oMmtSTmWhTnobyKlx1L2b/oloaqpy1cBc/
+QiLRSOptYGPjZtX0pRrTVKQXeP2rPUk0y5q/40WRpugSlHCX6aceWnsCAwEAAaOC
+AW8wggFrMB8GA1UdIwQYMBaAFFZzWGSV+ZIasBIqBGJ5oUAViCFJMB0GA1UdDgQW
+BBRLvvp2hCNEBLnOvjFv6fUyBv8MVzAOBgNVHQ8BAf8EBAMCAYYwEgYDVR0TAQH/
+BAgwBgEB/wIBADATBgNVHSUEDDAKBggrBgEFBQcDATATBgNVHSAEDDAKMAgGBmeB
+DAECATBUBgNVHR8ETTBLMEmgR6BFhkNodHRwOi8vY3JsLnNlY3RpZ28uY29tL1Nl
+Y3RpZ29QdWJsaWNTZXJ2ZXJBdXRoZW50aWNhdGlvblJvb3RSNDYuY3JsMIGEBggr
+BgEFBQcBAQR4MHYwTwYIKwYBBQUHMAKGQ2h0dHA6Ly9jcnQuc2VjdGlnby5jb20v
+U2VjdGlnb1B1YmxpY1NlcnZlckF1dGhlbnRpY2F0aW9uUm9vdFI0Ni5wN2MwIwYI
+KwYBBQUHMAGGF2h0dHA6Ly9vY3NwLnNlY3RpZ28uY29tMA0GCSqGSIb3DQEBDAUA
+A4ICAQCJ/3v2/vdexHsdVyXL9aCTQE01YXl23866TVM/LgRpRW+kneZXXZxP0hy4
+GnvlqUcxTq97B6qPdQcQxQxpGne7CRn0nWauzqieMcJzYl3fDC2Q/ANyPhyrbwCI
+zx9EsRrgfjvuJCaUMtlfYpKqBUYiPOCPAN0HdrLD5hU6oV1tvWVsUzTA43skC3uH
+wQM5YPIk0NDJFw3NhQPOIOwbq09T+SYSEZvsJ3t4sA4H3gh03RETNaAwTcTNS/+u
+1tAeQUZZmKQyLWYLyoxvbISp/MFr9xqhDqrpAurYVNeiLJ5+4/WZPml20yNZjcxV
+KKqRYdEurl8rmI2toCnCDWiEcTDvoYGtz60eYIt7VJID4DrCjTxAWTWh2T5ag2pK
+ryNJGt8BFGLtjeD774SxAFn5MGYBVvEK4LXmCjVX78pb6/0Dceo71dlQUK68yftb
++yTeyoqjwgk2L8vNSrkj6UTkvvqXSONFuVU7bvC0O/9bi5MXBv7QUivMNxDsTtaT
+IZO7PsSCRmLraQM2EPBgbNL9lRSEYi4Hj+NicT/e87pbhv88k0oec9xGcnkcvZpN
+sJBz78mkZfeFIIjh02e2y9ke/Fqw1FbdhHtU2myaFnX0sRyGLmI/vzXSwyvT+Kxl
+Wx8FV64z2PBdwd0vXRaAMXomGC0M1vQa5fBDn4dimzewsSiphQ==
+-----END CERTIFICATE-----
+---
+Server certificate
+subject=CN=www.hansui.infinityfreeapp.com
+issuer=C=AT, O=ZeroSSL GmbH, CN=ZeroSSL RSA DV SSL CA 2
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: rsa_pss_rsae_sha256
+Peer Temp Key: X25519, 253 bits
+---
+SSL handshake has read 3731 bytes and written 321 bytes
+Verification: OK
+---
+New, TLSv1.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384
+Protocol: TLSv1.2
+Server public key is 2048 bit
+Secure Renegotiation IS supported
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+SSL-Session:
+    Protocol  : TLSv1.2
+    Cipher    : ECDHE-RSA-AES256-GCM-SHA384
+    Session-ID: 891AD42FC91A3E308B710FB77127F78AF108CB4C3570BFF5A11C58908A932827
+    Session-ID-ctx: 
+    Master-Key: A6594A027509FF635059624FB05FF2A4A59C454C09E505CBDB8EB25EB89F8C8689557CF89CA6B79183509D8F102AF92D
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    TLS session ticket lifetime hint: 300 (seconds)
+    TLS session ticket:
+    0000 - d2 e5 8d 78 bb 2a c5 cc-53 0f 88 7b 09 a8 de 15   ...x.*..S..{....
+    0010 - b2 ca 76 73 77 64 57 e0-a4 8f 47 b3 6e 21 85 f1   ..vswdW...G.n!..
+    0020 - 26 5e 32 0e c4 7c 0d 53-58 0f 7d a4 34 3e 66 5e   &^2..|.SX.}.4>f^
+    0030 - d5 85 d2 3e 3b 3f 2b 31-f2 01 b4 dc 1d 8b a3 8a   ...>;?+1........
+    0040 - 9a 47 d5 69 1c fa 95 ae-50 26 08 e7 33 ec e8 fc   .G.i....P&..3...
+    0050 - a2 72 b2 1b 57 6f 45 9a-d5 ac 09 f2 9e c2 c9 bc   .r..WoE.........
+    0060 - cd e9 13 29 69 8e f1 a8-2a 86 b2 e7 74 8a fb 77   ...)i...*...t..w
+    0070 - 94 15 6e 87 94 e3 63 27-8c bc 91 59 bf 4d 6f 90   ..n...c'...Y.Mo.
+    0080 - 69 6a df 0e 17 26 97 0d-23 c0 3c 03 1a 1a 85 f7   ij...&..#.<.....
+    0090 - 07 94 80 25 55 4a 16 64-f2 e4 9f 24 87 08 13 c2   ...%UJ.d...$....
+    00a0 - 49 ba fd d5 b6 a9 fb 26-81 74 fe 19 01 b9 ea e7   I......&.t......
+    00b0 - 5c 7e 7f f9 0b 7c 7b 1a-ca 37 54 65 8f 85 04 62   \~...|{..7Te...b
+    00c0 - 9f 06 92 3b 08 d2 9a dd-c5 4f dc 95 be 6c 9e dc   ...;.....O...l..
+    00d0 - ea 86 64 56 ab 71 fd 35-d3 3d 92 19 5f 27 4e a0   ..dV.q.5.=.._'N.
+
+    Start Time: 1796042307
+    Timeout   : 7200 (sec)
+    Verify return code: 0 (ok)
+    Extended master secret: yes
+---
+DONE

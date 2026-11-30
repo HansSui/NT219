@@ -191,8 +191,9 @@ After this lab you should be able to:
       memory.
 - [x] Certificate parser extracts every required field and verifies or fails
       closed (one-link only).
-- [ ] TLS deployment evidence includes screenshot/log, config snippet, and
-      trust-chain explanation (config snippet and explanation exist; no host).
+- [x] TLS deployment evidence includes screenshot/log, config snippet, and
+      trust-chain explanation (`www.hansui.infinityfreeapp.com` with ZeroSSL,
+      TLS 1.2/1.3 logs, `deployed.conf`, and `certificate_chain.pem` in `demos/tls/`).
 - [x] MD5 collision demo includes both files, digest, and explanation.
 - [x] Length-extension demo includes original/forged message, MAC, padding
       diagram, and mitigation.
@@ -321,7 +322,7 @@ Compare streaming vs memory-mapped I/O. Record the hardware/OS/compiler table.
 | Hash CLI + KAT | Done | `lab04/src/hash_core.*`, `kat/hash_vectors.json` (31/31) |
 | Stream/mmap | Done | `src/hash_core.cpp`, `src/io.hpp`, benchmark CSV |
 | X.509 parse/verify | Done (one link) | `src/x509_inspect.*`, `tests/test_x509.cpp` |
-| TLS deployment | **Blocked** | snippets + `demos/tls/collect_evidence.sh`; needs a real host |
+| TLS deployment | **Done** | `www.hansui.infinityfreeapp.com` (ZeroSSL, Nginx TLS 1.2/1.3), `demos/tls/` |
 | MD5 PNG collision | Done | `demos/md5_collision/`, digest `c1a8659e…` |
 | Length extension (+5) | Done | `src/sha256_ext.*`, `tests/test_lenext.cpp` |
 | Chosen-prefix (+10) | **Not achieved** | identical-prefix fallback only, documented in `demos/chosen_prefix_cert/` |
