@@ -1,0 +1,17 @@
+Test project /home/han-sui/Downloads/NT219/lab05/build/ubuntu-gcc
+    Start 1: ecdsa
+1/6 Test #1: ecdsa ............................   Passed    0.09 sec
+    Start 2: rsapss
+2/6 Test #2: rsapss ...........................   Passed    0.69 sec
+    Start 3: formula
+3/6 Test #3: formula ..........................   Passed    0.35 sec
+    Start 4: negative
+4/6 Test #4: negative .........................   Passed    0.35 sec
+    Start 5: kat
+5/6 Test #5: kat ..............................   Passed    0.21 sec
+    Start 6: cli
+6/6 Test #6: cli ..............................   Passed    0.90 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   2.59 sec

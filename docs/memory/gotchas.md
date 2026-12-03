@@ -1,6 +1,6 @@
 # Gotchas
 
-Last updated: 2026-11-19
+Last updated: 2026-12-03
 
 - RSA-OAEP plaintext limit is `k - 2*hLen - 2` bytes (318 at 3072 bits, 446 at
   4096). Off-by-one here breaks the automatic hybrid switch.
@@ -43,3 +43,17 @@ Last updated: 2026-11-19
   that variable.
 - Lab 4 certificate verification is one link only. `signature verified` in
   `hashtool` never means the chain, root, revocation or hostname were checked.
+- Lab 5 deterministic ECDSA needs OpenSSL >= 3.2 and SHA-256 set in
+  `EVP_DigestSignInit_ex`; pass `OSSL_SIGNATURE_PARAM_NONCE_TYPE=1` in the same
+  init call. Without the digest the nonce-type parameter has no effect.
+- RFC 6979 §3.2(h)(2) applies one more `V = HMAC_K(V)` before taking the
+  candidate. Reusing the post-step-g `V` (missing that HMAC) yields a valid but
+  wrong deterministic signature; the RFC A.2.5 byte-exact KAT catches it.
+- PSS verification must clear the leftmost `8*emLen - emBits` bits of `DB`
+  after the MGF XOR (RFC 8017 §9.2.2.11). Clearing only `maskedDB` makes
+  verification fail about half the time at 3072 bits, where one bit is masked.
+- `ECDSA_SIG_set0` takes ownership of its `BIGNUM`s. Duplicate before handing
+  them over if a C++ RAII wrapper still owns the originals, or the wrapper will
+  double-free.
+- Lab 5 formula-path arithmetic is not constant-time and is P-256-only; keep it
+  behind `--impl formula` and never use it for production secrets.

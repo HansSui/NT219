@@ -1,0 +1,34 @@
+{
+  "note": "ECDSA vectors are deterministic and must match byte-for-byte. RSA-PSS is randomized, so the vector is a verify-only cross-check; replace with a NIST CAVP SigVer subset when available.",
+  "vectors": [
+    {
+      "id": "rfc6979-p256-sha256-sample",
+      "source": "RFC 6979 A.2.5 (P-256, SHA-256), message 'sample'",
+      "algo": "ecdsa-p256",
+      "hash": "sha256",
+      "message_hex": "73616d706c65",
+      "private_key_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgya+p2EW6dRZrXCFX\nZ7HWk05Qw9s26JsSe4piKxIPZyGhRANCAARg/tS6JVqdMclh63TGNW1owEm4kjth\n+mzmaWIuYPKftnkD/hAIuLyZpBrp6VYovGTy8bIMLX6fUXejwpTURiKZ\n-----END PRIVATE KEY-----\n",
+      "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYP7UuiVanTHJYet0xjVtaMBJuJI7\nYfps5mliLmDyn7Z5A/4QCLi8maQa6elWKLxk8vGyDC1+n1F3o8KU1EYimQ==\n-----END PUBLIC KEY-----\n",
+      "signature_der_hex": "3046022100efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716022100f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8"
+    },
+    {
+      "id": "openssl-p256-sha256-sample",
+      "source": "OpenSSL 4.0.2 pkeyutl deterministic ECDSA, independent of sigtool",
+      "algo": "ecdsa-p256",
+      "hash": "sha256",
+      "message_hex": "73616d706c65",
+      "private_key_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgmwNmBGI4OjuDMhiE\ni9Hqjyk00RmR9Rfayc7MH+VYa1ShRANCAASaU4tWuuIs4bln097IVCf+DO9UeGa3\ndsQZNYwYF5hMhXzNcnmoA32YGCvItgHNcIrVKfST0yaRfqnhTEpagNI/\n-----END PRIVATE KEY-----\n",
+      "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEmlOLVrriLOG5Z9PeyFQn/gzvVHhm\nt3bEGTWMGBeYTIV8zXJ5qAN9mBgryLYBzXCK1Sn0k9MmkX6p4UxKWoDSPw==\n-----END PUBLIC KEY-----\n",
+      "signature_der_hex": "304402200c93ed7fdbccfbbb4e301a0cde70229b154731070f8c0b75c647c52a2f2c386c022038787daf9a45fd4b2901a71647bec429572c776130e8667b4c667143f952b53d"
+    },
+    {
+      "id": "openssl-rsa-pss-3072-sha256-sample",
+      "source": "OpenSSL 4.0.2 pkeyutl RSA-PSS-3072/SHA-256/saltlen 32, independent of sigtool",
+      "algo": "rsa-pss-3072",
+      "hash": "sha256",
+      "message_hex": "73616d706c65",
+      "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtEH+mhNTO2saD50mQqeX\nL4SsA5hmaEaTMlV9rgEs1cTJ3pS5pbkf9Tb80NZ0HQ2xvDZ23youyyJLOGy+ZLsZ\nt/qSiRLq2I/u+fX/2h9GJcGDDnuawZ0uuRwaj/24SITHtJpLIHFGlSZoTkz11hel\nwujtyBz/1XvZGdzPwq31x5WKncJ+xXjz6qm8IWqCiHlkccq88pDzV3OpnEMDx4Cz\nRG8QWKxAtFzMc6BtibphwJMYU94m4OsMZ/eYX7vFwg76p8hrywVryGs/c0NJ/A7q\nLkXjOH9VNudq0C1WVGbwQXPKgRX8McbSdHMqz+KtJriCXSZYtxRxv6TiKwId7HQS\n0fJ+ml5bhKd5KpL/B68uUZ6ynEicvnABcxdrg+5U81hV6R4qFHZT5EC1WclUSnnx\nFNcFCefFJxnXNfgZw+eBpsLaLZnPJ10GQFf8yJfPhpd8P1+88CGDdbbk/tGETm2u\nRdF2xzwRhVSfeCIxGZcIVE/qOeHKD2b+rWsm4acKfjXDAgMBAAE=\n-----END PUBLIC KEY-----\n",
+      "signature_hex": "1b372bc4d29a178037a5f542d905fe629f998db618d0437bfa4fa9a641631d0c1ee434430f2312dab50bf89560202bea4f255cf55e49ac706e9497d1e68760c5b9ea1e37e00d49226f7c7c8645a484b4eb53c03ab0f94ca0c1d424bb2733c93909afff27484adafe315f716ccbb06c9ec4bd6e256995561808d87b83e07fe4b972f5e45c871fcced48a0afa8ceb9dc980b2911a40d3862fdd7755cfd8aba1026831a4b9846a15deabd6fa1c5f4b047c4b3cb2dba8f937e2f33f7daa25f5449f96a121825ea7192d1916f2d1c072610cfe8fba1431f19210ead1adbe879a4ab4dc506e46d50553ba1010e7811ec7ce8daa2cb097ee2ebf858b3dc14872d6eea07156506b2a425509f5f53779fab352c023b876ab2a89a8e7f6496dc41f1bea7e5f6ec117fae50510a2cf75046b39a0ba769980e28b123295dc74656f9e13789266c0282eda00a7cefdca105b68b5b86936a31744deb0953b9b5424803b259326fba5a856b00ba9935b05699d2bb9bcc0e82fe2a3837d728c034f2af190f07668d"
+    }
+  ]
+}

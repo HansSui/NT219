@@ -1,5 +1,17 @@
 # History
 
+- 2026-12-03 — Lab 5 implemented in `lab05/` (`sigtool`): ECDSA-P256/SHA-256
+  with RFC 6979 via OpenSSL EVP, RSA-PSS-3072/SHA-256/salt-32, PEM/DER keys,
+  DER/raw/base64 signatures, batch verify, KAT, benches and scripts. Added the
+  formula-level +15 path (EC arithmetic, Fermat inversion, modexp, PSS,
+  HMAC-DRBG), explicitly non-constant-time and non-default. Ubuntu GCC build
+  and `ctest` 6/6 pass against OpenSSL 4.0.2 and system 3.5.5; KAT 3/3 (RFC
+  6979 A.2.5 byte-exact, OpenSSL ECDSA cross-check, OpenSSL RSA-PSS
+  verify-only). Evidence is in `lab05/output/ubuntu/test_results/`. Benchmarks
+  were not run per user instruction; Windows was not run. Fixed two formula
+  bugs found by the KAT:
+  a missing RFC 6979 step-h HMAC and PSS DB top-bit clearing after the mask.
+  Docs: `README.md`, `BENCHMARKS.md`; no `REPORT.md`, no P-384.
 - 2026-12-03 — Lab 4 `run_benchmarks.bat` fixed: it runs the built
   `hashtool.exe` (not a compile step), now prefers `py -3` because the MinGW
   `python` lacks matplotlib, and skips plots with a warning if matplotlib is

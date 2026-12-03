@@ -2,7 +2,7 @@
 
 Course laboratory work for NT219. Each lab is self-contained and builds with
 CMake. Lab 1 uses Crypto++ for its primitives; Lab 2 implements AES/CTR in pure
-C++ and uses OpenSSL only as a test oracle.
+C++ and uses OpenSSL only as a test oracle; Labs 3-5 use OpenSSL.
 
 ## Layout
 
@@ -14,6 +14,7 @@ NT219/
   lab02/              Lab 2 - pure C++ AES/CTR
   lab03/              Lab 3 - RSA-OAEP + hybrid AES-GCM (rsatool)
   lab04/              Lab 4 - hashing, X.509, MD5/length-extension demos (hashtool)
+  lab05/              Lab 5 - ECDSA-P256 + RSA-PSS-3072 signatures (sigtool)
 ```
 
 ### lab01
@@ -38,7 +39,7 @@ lab1.txt                    official Lab 1 brief, constraints and rubric
 Lab2.txt ... Lab6.txt       Lab 2-6 briefs
 lab requirement.md          course/toolchain core
 GradingSystem.txt           performance, report and submission rules
-blueprint/                  plan-only blueprint and lab briefs
+blueprint/                  architecture blueprint and per-lab briefs
 missing/                    implementation audit for Labs 1-3
 memory/                     repo memory (Index, architecture, decisions, history)
 ```
@@ -191,3 +192,24 @@ run-time metadata. Ubuntu benchmark data and plots are under
 `lab04/output/ubuntu/benchmarks/`. TLS deployment evidence is committed; the
 bonus chosen-prefix demo is an honest identical-prefix fallback. See
 `lab04/README.md`, `lab04/BENCHMARKS.md` and `lab04/REPORT.md`.
+
+## Quick start (Lab 5)
+
+Linux:
+
+```bash
+cd lab05
+scripts/build_linux.sh gcc
+./build/ubuntu-gcc/sigtool --kat kat/signature_vectors.json
+(cd build/ubuntu-gcc && ctest --output-on-failure)
+```
+
+Lab 5 uses OpenSSL EVP (>= 3.2) for ECDSA-P256/SHA-256 with RFC 6979
+deterministic nonces and RSA-PSS-3072/SHA-256 with a 32-byte random salt.
+Keys are PEM/DER; ECDSA signatures default to DER and RSA-PSS to the raw
+384-byte block. A non-default `--impl formula` path implements the arithmetic
+for the +15 bonus but is deliberately not constant-time. Ubuntu GCC 15.2 +
+OpenSSL 4.0.2 (and system 3.5.5): KAT 3/3, `ctest` 6/6, evidence under
+`lab05/output/ubuntu/test_results/`. Benchmarks are scripted but not run;
+Windows is not verified; P-384/+5 is not implemented. See
+`lab05/README.md` and `lab05/BENCHMARKS.md`.

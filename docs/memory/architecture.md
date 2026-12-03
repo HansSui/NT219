@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-11-19
+Last updated: 2026-12-03
 
 ## Repo
 
@@ -11,6 +11,7 @@ NT219/
   lab02/                 pure C++ AES core + CTR CLI
   lab03/                 RSA-OAEP + hybrid AES-GCM CLI (OpenSSL 4.0.x)
   lab04/                 hashing, X.509 and attack demos CLI (OpenSSL ≥ 3.0)
+  lab05/                 ECDSA-P256 + RSA-PSS-3072 signatures CLI (OpenSSL ≥ 3.2)
 ```
 
 Each lab is standalone: no cross-lab library, no shared build target. This is
@@ -67,3 +68,20 @@ modulus long.
 and reports chain/root trust as not evaluated. The SHA-256 implementation is
 not the hash backend; it exists only so `lenext` can continue a published MAC
 state. Demos are offline files under `demos/` and are never called by the tool.
+
+## Lab 5 modules
+
+| Module | Responsibility |
+|---|---|
+| `keyio` (`src/keyio.*`) | OpenSSL keygen, PEM/DER load/encode, algorithm/curve/size validation |
+| `ecdsa` (`src/ecdsa.*`) | EVP ECDSA-P256/SHA-256 with RFC 6979 (`nonce-type=1`), DER↔raw |
+| `rsapss` (`src/rsapss.*`) | EVP RSA-PSS-3072/SHA-256, salt 32, MGF1-SHA256 |
+| `formula` (`src/formula.*`) | Bonus EC point arithmetic, Fermat inversion, modexp, PSS, RFC 6979 HMAC-DRBG |
+| `util` / `minijson` | hex/base64/file helpers, KAT JSON parser |
+| `main` | CLI: keygen, sign, verify, batch, bench, `--kat` |
+
+`--impl evp` is the default and the production path. `--impl formula` is a
+P-256-only, deliberately non-constant-time bonus path; it is tested against EVP
+and the RFC 6979 vector but must never become the default. ECDSA signatures are
+DER by default (raw = 64-byte `r||s`); RSA-PSS signatures are the raw 384-byte
+block (base64 optional, DER rejected).

@@ -1,0 +1,9 @@
+Platform: Linux 7.0.0-44-generic x86_64
+Compiler: g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+OpenSSL CLI: OpenSSL 4.0.2 25 Aug 2026 (Library: OpenSSL 4.0.2 25 Aug 2026)
+OpenSSL library: 	libcrypto.so.3 => /usr/lib/x86_64-linux-gnu/libcrypto.so.3 (0x00007442ecc00000)
+CMake cache:
+CMAKE_BUILD_TYPE:STRING=Release
+CMAKE_CXX_COMPILER:STRING=/usr/bin/g++
+OPENSSL_CRYPTO_LIBRARY:FILEPATH=/usr/lib/x86_64-linux-gnu/libcrypto.so
+OPENSSL_INCLUDE_DIR:PATH=/usr/include

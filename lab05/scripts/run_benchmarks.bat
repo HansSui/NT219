@@ -1,0 +1,65 @@
+@echo off
+setlocal EnableExtensions
+
+rem Run the Lab 5 ECDSA/RSA-PSS benchmark matrix on Windows and write CSV,
+rem summary and plots. Mirrors scripts/run_benchmarks.sh.
+rem Usage: run_benchmarks.bat [msvc|gcc|clang]
+rem Override with RUNS, RUNS_KEYGEN, WARMUP, PIN_MASK, PRIORITY or OUT_DIR.
+
+set "root=%~dp0.."
+set "compiler=%~1"
+if "%compiler%"=="" set "compiler=msvc"
+
+set "bin=%root%\build\windows-%compiler%\Release\sigtool.exe"
+if not exist "%bin%" set "bin=%root%\build\windows-%compiler%\sigtool.exe"
+if not exist "%bin%" (
+    echo Binary not found at %bin%. Running build_windows.bat first...
+    call "%root%\scripts\build_windows.bat" %compiler%
+    if errorlevel 1 exit /b 1
+)
+
+if not defined OUT_DIR set "OUT_DIR=%root%\output\windows\benchmarks"
+set "out_dir=%OUT_DIR%"
+if not exist "%out_dir%" mkdir "%out_dir%"
+
+if not defined RUNS set "RUNS=1000"
+if not defined RUNS_KEYGEN set "RUNS_KEYGEN=50"
+if not defined WARMUP set "WARMUP=1.0"
+
+rem PIN_MASK: hex CPU affinity mask (no 0x). 1 = logical CPU 0.
+rem Set PIN_MASK=0 to disable pinning.
+if not defined PIN_MASK set "PIN_MASK=1"
+if not defined PRIORITY set "PRIORITY=high"
+
+set "start_opts=/wait /b /%PRIORITY%"
+if not "%PIN_MASK%"=="0" set "start_opts=%start_opts% /affinity %PIN_MASK%"
+
+rem Switch to the High performance power plan, restore it afterwards.
+set "old_scheme="
+for /f "tokens=4" %%G in ('powercfg /getactivescheme 2^>nul') do set "old_scheme=%%G"
+powercfg /setactive SCHEME_MIN >nul 2>&1
+
+set "csv=%out_dir%\bench_windows_%compiler%_signatures.csv"
+set "summary=%out_dir%\summary_%compiler%.csv"
+
+echo Running Lab 5 signature benchmarks using %compiler%...
+echo Matrix: sign/verify %RUNS%, keygen %RUNS_KEYGEN%, warm-up %WARMUP%s
+echo Priority: %PRIORITY%, affinity mask: %PIN_MASK%
+
+start "" %start_opts% "%bin%" bench --runs %RUNS% --runs-keygen %RUNS_KEYGEN% --warmup %WARMUP% --out "%csv%" --verbose
+set "rc=%errorlevel%"
+if not "%rc%"=="0" (
+    echo FAIL: benchmark run
+    goto done
+)
+
+python "%root%\scripts\summarize_bench.py" --input "%csv%" --out "%summary%"
+if errorlevel 1 set "rc=1" & goto done
+python "%root%\scripts\plot_bench.py" --input "%csv%" --out-dir "%out_dir%\graph" --platform "windows-%compiler%"
+if errorlevel 1 set "rc=1" & goto done
+
+echo Windows benchmarks completed. Results stored in %out_dir%
+
+:done
+if defined old_scheme powercfg /setactive %old_scheme% >nul 2>&1
+exit /b %rc%

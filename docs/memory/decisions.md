@@ -1,6 +1,6 @@
 # Decisions
 
-Last updated: 2026-11-09
+Last updated: 2026-12-03
 
 ## 2026-11-02 Standalone labs
 
@@ -85,3 +85,23 @@ runs against the exact TBS prefix, so two TBS values share one MD5 signature.
 The +10 bonus asks for chosen-prefix, which costs about 2^39 MD5 work and was
 not run on this 4-core host. The report and demo README explicitly do not claim
 the +10; the core +20 MD5 PNG demo is separate.
+
+## 2026-12-03 Lab 5 uses OpenSSL, not Crypto++
+
+Lab 5 explicitly allows Crypto++ or OpenSSL. OpenSSL EVP gives PEM/DER,
+algorithm and key-size validation, RSA-PSS parameters and, since 3.2,
+deterministic ECDSA by setting `OSSL_SIGNATURE_PARAM_NONCE_TYPE=1` with SHA-256
+set explicitly. Crypto++ 8.9.0 was rejected because the installed package has
+no PEM helpers. The course 4.0.x prefix is preferred; system 3.5.5 also builds.
+Rejected: hand-written PEM/ASN.1 and a custom ECDSA nonce path in the default
+signer.
+
+## 2026-12-03 Lab 5 formula bonus is a separate non-default path
+
+`--impl formula` implements EC point add/double/scalar multiplication, Fermat
+inversion, square-and-multiply RSA exponentiation, PSS padding and RFC 6979
+HMAC-DRBG from OpenSSL BIGNUM/SHA/HMAC primitives. It exists for the +15
+formula-level bonus and for EVP-vs-formula parity tests. It is P-256-only and
+deliberately not constant-time, so it is never the default and is documented
+with a `shortcut:` ceiling. P-384/+5 is not implemented. Rejected: making the
+formula path the production signer or claiming both bonus rows.

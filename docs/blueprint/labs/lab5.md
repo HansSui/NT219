@@ -2,7 +2,8 @@
 
 > **Normative source:** `docs/Lab5.txt`
 > **Course core:** `docs/course-objectives.txt`, `docs/GradingSystem.txt`; toolchain: `docs/lab requirement.md`
-> **Existing implementation:** none (`lab05/` does not exist yet)
+> **Existing implementation:** `lab05/` (`sigtool`), Ubuntu-verified. OpenSSL
+> EVP default, formula-level bonus path, no P-384 and no separate `REPORT.md`.
 > **Tool:** `sigtool`
 
 ## 1. What to do
@@ -92,6 +93,10 @@ Include automated unit tests and clear error codes. Fail closed.
 - Round-trip sign/verify for every required algorithm.
 - Cross-check signature and key encodings with OpenSSL where useful.
 - Unit tests with Catch2/GoogleTest and `ctest`.
+- Implemented: RFC 6979 A.2.5 ECDSA/SHA-256 (byte-exact), one independent
+  OpenSSL ECDSA cross-check, and one OpenSSL RSA-PSS-3072 verify-only vector
+  (PSS is randomised, so it cannot be compared byte-for-byte). A NIST CAVP
+  SigVer subset is not committed.
 
 ### 2.5 Performance
 
@@ -140,6 +145,13 @@ P-384 is a separate +5 in §2.1 but is absent from the source rubric table, whic
 shows only the +15 advanced block. Record the claimed total and do not count the
 advanced block twice.
 
+Implemented: the formula-level path (`--impl formula`, not the default) covers
+EC point add/double/scalar multiplication, Fermat inversion, square-and-multiply
+RSA exponentiation, PSS encoding/verification, and RFC 6979 HMAC-DRBG. The
+security-engineering discussion (deterministic nonces, nonce reuse, timing,
+faults, modular-exponentiation side channels, constant-time libraries) is in
+`lab05/README.md`. Only the single +15 bonus row is claimed.
+
 ## 3. What to expect
 
 ### Learning outcomes
@@ -155,20 +167,21 @@ After this lab you should be able to:
 
 ### Definition of done (grader evidence)
 
-- [ ] `sigtool` builds on Ubuntu and Windows with CMake.
-- [ ] ECDSA-P256 and RSA-PSS-3072 keygen/sign/verify work.
-- [ ] P-384 works if claiming the +5.
-- [ ] RFC 6979 or an explicitly justified deterministic nonce scheme is used.
-- [ ] RSA-PSS salt is 32 bytes and randomized per signature.
-- [ ] KAT/round-trip tests and all negative tests pass; `ctest` passes on both
-      OSes.
-- [ ] Batch verification works.
+- [x] `sigtool` builds on Ubuntu with CMake; `[ ]` Windows scripted but not run.
+- [x] ECDSA-P256 and RSA-PSS-3072 keygen/sign/verify work.
+- [ ] P-384 works if claiming the +5 (not implemented, +5 not claimed).
+- [x] RFC 6979 or an explicitly justified deterministic nonce scheme is used.
+- [x] RSA-PSS salt is 32 bytes and randomized per signature.
+- [x] KAT/round-trip tests and all negative tests pass on Ubuntu (`ctest` 6/6);
+      `[ ]` Windows not run.
+- [x] Batch verification works.
 - [ ] Benchmarks cover both algorithms at 1 KiB/16 KiB/1 MiB/8 MiB, with
-      latency/throughput plots and CIs.
-- [ ] README documents key/signature formats, CLI, and limitations.
-- [ ] Report covers nonce reuse, PSS vs PKCS#1 v1.5, sizes, performance, and
-      constant-time/error-leak issues; Lab 6 comparison included.
-- [ ] Self-grade rubric and academic-integrity statement included.
+      latency/throughput plots and CIs (scripts ready; results not run here).
+- [x] README documents key/signature formats, CLI, and limitations.
+- [x] README covers nonce reuse, PSS vs PKCS#1 v1.5, sizes, performance method,
+      constant-time/error-leak issues, and the Lab 6 comparison; no separate
+      `REPORT.md` by scope.
+- [x] Claim and academic-integrity statement included in README.
 
 ## 4. Rubric (100 + 15 bonus)
 
@@ -186,7 +199,7 @@ After this lab you should be able to:
 
 ## 5. Infrastructure
 
-### Proposed layout (`lab05/`, not yet present)
+### Implemented layout (`lab05/`, Ubuntu)
 
 ```
 lab05/
@@ -196,13 +209,16 @@ lab05/
   src/
     ecdsa.hpp/.cpp        keygen, RFC 6979 nonce, sign, verify
     rsapss.hpp/.cpp       keygen, PSS padding/salt, sign, verify
+    formula.hpp/.cpp      bonus arithmetic primitives
     keyio.hpp/.cpp        PEM/DER, signature encodings
+    util.hpp              hex/base64, JSON escape, file I/O
     minijson.hpp          KAT reader (reuse the lab01/02 pattern)
-    main.cpp              CLI: keygen, sign, verify, bench, --kat
+    main.cpp              CLI: keygen, sign, verify, batch, bench, --kat
   tests/
     catch.hpp
     test_ecdsa.cpp
     test_rsapss.cpp
+    test_formula.cpp
     test_negative.cpp
     cli_test.sh / cli_test.cmake
   kat/
@@ -226,17 +242,20 @@ lab05/
 |---|---|---|
 | CMake | >= 3.16 | match Labs 1-2 |
 | C++ compiler | C++17 | GCC/Clang/MSVC/MinGW |
-| Crypto++ | 8.9.0 | ECDSA/RSA-PSS, deterministic nonce support if available |
-| OpenSSL | 3.x | allowed alternative; useful for key/signature cross-checks |
+| Crypto++ | 8.9.0 | not used: installed package lacks PEM helpers |
+| OpenSSL | >= 3.2 (tested 4.0.2 / 3.5.5) | implementation and cross-check |
 | Catch2 | 2.13.10 | vendored |
 | Python | 3.8+ | statistics and plots |
 
-**Decision to record:** pick Crypto++ or OpenSSL for the implementation and use
-the other only for verification. Crypto++ 8.9.0 is the default to match Lab 1.
-Confirm the library's RFC 6979 support before committing; if it is missing,
-implement the nonce derivation and test it against published vectors.
+**Recorded decision:** OpenSSL EVP is the implementation. It provides PEM/DER,
+key validation, RSA-PSS parameters and, since 3.2, RFC 6979 deterministic ECDSA
+via `OSSL_SIGNATURE_PARAM_NONCE_TYPE=1` with SHA-256 set explicitly. Crypto++
+8.9.0 was rejected because the installed package has no PEM helpers, which
+would force hand-written PEM/ASN.1 plumbing. The formula-level bonus path uses
+OpenSSL BIGNUM/SHA/HMAC/RNG primitives but implements the arithmetic itself;
+it is not constant-time and is never the default.
 
-### Commands (proposed)
+### Commands (verified on Ubuntu)
 
 ```bash
 cd lab05
@@ -259,18 +278,26 @@ scripts\build_windows.bat msvc
 | Algorithm | Operations | Message sizes |
 |---|---|---|
 | ECDSA-P256 | keygen, sign, verify, ops/s | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
-| ECDSA-P384 (bonus) | keygen, sign, verify, ops/s | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
 | RSA-PSS-3072 | keygen, sign, verify, ops/s | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
 
-Keygen is expensive; use a smaller repeat count than sign/verify but report the
-count and CI.
+P-384 is not implemented, so it is absent from the matrix and the +5 is not
+claimed. Keygen is expensive; the scripts use a smaller repeat count than
+sign/verify and report the count and CI. The harness is single-threaded.
 
 ### Risks / gaps
 
-- No code exists; commands are proposed.
-- RFC 6979 library support is the main technical unknown; verify it early.
+- Benchmarks have not been run in this environment; `BENCHMARKS.md` contains
+  the method and commands, and the result tables are pending.
+- Windows build/test scripts exist but were not executed here, so Windows
+  `ctest` and evidence remain open.
+- The RSA-PSS KAT is an OpenSSL-generated verify-only cross-check, not a NIST
+  CAVP SigVer subset. ECDSA has the RFC 6979 A.2.5 byte-exact vector.
+- The formula path is deliberately not constant-time and supports P-256 only;
+  it stays non-default and is documented as such.
 - Signature encodings differ between ECDSA (raw r||s vs DER) and RSA-PSS (raw
-  block); document the default and the `--encode` behavior.
-- Batch verification must reject if any single signature fails; test that.
+  block); the defaults and `--encode`/`--decode` behavior are documented and
+  tested.
 - Do not claim the +15 twice; the rubric has one bonus block even though the
-  brief describes two activities.
+  brief describes two activities. Only the formula-level row is claimed.
+- No separate `REPORT.md` is included by scope; the required discussion lives
+  in `README.md`.

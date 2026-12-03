@@ -1,0 +1,29 @@
+-- C++ compiler: GNU 15.2.0
+-- OpenSSL: 4.0.2
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/han-sui/Downloads/NT219/lab05/build/ubuntu-gcc
+[ 33%] Built target sigcore
+[ 60%] Built target sigtool
+[ 60%] Built target test_formula
+[ 73%] Built target test_negative
+[ 86%] Built target test_rsapss
+[100%] Built target test_ecdsa
+Test project /home/han-sui/Downloads/NT219/lab05/build/ubuntu-gcc
+    Start 1: ecdsa
+1/6 Test #1: ecdsa ............................   Passed    0.08 sec
+    Start 2: rsapss
+2/6 Test #2: rsapss ...........................   Passed    0.51 sec
+    Start 3: formula
+3/6 Test #3: formula ..........................   Passed    0.52 sec
+    Start 4: negative
+4/6 Test #4: negative .........................   Passed    0.25 sec
+    Start 5: kat
+5/6 Test #5: kat ..............................   Passed    0.18 sec
+    Start 6: cli
+6/6 Test #6: cli ..............................   Passed    0.86 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   2.41 sec
+built: /home/han-sui/Downloads/NT219/lab05/build/ubuntu-gcc/sigtool
