@@ -17,6 +17,7 @@
 | `ubuntu/benchmarks/*.log` | system-tracking logs | old run; current script is console-only |
 | `ubuntu/benchmarks/summary*.csv` | statistics | 2026-11-05 |
 | `ubuntu/benchmarks/graphs/` | combined throughput + latency summary and own-vs-OpenSSL comparison | all three sizes; regenerated 2026-11-15 |
+| `compare/` | Windows-vs-Ubuntu robust-median summary CSV and throughput/latency charts | generate with `python3 scripts/plot_crossplatform.py` |
 | `ubuntu/benchmarks/openssl/` | OpenSSL throughput oracle CSVs + summary | 4 threads, 2026-11-05 |
 | `ubuntu/test_results/` | Ubuntu GCC KAT/CTest/unit/crossval/environment logs | 9/9 KAT, 4/4 CTest, OpenSSL oracle, 2026-11-05 |
 

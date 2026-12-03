@@ -88,6 +88,17 @@ The following are median per-operation latencies from the matching GCC/MSVC
 summaries. The full matched matrix contains 18 cases; Windows latency is higher
 in all 18 (about 1.07×–4.52×).
 
+Regenerate the matched summary and charts with:
+
+```bash
+python3 scripts/plot_crossplatform.py
+```
+
+The script writes `output/compare/cross_platform_summary.csv` and latency /
+throughput charts under `output/compare/graph/`. The summary uses median
+per-operation latency and median aggregate throughput; ratios are Windows /
+Ubuntu. These are measurements from different hosts, not an OS-only comparison.
+
 | Case | Ubuntu GCC (ms) | Windows MSVC (ms) | Windows / Ubuntu |
 |---|---:|---:|---:|
 | RSA-3072 keygen | 155.273 | 309.459 | 1.99× |

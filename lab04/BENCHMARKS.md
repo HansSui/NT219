@@ -125,6 +125,16 @@ Windows MSVC CTest (5/5) and KAT (31/31) evidence is under
 The latter prefers `py -3`; if matplotlib is unavailable it still produces the
 CSV and summary but skips plots with a warning.
 
+Regenerate the Windows-vs-Ubuntu summary and comparison charts from both
+platform summaries with:
+
+```bash
+python3 scripts/plot_crossplatform.py
+```
+
+The script writes `output/compare/cross_platform_summary.csv` and the
+comparison figures under `output/compare/graph/`.
+
 ## Known limits
 
 - Warm page cache and different hosts mean the absolute MB/s values are

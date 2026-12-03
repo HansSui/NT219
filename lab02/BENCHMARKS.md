@@ -148,6 +148,18 @@ log.
 The table compares robust median throughput (`summary_robust.csv`) for the
 same software AES-CTR implementation and payload sizes:
 
+Regenerate the matched comparison CSV and throughput/latency charts from the
+Ubuntu and Windows robust summaries:
+
+```bash
+python3 scripts/plot_crossplatform.py
+```
+
+Outputs are `output/compare/cross_platform_summary.csv` and
+`output/compare/graph/`. The chart ratios and CSV compare Windows / Ubuntu;
+throughput above 1 means Windows is faster, while latency above 1 means
+Windows is slower.
+
 | Payload | Ubuntu GCC enc/dec (MiB/s) | Windows MSVC enc/dec (MiB/s) | Windows / Ubuntu enc/dec |
 |---|---:|---:|---:|
 | 1 MiB | 65.260 / 65.205 | 6.890 / 6.920 | 0.106 / 0.106 |

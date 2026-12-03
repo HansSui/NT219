@@ -43,8 +43,10 @@ lab02/
 ├── scripts/                    build, benchmark, summarise, plot
 └── output/
     ├── ubuntu/benchmarks/      Ubuntu GCC benchmark data, summary and combined plot
-    ├── windows/test_results/   MSVC / MinGW GCC / MinGW Clang evidence
-    └── windows/benchmarks/     Windows MSVC benchmark, summary, plots, audit
+    ├── windows/
+    │   ├── test_results/       MSVC / MinGW GCC / MinGW Clang evidence
+    │   └── benchmarks/         Windows MSVC benchmark, summary, plots, audit
+    └── compare/                Windows-vs-Ubuntu summary and charts
 ```
 
 ---
@@ -227,7 +229,7 @@ security analysis and self-grade.
 | Ubuntu test/KAT logs | committed, 9/9 KAT and 4/4 CTest on GCC 15.2 (2026-11-05) |
 | Ubuntu benchmark CSV | 1000/100/30 on GCC 15.2 with 4 threads and CPUs 0-3; no environment log; 1 MiB CV 14.4% |
 | OpenSSL throughput comparison | Ubuntu data under `output/ubuntu/benchmarks/openssl/`; Windows data under `output/windows/benchmarks/openssl/` (partly noisy) |
-| Plots | Summary + own-vs-OpenSSL comparison per platform; Ubuntu summary (all sizes) |
+| Plots | Summary + own-vs-OpenSSL comparison per platform; Windows-vs-Ubuntu comparison under `output/compare/` |
 | AES-NI (bonus C) | Ubuntu GCC 15.2, 1 thread, `--impl soft` vs `--impl ni` under `output/ubuntu/benchmarks/aesni/`; no Windows AES-NI run |
 | PDF/archive | not generated; identity fields filled; academic-integrity statement in `REPORT.md` Appendix A |
 

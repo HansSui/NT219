@@ -174,6 +174,14 @@ three grouped-bar comparison plots. Latency is per operation under four-way
 concurrency; aggregate throughput is four times the per-op MB/s. See
 `BENCHMARKS.md` for the table and method.
 
+To compare the matching Ubuntu and Windows summaries and write
+`output/compare/cross_platform_summary.csv` plus charts under
+`output/compare/graph/`, run:
+
+```bash
+python3 scripts/plot_crossplatform.py
+```
+
 ## Known limitations
 
 - The whole input is held in memory; there is no streaming envelope writer.

@@ -1,0 +1,4 @@
+size_bytes,size,ubuntu_enc_median_MBps,windows_enc_median_MBps,enc_ratio_windows_over_ubuntu,ubuntu_dec_median_MBps,windows_dec_median_MBps,dec_ratio_windows_over_ubuntu,ubuntu_enc_median_us,windows_enc_median_us,enc_latency_ratio_windows_over_ubuntu,ubuntu_dec_median_us,windows_dec_median_us,dec_latency_ratio_windows_over_ubuntu
+1048576,1MB,65.260,6.890,0.1056,65.205,6.920,0.1061,15322.930,145036.450,9.4653,15337.110,144445.900,9.4181
+104857600,100MB,46.725,6.385,0.1367,46.755,6.350,0.1358,2140159.915,15668296.000,7.3211,2138805.365,15749530.750,7.3637
+1073741824,1GB,45.810,8.460,0.1847,46.240,8.325,0.1800,22353894.970,121040361.850,5.4147,22146696.030,122959054.700,5.5520

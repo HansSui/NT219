@@ -298,7 +298,7 @@ def write_csv(ubuntu, windows, out_path):
         "ms_ratio_win_over_ubuntu",
     ]
     with open(out_path, "w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(header)
         for algo in ALGOS:
             for size in SIZES:
