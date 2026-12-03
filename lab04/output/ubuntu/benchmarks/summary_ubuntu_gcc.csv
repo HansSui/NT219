@@ -1,4 +1,4 @@
-algo,size_mib,io,runs,elapsed_mean_ms,elapsed_median_ms,elapsed_sd_ms,elapsed_ci95_ms,mbps_mean,mbps_median,mbps_sd,mbps_ci95,cpu_pct_mean,cpu_pct_ci95
+algo,size_mib,io,runs,elapsed_mean_ms,elapsed_median_ms,elapsed_sd_ms,elapsed_ci95_ms,mbps_mean,mbps_median,mbps_sd,mbps_ci95,cpu_pct_mean,cpu_pct_median,cpu_pct_sd,cpu_pct_ci95
 sha256,1,mmap,1000,0.945,0.891,0.126,0.008,1124.820,1177.033,116.049,7.193,99.799,100.053,1.702,0.106
 sha256,1,stream,1000,0.920,0.886,0.083,0.005,1147.120,1183.485,80.883,5.013,100.020,100.046,0.236,0.015
 sha3-256,1,mmap,1000,3.343,3.229,0.412,0.026,316.863,324.796,26.825,1.663,99.988,100.018,0.150,0.009

@@ -11,18 +11,31 @@ set "root=%~dp0.."
 set "compiler=%~1"
 if "%compiler%"=="" set "compiler=msvc"
 
+set "openssl_sub=%compiler%"
+if /i "%compiler%"=="clang" if not exist "D:\cryptolibrary\libs\openssl\clang" set "openssl_sub=gcc"
+
 rem OpenSSL 3.x or newer is required (the course install is 4.0.x).
-if not defined OPENSSL_ROOT_DIR if /i "%compiler%"=="gcc" if exist "D:\cryptolibrary\libs\openssl\gcc\include\openssl\evp.h" set "OPENSSL_ROOT_DIR=D:\cryptolibrary\libs\openssl\gcc"
-if not defined OPENSSL_ROOT_DIR if /i "%compiler%"=="clang" if exist "D:\cryptolibrary\libs\openssl\gcc\include\openssl\evp.h" set "OPENSSL_ROOT_DIR=D:\cryptolibrary\libs\openssl\gcc"
-if not defined OPENSSL_ROOT_DIR if /i "%compiler%"=="msvc" if exist "D:\cryptolibrary\libs\openssl\msvc\include\openssl\evp.h" set "OPENSSL_ROOT_DIR=D:\cryptolibrary\libs\openssl\msvc"
-if not defined OPENSSL_ROOT_DIR if exist "D:\cryptolibrary\include\openssl\evp.h" set "OPENSSL_ROOT_DIR=D:\cryptolibrary"
+if not defined OPENSSL_ROOT_DIR (
+    if exist "D:\cryptolibrary\libs\openssl\%openssl_sub%\include\openssl\evp.h" (
+        set "OPENSSL_ROOT_DIR=D:\cryptolibrary\libs\openssl\%openssl_sub%"
+    ) else if exist "D:\cryptolibrary\include\openssl\evp.h" (
+        set "OPENSSL_ROOT_DIR=D:\cryptolibrary"
+    )
+) else if exist "%OPENSSL_ROOT_DIR%\libs\openssl\%openssl_sub%\include\openssl\evp.h" (
+    set "OPENSSL_ROOT_DIR=%OPENSSL_ROOT_DIR%\libs\openssl\%openssl_sub%"
+)
+
 set "crypto_args="
-if defined OPENSSL_ROOT_DIR set "crypto_args=-DOPENSSL_ROOT_DIR="%OPENSSL_ROOT_DIR%""
-if defined OPENSSL_ROOT_DIR if exist "%OPENSSL_ROOT_DIR%\bin" set "PATH=%OPENSSL_ROOT_DIR%\bin;%PATH%"
-rem Also cover the course layout D:\cryptolibrary\libs\openssl\<compiler>\bin.
-if defined OPENSSL_ROOT_DIR if exist "%OPENSSL_ROOT_DIR%\libs\openssl\gcc\bin" set "PATH=%OPENSSL_ROOT_DIR%\libs\openssl\gcc\bin;%PATH%"
-if defined OPENSSL_ROOT_DIR if exist "%OPENSSL_ROOT_DIR%\libs\openssl\clang\bin" set "PATH=%OPENSSL_ROOT_DIR%\libs\openssl\clang\bin;%PATH%"
-if defined OPENSSL_ROOT_DIR if exist "%OPENSSL_ROOT_DIR%\libs\openssl\msvc\bin" set "PATH=%OPENSSL_ROOT_DIR%\libs\openssl\msvc\bin;%PATH%"
+if defined OPENSSL_ROOT_DIR (
+    echo [%compiler%] OpenSSL: %OPENSSL_ROOT_DIR%
+    set "crypto_args=-DOPENSSL_ROOT_DIR="%OPENSSL_ROOT_DIR%" -DCMAKE_PREFIX_PATH="%OPENSSL_ROOT_DIR%""
+    if exist "%OPENSSL_ROOT_DIR%\lib64" (
+        set "crypto_args=-DOPENSSL_ROOT_DIR="%OPENSSL_ROOT_DIR%" -DCMAKE_PREFIX_PATH="%OPENSSL_ROOT_DIR%" -DCMAKE_LIBRARY_PATH="%OPENSSL_ROOT_DIR%\lib64""
+    ) else if exist "%OPENSSL_ROOT_DIR%\lib" (
+        set "crypto_args=-DOPENSSL_ROOT_DIR="%OPENSSL_ROOT_DIR%" -DCMAKE_PREFIX_PATH="%OPENSSL_ROOT_DIR%" -DCMAKE_LIBRARY_PATH="%OPENSSL_ROOT_DIR%\lib""
+    )
+    if exist "%OPENSSL_ROOT_DIR%\bin" set "PATH=%OPENSSL_ROOT_DIR%\bin;%PATH%"
+)
 
 set "cmake=cmake"
 if /i "%compiler%"=="msvc" goto msvc
@@ -38,11 +51,14 @@ if not defined VSINSTALLDIR (
 )
 if defined VSINSTALLDIR if exist "%VSINSTALLDIR%Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" set "cmake=%VSINSTALLDIR%Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
 set "generator=Visual Studio 18 2026"
-set "generators=%TEMP%\lab3_cmake_gen.txt"
+set "generators=%TEMP%\lab04_cmake_gen.txt"
 "%cmake%" --help > "%generators%" 2>nul
 findstr /c:"Visual Studio 18 2026" "%generators%" >nul || set "generator=Visual Studio 17 2022"
 del "%generators%" >nul 2>nul
 echo [msvc] Using generator: %generator%
+if exist "%build%\CMakeCache.txt" (
+    findstr /c:"LIB_EAY_RELEASE-NOTFOUND" "%build%\CMakeCache.txt" >nul && del "%build%\CMakeCache.txt" >nul 2>nul
+)
 "%cmake%" -S "%root%" -B "%build%" -G "%generator%" -A x64 %crypto_args%
 if errorlevel 1 exit /b 1
 "%cmake%" --build "%build%" --config Release --parallel
@@ -58,6 +74,9 @@ exit /b %result%
 set "build=%root%\build\windows-%compiler%"
 if /i "%compiler%"=="gcc" set "cxx=g++"
 if /i "%compiler%"=="clang" set "cxx=clang++"
+if exist "%build%\CMakeCache.txt" (
+    findstr /c:"LIB_EAY_RELEASE-NOTFOUND" "%build%\CMakeCache.txt" >nul && del "%build%\CMakeCache.txt" >nul 2>nul
+)
 "%cmake%" -S "%root%" -B "%build%" -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=%cxx% %crypto_args%
 if errorlevel 1 exit /b 1
 "%cmake%" --build "%build%" --parallel

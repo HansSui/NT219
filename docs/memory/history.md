@@ -1,5 +1,9 @@
 # History
 
+- 2026-12-03 — Lab 4 `run_benchmarks.bat` fixed: it runs the built
+  `hashtool.exe` (not a compile step), now prefers `py -3` because the MinGW
+  `python` lacks matplotlib, and skips plots with a warning if matplotlib is
+  missing. Reduced smoke run produced CSV/summary/4 PNGs; full matrix pending.
 - 2026-11-02 — Blueprint for Labs 1–6 written in `docs/blueprint/`.
 - 2026-11-05 — Lab 2 Ubuntu finalized (KAT 9/9, CTest 4/4, OpenSSL cross-check,
   1000/100/30 benchmark). Windows rerun still open.

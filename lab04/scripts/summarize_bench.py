@@ -34,7 +34,7 @@ def main():
             "algo", "size_mib", "io", "runs",
             "elapsed_mean_ms", "elapsed_median_ms", "elapsed_sd_ms", "elapsed_ci95_ms",
             "mbps_mean", "mbps_median", "mbps_sd", "mbps_ci95",
-            "cpu_pct_mean", "cpu_pct_ci95",
+            "cpu_pct_mean", "cpu_pct_median", "cpu_pct_sd", "cpu_pct_ci95",
         ])
         for key in sorted(groups, key=lambda k: (int(k[1]), k[0], k[2])):
             rows = groups[key]

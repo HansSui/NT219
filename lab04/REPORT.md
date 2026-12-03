@@ -6,12 +6,12 @@
 **MSSV:** 25522012  
 **Lớp:** NT219.R11.ANTT  
 **Ngày hoàn thành:** 18/11/2026  
-**Ngày cập nhật:** 30/11/2026
+**Ngày cập nhật:** 03/12/2026
 
 > Báo cáo chỉ ghi nhận những gì đã được chạy và lưu bằng chứng trong kho lưu
-> trữ. Hai phần chưa có bằng chứng tại chỗ được nêu rõ: build Windows cần chạy
-> trên máy Windows, và bonus chosen-prefix đầy đủ không khả thi trên CPU hiện
-> tại. Không có kết quả nào được suy diễn thay cho phép đo.
+> trữ. Hai giới hạn còn lại được nêu rõ: benchmark Windows thiếu log môi trường
+> chạy, và bonus chosen-prefix đầy đủ không khả thi trên CPU hiện tại. Không có
+> kết quả nào được suy diễn thay cho phép đo.
 
 ---
 
@@ -54,16 +54,18 @@ Sản phẩm là dự án C++17/CMake `lab04/` với CLI `hashtool`:
 - **Demo length-extension:** MAC gốc `8c916ae4…e780`, MAC giả `082e543e…d5fe`,
   thông điệp giả 59 byte, không cần khóa.
 - **Benchmark:** SHA-256 nhanh nhất, rồi SHA-512, SHA3-256, SHA3-512; CPU một
-  lõi gần 100%; stream và mmap chênh lệch nhỏ trên dữ liệu đã nằm trong page
-  cache.
+  lõi gần 100%. Windows có benchmark MSVC đầy đủ; median throughput thấp hơn
+  Ubuntu ở 23/24 tổ hợp, nhưng đây không phải so sánh OS có kiểm soát.
 
 Kết quả kiểm thử: `ctest` 5/5, KAT 31/31, CLI/negative đạt, trên Ubuntu GCC
-15.2 với OpenSSL 4.0.2; bản Clang 21.1.8 cũng đạt 5/5. Triển khai TLS thật với
-ZeroSSL trên Nginx (`www.hansui.infinityfreeapp.com`, TLS 1.2 và TLS 1.3) đã
-được xác minh và lưu bằng chứng trong `demos/tls/`. Chưa có bằng chứng Windows.
+15.2 với OpenSSL 4.0.2; bản Clang 21.1.8 và Windows MSVC cũng đạt CTest 5/5.
+Windows KAT đạt 31/31. Triển khai TLS thật với ZeroSSL trên Nginx
+(`www.hansui.infinityfreeapp.com`, TLS 1.2 và TLS 1.3) đã được xác minh và lưu
+bằng chứng trong `demos/tls/`.
 
-Điểm chưa hoàn thiện: build Windows, bonus chosen-prefix đầy đủ (+10). Bonus tự
-viết length-extension (+5) đã hoàn thành.
+Điểm chưa hoàn thiện: thiếu run-time environment log cho benchmark Windows và
+bonus chosen-prefix đầy đủ (+10). Bonus tự viết length-extension (+5) đã hoàn
+thành.
 
 ---
 
@@ -87,8 +89,7 @@ viết length-extension (+5) đã hoàn thành.
 HashClash, demo length-extension tự viết, benchmark và báo cáo.
 
 **Ngoài phạm vi:** xây dựng toàn bộ chuỗi tin cậy/CRL/OCSP trong `hashtool`,
-kiểm tra hostname và thời hạn theo policy, build Windows tại chỗ, và tấn công
-chosen-prefix đầy đủ.
+kiểm tra hostname và thời hạn theo policy, và tấn công chosen-prefix đầy đủ.
 
 ### 2.3 Yêu cầu kỹ thuật và cách đáp ứng
 
@@ -110,7 +111,7 @@ chosen-prefix đầy đủ.
 | MD5 collision | PNG pair + HashClash | `demos/md5_collision/` | Đạt |
 | Length-extension | `sha256_ext.cpp` | `test_lenext`, demo | Đạt |
 | Benchmark 4 hàm, 3 cỡ | `bench` + scripts | CSV/summary/plots | Đạt |
-| Windows + Linux | script Windows | Ubuntu có log; Windows chưa chạy | Một phần |
+| Windows + Linux | build/test/KAT và benchmark Windows | Ubuntu + Windows có kết quả; Windows thiếu run-time environment log | Đạt, có giới hạn |
 | Bonus +5 length-extension tự viết | SHA-256 state continuation | `test_lenext` | Đạt |
 | Bonus +10 chosen-prefix | fallback identical-prefix | `demos/chosen_prefix_cert/` | **Không đạt** |
 
@@ -323,7 +324,7 @@ trong `cli_2026-11-18.txt` (phần CLI test tự sinh chứng chỉ bằng OpenS
 | Ubuntu 26.04, GCC 15.2.0, OpenSSL 4.0.2 | build + `ctest` 5/5 |
 | Ubuntu 26.04, Clang 21.1.8, OpenSSL 4.0.2 | build + `ctest` 5/5 |
 | Ubuntu, GCC, OpenSSL 3.5.5 (system) | build + `ctest` 5/5 (kiểm tra tương thích) |
-| Windows MSVC/MinGW | script sẵn sàng; **chưa chạy trên máy Windows** |
+| Windows MSVC | build + `ctest` 5/5, KAT 31/31 |
 
 ---
 
@@ -370,8 +371,8 @@ cold storage hay tốc độ ổ đĩa.
 - `mbps` dùng MB = 10^6 byte, nên 1 MiB ≈ 1.048576 MB.
 - `cpu_pct` gần 100% nghĩa là một lõi bận gần như toàn bộ; không có song song
   trong một lần băm.
-- So sánh stream/mmap chỉ có ý nghĩa trong cùng tổ hợp; chênh lệch nhỏ hơn
-  khoảng 5–10% nên được coi là nhiễu hoặc chi phí copy.
+- So sánh stream/mmap chỉ có ý nghĩa trong cùng tổ hợp; chênh lệch nhỏ cần
+  thận trọng do nhiễu và chi phí copy, không khái quát thành quy luật.
 
 ---
 
@@ -379,36 +380,32 @@ cold storage hay tốc độ ổ đĩa.
 
 Bảng dưới là throughput trung bình (MB/s) kèm CI95; MB = 10^6 byte.
 
-| Thuật toán | Cỡ | stream MB/s | mmap MB/s | mmap so với stream | CPU % (cao nhất) |
-|---|---:|---:|---:|---:|---:|
-| SHA-256 | 1 MiB | 1519 ± 7 | 1510 ± 8 | -0.6% | 100.0 |
-| SHA-256 | 100 MiB | 1421 ± 5 | 1536 ± 7 | +8.1% | 100.0 |
-| SHA-256 | 1024 MiB | 1370 ± 19 | 1440 ± 20 | +5.1% | 100.0 |
-| SHA-512 | 1 MiB | 685 ± 3 | 674 ± 3 | -1.7% | 99.9 |
-| SHA-512 | 100 MiB | 672 ± 3 | 701 ± 2 | +4.3% | 100.0 |
-| SHA-512 | 1024 MiB | 639 ± 8 | 663 ± 6 | +3.9% | 100.0 |
-| SHA3-256 | 1 MiB | 430 ± 2 | 437 ± 2 | +1.7% | 100.0 |
-| SHA3-256 | 100 MiB | 402 ± 4 | 402 ± 3 | -0.2% | 100.0 |
-| SHA3-256 | 1024 MiB | 386 ± 3 | 405 ± 4 | +4.9% | 100.0 |
-| SHA3-512 | 1 MiB | 234 ± 1 | 238 ± 1 | +1.9% | 100.0 |
-| SHA3-512 | 100 MiB | 224 ± 2 | 222 ± 1 | -1.1% | 99.9 |
-| SHA3-512 | 1024 MiB | 216 ± 2 | 216 ± 2 | +0.1% | 99.9 |
+| Thuật toán | Cỡ | stream MB/s | mmap MB/s | mmap so với stream |
+|---|---:|---:|---:|---:|
+| SHA-256 | 1 MiB | 1147 ± 5 | 1125 ± 7 | -2.0% |
+| SHA-256 | 100 MiB | 1042 ± 9 | 1091 ± 10 | +4.7% |
+| SHA-256 | 1024 MiB | 882 ± 21 | 991 ± 38 | +12.4% |
+| SHA-512 | 1 MiB | 483 ± 4 | 498 ± 3 | +3.0% |
+| SHA-512 | 100 MiB | 445 ± 10 | 517 ± 4 | +16.3% |
+| SHA-512 | 1024 MiB | 453 ± 11 | 504 ± 2 | +11.2% |
+| SHA3-256 | 1 MiB | 311 ± 1 | 317 ± 2 | +2.0% |
+| SHA3-256 | 100 MiB | 278 ± 5 | 300 ± 3 | +7.8% |
+| SHA3-256 | 1024 MiB | 296 ± 7 | 283 ± 11 | -4.2% |
+| SHA3-512 | 1 MiB | 177 ± 1 | 171 ± 1 | -3.8% |
+| SHA3-512 | 100 MiB | 163 ± 3 | 150 ± 3 | -8.0% |
+| SHA3-512 | 1024 MiB | 168 ± 4 | 175 ± 2 | +4.2% |
 
-**Thứ hạng.** SHA-256 nhanh nhất ở mọi cỡ, khoảng 1,37–1,44 GB/s ở trường hợp
-1 GiB. SHA-512 đạt 0,64–0,66 GB/s (khoảng 0,46 lần SHA-256), SHA3-256
-0,39–0,40 GB/s (0,28 lần), SHA3-512 0,216 GB/s (0,16 lần). Lợi thế của SHA-256
-không chỉ do thuật toán: OpenSSL dùng tập lệnh SHA của x86 (`sha_ni`) cho
-SHA-256, còn SHA-3 là hoán vị Keccak-f[1600] không có tập lệnh tương đương
-trên CPU này.
+**Thứ hạng.** SHA-256 nhanh nhất ở mọi cỡ, khoảng 0,88–0,99 GB/s ở trường hợp
+1 GiB. SHA-512 đạt 0,45–0,50 GB/s, SHA3-256 0,28–0,30 GB/s, SHA3-512
+0,17–0,18 GB/s. Lợi thế của SHA-256 không chỉ do thuật toán: OpenSSL dùng tập
+lệnh SHA của x86 (`sha_ni`) cho SHA-256, còn SHA-3 là hoán vị Keccak-f[1600]
+không có tập lệnh tương đương trên CPU này.
 
-**Stream so với mmap.** Ở 1 MiB, hai đường chênh dưới 2% — nhỏ hơn khoảng CI95
-nên không coi là khác biệt thật. Ở 100 MiB và 1 GiB, mmap nhanh hơn 4–8% với
-SHA-256 và SHA-512 vì đường stream phải copy từng khối 64 KiB vào buffer,
-trong khi mmap băm trực tiếp trên trang page cache. SHA-3 gần như phẳng
-(trong khoảng 5%): hoán vị Keccak chiếm phần lớn thời gian nên bỏ một lần copy
-không thay đổi đáng kể. Trường hợp SHA3-256 1 GiB stream (386 so với 405 MB/s
-mmap) là khoảng cách lớn nhất trong các dòng SHA-3, phù hợp với chi phí copy
-này.
+**Stream so với mmap.** Ở 1 MiB, hai đường gần nhau. Với SHA-256 và SHA-512,
+mmap tăng throughput ở 100 MiB và 1 GiB trong lần đo Ubuntu này; SHA-3 thay
+đổi theo thuật toán và kích thước, nên mmap không luôn nhanh hơn. Chênh lệch
+bao gồm chi phí copy/page cache và độ dao động phép đo, không phải quy luật
+tổng quát.
 
 **CPU.** Mọi tổ hợp đều dùng khoảng 100% một lõi. Công cụ băm trên luồng gọi,
 nên con số này xác nhận không có song song ẩn và kết quả là throughput một
@@ -424,6 +421,24 @@ Bốn đồ thị trong `output/ubuntu/benchmarks/graphs/` vẽ cùng dữ liệ
 throughput và latency cho từng đường I/O. Bảng trên và các đồ thị đều sinh
 trực tiếp từ `summary_ubuntu_gcc.csv` / `bench_ubuntu_gcc.csv`, không chỉnh
 tay.
+
+### 6.1 Ubuntu và Windows
+
+So sánh median throughput tại 1 GiB (MB/s):
+
+| Thuật toán | Ubuntu stream | Windows stream | Tỉ lệ W/U | Ubuntu mmap | Windows mmap | Tỉ lệ W/U |
+|---|---:|---:|---:|---:|---:|---:|
+| SHA-256 | 894.7 | 650.3 | 0.73× | 969.1 | 751.5 | 0.78× |
+| SHA-512 | 445.5 | 364.1 | 0.82× | 504.1 | 339.0 | 0.67× |
+| SHA3-256 | 301.7 | 158.7 | 0.53× | 278.3 | 190.1 | 0.68× |
+| SHA3-512 | 174.8 | 89.1 | 0.51× | 177.1 | 88.3 | 0.50× |
+
+Windows có median thấp hơn ở 23/24 tổ hợp thuật toán/kích thước/I/O; ngoại lệ
+là SHA3-512 mmap tại 100 MiB (154.6 so với 149.0 MB/s, cao hơn khoảng 3.8%).
+Đây chỉ là quan sát giữa các bộ đo khác nhau, không cô lập riêng ảnh hưởng OS:
+benchmark Windows không lưu CPU/compiler/OpenSSL/power/affinity tại thời điểm
+chạy. Bảng CSV, summary và đồ thị Windows nằm trong
+`output/windows/benchmarks/`; kiểm thử Windows MSVC đạt CTest 5/5 và KAT 31/31.
 
 ---
 
@@ -602,7 +617,7 @@ có hostname/khóa để triển khai. Khi bổ sung log TLS thật, phần này
 - [x] Benchmark 4 hàm, 3 cỡ, đồ thị.
 - [x] README CLI/build/dependency/limitations.
 - [x] Self-grade + integrity statement.
-- [ ] Windows build/test evidence.
+- [x] Windows MSVC build/test/KAT evidence (`ctest` 5/5, KAT 31/31).
 - [ ] Bonus chosen-prefix đầy đủ.
 
 ### 8.3 Tuyên bố liêm chính
@@ -631,9 +646,9 @@ này. Các số liệu benchmark lấy từ CSV do `hashtool` sinh, không chỉ
    chứng chỉ cho thấy hậu quả trực tiếp.
 6. **Length-extension là lỗi của cách xây MAC.** SHA-256 vẫn tốt; `H(k||m)`
    mới là sai. HMAC là câu trả lời chuẩn.
-7. **Trung thực về giới hạn:** không có build Windows tại chỗ và không có
-   chosen-prefix đầy đủ. Báo cáo và điểm tự chấm phản ánh đúng các khoảng
-   trống này.
+7. **Trung thực về giới hạn:** benchmark Windows thiếu run-time environment
+   log và không có chosen-prefix đầy đủ. Báo cáo và điểm tự chấm phản ánh đúng
+   các khoảng trống này.
 
 ---
 
@@ -691,10 +706,15 @@ scripts/run_benchmarks.sh gcc
 | `output/ubuntu/test_results/build_gcc.log`, `build_clang.log`, `build_gcc_system_openssl.log` | log build/CTest GCC, Clang, system OpenSSL 3.5.5 |
 | `output/ubuntu/test_results/environment.txt` | CPU/OS/compiler/OpenSSL |
 | `output/ubuntu/benchmarks/bench_run_log.txt` | log lần chạy benchmark cuối |
-| `analysis/benchmark_analysis.ipynb` | notebook Jupyter (bảng, xếp hạng, 4 đồ thị; đã chạy) |
+| `analysis/benchmark_analysis.ipynb` | notebook Jupyter để tái tạo bảng, xếp hạng và đồ thị |
 | `output/ubuntu/benchmarks/bench_ubuntu_gcc.csv` | CSV thô từng lần đo |
 | `output/ubuntu/benchmarks/summary_ubuntu_gcc.csv` | mean/median/SD/CI95 |
 | `output/ubuntu/benchmarks/graphs/*.png` | 4 đồ thị throughput/latency |
+| `output/windows/test_results/ctest_msvc.txt` | Windows MSVC CTest 5/5 |
+| `output/windows/test_results/kat_msvc.txt` | Windows MSVC KAT 31/31 |
+| `output/windows/benchmarks/bench_windows_msvc.csv` | 9,040 lần đo Windows |
+| `output/windows/benchmarks/summary_windows_msvc.csv` | thống kê Windows |
+| `output/windows/benchmarks/graphs/*.png` | 4 đồ thị Windows |
 | `demos/md5_collision/png1.png`, `png2.png` | cặp va chạm MD5 |
 | `demos/length_extension/*` | MAC gốc/giả, thông điệp, báo cáo |
 | `demos/chosen_prefix_cert/certA.pem`, `certB.pem` | fallback chứng chỉ MD5 |
@@ -707,5 +727,5 @@ scripts/run_benchmarks.sh gcc
   không đọc biến này.
 - Bản Ubuntu chính dùng OpenSSL 4.0.2 tại `$HOME/CryptoLib/lib/openssl/gcc`;
   bản system 3.5.5 cũng được build thử để kiểm tra CMake ≥ 3.0.
-- Benchmark không ghim CPU; các số là quan sát trên một host, không phải so
-  sánh có kiểm soát với Windows.
+- Windows benchmark không có environment log; so sánh Windows/Ubuntu trong
+  `BENCHMARKS.md` vì vậy chỉ là quan sát, không phải kết luận nhân quả theo OS.

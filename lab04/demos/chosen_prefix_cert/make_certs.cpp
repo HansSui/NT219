@@ -94,13 +94,19 @@ X509* build(EVP_PKEY* key, const std::string& value, bool& collision, std::strin
     ASN1_INTEGER_set(X509_get_serialNumber(cert), 1);
     ASN1_TIME_set_string(X509_getm_notBefore(cert), "20260101000000Z");
     ASN1_TIME_set_string(X509_getm_notAfter(cert), "20270101000000Z");
-    X509_NAME* name = X509_get_subject_name(cert);
+    X509_NAME* name = X509_NAME_new();
+    if (!name) {
+        X509_free(cert);
+        throw std::runtime_error("X509_NAME allocation failed");
+    }
     X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC,
                                reinterpret_cast<const unsigned char*>("MD5 collision demo"),
                                -1, -1, 0);
     X509_NAME_add_entry_by_txt(name, "O", MBSTRING_ASC,
                                reinterpret_cast<const unsigned char*>("NT219"), -1, -1, 0);
+    X509_set_subject_name(cert, name);
     X509_set_issuer_name(cert, name);
+    X509_NAME_free(name);
     X509_set_pubkey(cert, key);
 
     ASN1_OBJECT* oid = OBJ_txt2obj("1.2.3.4.5", 1);

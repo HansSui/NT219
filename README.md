@@ -184,7 +184,10 @@ scripts/build_linux.sh gcc
 Lab 4 supports SHA-2, SHA-3 and SHAKE, streamed file hashing, X.509 field
 extraction with one-link signature verification, and offline MD5 collision and
 SHA-256 length-extension demos. Ubuntu GCC 15.2 + OpenSSL 4.0.2: KAT 31/31 and
-`ctest` 5/5; Clang 21.1.8 also passes. Benchmarks and plots are under
-`lab04/output/ubuntu/benchmarks/`. TLS deployment and Windows/MSVC evidence are
-not committed; the bonus chosen-prefix demo is an honest identical-prefix
-fallback. See `lab04/README.md`, `lab04/BENCHMARKS.md` and `lab04/REPORT.md`.
+`ctest` 5/5; Clang 21.1.8 also passes. Windows/MSVC KAT and `ctest` evidence
+plus benchmark CSVs and plots are under `lab04/output/windows/`; see
+`lab04/BENCHMARKS.md` for the cross-platform comparison and missing Windows
+run-time metadata. Ubuntu benchmark data and plots are under
+`lab04/output/ubuntu/benchmarks/`. TLS deployment evidence is committed; the
+bonus chosen-prefix demo is an honest identical-prefix fallback. See
+`lab04/README.md`, `lab04/BENCHMARKS.md` and `lab04/REPORT.md`.

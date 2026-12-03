@@ -32,8 +32,8 @@ not points.
 
 | Check | Ubuntu | Windows |
 |---|---|---|
-| Build and `ctest` | Pass, 5/5 (GCC 15.2 + OpenSSL 4.0.2; Clang 21.1.8 and system OpenSSL 3.5.5 also 5/5) | Not run |
-| CLI KAT | `31 passed, 0 failed` (rerun 2026-11-28) | Not run |
+| Build and `ctest` | Pass, 5/5 (GCC 15.2 + OpenSSL 4.0.2; Clang 21.1.8 and system OpenSSL 3.5.5 also 5/5) | Pass, 5/5 (MSVC 19.51, 2026-11-30) |
+| CLI KAT | `31 passed, 0 failed` (rerun 2026-11-28) | `31 passed, 0 failed` (MSVC) |
 | Hash algorithms | SHA-224/256/384/512, SHA3-224/256/384/512, SHAKE128/256 with `--outlen` | Same source; not run |
 | Streaming / mmap | 64 KiB stream path; mmap benchmark path | Not run |
 | X.509 parse | All required fields, PEM + DER, algorithm consistency | Not run |
@@ -59,8 +59,8 @@ OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc" scripts/build_linux.sh gcc
 | ID | Gap | Requirement | Ubuntu | Windows | Severity |
 |---|---|---|---|---|---|
 | L4-01 | TLS deployment evidence (Nginx, TLS 1.2/1.3, ZeroSSL) | Lab 4 §3 TLS task | **Done** | N/A (host task) | Closed |
-| L4-02 | No Windows build / `ctest` / KAT evidence | "Test on both OSes (if possible)" | N/A | **Missing** | Medium (optional) |
-| L4-03 | No Windows benchmark CSV / plots | Performance evaluation "if possible" | N/A | **Missing** | Low (optional) |
+| L4-02 | No Windows build / `ctest` / KAT evidence | "Test on both OSes (if possible)" | N/A | **Fixed 2026-11-30 (MSVC)** | Closed |
+| L4-03 | No Windows benchmark CSV / plots | Performance evaluation "if possible" | N/A | Script fixed 2026-12-03; full run pending | Low (optional) |
 | L4-04 | Full chosen-prefix certificate demo not done | Bonus +10 | Fallback only | N/A | Optional (skip) |
 | L4-05 | Report/BENCHMARKS Windows sections not updated | Report quality | Done (TLS) | **Pending** | Medium |
 | L4-06 | No PDF/archive for Lab 4 | Submission consistency with Labs 1–3 | **Missing** | N/A | Medium (submission) |
@@ -137,7 +137,13 @@ Report text to add: the trust chain (leaf → local root, both ECDSA P-256), why
 the root is not sent, and the explicit limitation that the root is trusted only
 on this machine, not by the public CA system.
 
-### L4-02 - Windows build, tests and KAT (optional, requested)
+### L4-02 - Windows build, tests and KAT (fixed 2026-11-30, MSVC)
+
+**Fixed 2026-11-30.** MSVC 19.51 + OpenSSL 4.0.3: `ctest` 5/5 and KAT 31/31.
+Logs are saved at `output/windows/test_results/ctest_msvc.txt` and
+`kat_msvc.txt`. The first run failed at `cli` because `tests/cli_test.cmake`
+used the test name as the first argument, dropping the `lenext`/`bench` command
+token; the calls now pass the command explicitly.
 
 `scripts/build_windows.bat` already supports MSVC, MinGW GCC and MinGW Clang,
 auto-detects the course OpenSSL layout under `D:\cryptolibrary`, runs `ctest`
@@ -177,14 +183,22 @@ That writes `ctest_gcc.txt` and `kat_gcc.txt`. MinGW Clang is not needed.
 If `ctest` fails to load `libcrypto-*.dll`, the script's PATH update did not
 take effect; add `%OPENSSL_ROOT_DIR%\bin` manually and rerun.
 
-### L4-03 - Windows benchmark (optional)
+### L4-03 - Windows benchmark (optional, script fixed 2026-12-03)
 
-After the build succeeds:
+`scripts\run_benchmarks.bat` does not compile anything; it runs the
+already-built `hashtool.exe`. Build first, then run:
 
 ```bat
 set "OPENSSL_ROOT_DIR=D:\cryptolibrary"
 scripts\run_benchmarks.bat msvc
 ```
+
+**Script fix 2026-12-03.** The first run failed at the plot step because
+`python` resolved to `D:\mys64\mingw64\bin\python.exe`, which has no
+`matplotlib`. The script now checks for `hashtool.exe`, prefers `py -3`, and
+skips plots with a warning if matplotlib is missing. A reduced smoke run
+(SHA-256, 1 MiB, stream+mmap) produced the CSV, summary and four PNGs; the full
+matrix is still pending.
 
 Defaults match the Ubuntu run: algorithms `sha256,sha512,sha3-256,sha3-512`,
 sizes `1,100,1024` MiB, I/O `stream,mmap`, warm-up 1 s, runs 1000/100/30.
@@ -342,6 +356,16 @@ performance and cross-platform claims.
   (`tls1_2.txt`, `tls1_3.txt`, `http_headers.txt`, `certificate_chain.pem`,
   `deployed.conf`) and verified with `hashtool cert` + `ctest` (5/5).
 - Updated `lab04/REPORT.md`, `docs/blueprint/labs/lab4.md`, and this checklist.
-- Remaining for Windows: **L4-02** (`build_windows.bat msvc`), **L4-03**
-  (`run_benchmarks.bat msvc`, optional), **L4-05** (Windows doc updates), and
-  **L4-06** (PDF export).
+- **L4-02 done (MSVC):** `ctest` 5/5, KAT 31/31; fixed the CMake CLI test so
+  `lenext` and `bench` receive their command token.
+- Remaining for Windows: **L4-03** (`run_benchmarks.bat msvc`, optional),
+  **L4-05** (Windows doc updates), and **L4-06** (PDF export).
+
+## Update 2026-12-03
+
+- **L4-03 script fixed:** `run_benchmarks.bat` now checks for `hashtool.exe`,
+  prefers `py -3` over the MinGW `python`, and skips plots with a warning when
+  matplotlib is missing. Verified with a reduced smoke run; the full
+  4-algorithm x 3-size x 2-I/O matrix is still pending.
+- Remaining: full **L4-03** run, **L4-05** Windows report/BENCHMARKS updates,
+  and **L4-06** PDF export.

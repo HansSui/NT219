@@ -82,6 +82,25 @@ The CSV/summary/plots are the evidence of record. The missing run-time log
 means affinity, power plan and priority are script defaults, not verified
 metadata.
 
+## Ubuntu vs Windows comparison
+
+The following are median per-operation latencies from the matching GCC/MSVC
+summaries. The full matched matrix contains 18 cases; Windows latency is higher
+in all 18 (about 1.07×–4.52×).
+
+| Case | Ubuntu GCC (ms) | Windows MSVC (ms) | Windows / Ubuntu |
+|---|---:|---:|---:|
+| RSA-3072 keygen | 155.273 | 309.459 | 1.99× |
+| AES-GCM encrypt, 1 MiB | 0.339 | 1.474 | 4.35× |
+| AES-GCM decrypt, 1 MiB | 0.187 | 0.845 | 4.52× |
+| AES-GCM encrypt, 100 MiB | 146.686 | 174.810 | 1.19× |
+| Hybrid encrypt, 1 MiB | 1.728 | 2.701 | 1.56× |
+| Hybrid decrypt, 1 MiB | 1.578 | 3.688 | 2.34× |
+
+These are measurements from different hosts, compilers, and OpenSSL builds,
+not evidence that the OS alone caused the differences. The Windows benchmark
+has no captured run-time environment log; see the environment notes above.
+
 ## Measured results (Ubuntu)
 
 `elapsed` is per operation; `MB/s` is per-operation throughput; aggregate is for

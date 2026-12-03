@@ -143,6 +143,24 @@ selects High Performance, uses `start /high /affinity`, and passes
 The committed Windows run matches these chosen counts but has no environment
 log.
 
+## Ubuntu vs Windows comparison
+
+The table compares robust median throughput (`summary_robust.csv`) for the
+same software AES-CTR implementation and payload sizes:
+
+| Payload | Ubuntu GCC enc/dec (MiB/s) | Windows MSVC enc/dec (MiB/s) | Windows / Ubuntu enc/dec |
+|---|---:|---:|---:|
+| 1 MiB | 65.260 / 65.205 | 6.890 / 6.920 | 0.106 / 0.106 |
+| 100 MiB | 46.725 / 46.755 | 6.385 / 6.350 | 0.137 / 0.136 |
+| 1 GiB | 45.810 / 46.240 | 8.460 / 8.325 | 0.185 / 0.180 |
+
+In these recorded runs, Windows throughput is lower at every size; the relative
+gap narrows for the 1 GiB run. The Windows 1 GiB result is also faster than its
+100 MiB result, which the Windows audit flags as a likely host/affinity effect.
+This is an observation, not an OS-only comparison: the runs used different
+hosts, compilers, and dates, and the Windows CSVs have no run-time environment
+log. See `output/windows/benchmarks/AUDIT.md` before interpreting the ratios.
+
 ## OpenSSL performance comparison
 
 `test_crossval` proves byte equality; `bench_openssl` measures throughput with

@@ -50,44 +50,43 @@ Plots: `output/ubuntu/benchmarks/graphs/`.
 throughput ranking and the four plots interactively. It imports `load` and
 `plot_metric` from `scripts/plot_bench.py`, so the notebook and the committed
 PNGs use the same code. It needs Jupyter and matplotlib; pandas is not used.
-The committed copy contains the executed outputs from the 2026-11-18 data.
+The notebook source uses the current summary; saved cell outputs are cleared
+to avoid presenting stale figures.
 
 ## Results (Ubuntu, GCC, OpenSSL 4.0.2)
 
 Mean throughput with 95% confidence interval; MB = 10^6 bytes.
 
-| Algo | Size | stream MB/s | mmap MB/s | mmap vs stream | CPU % (max) |
-|---|---:|---:|---:|---:|---:|
-| SHA256 | 1 MiB | 1519 ± 7 | 1510 ± 8 | -0.6% | 100.0 |
-| SHA256 | 100 MiB | 1421 ± 5 | 1536 ± 7 | +8.1% | 100.0 |
-| SHA256 | 1024 MiB | 1370 ± 19 | 1440 ± 20 | +5.1% | 100.0 |
-| SHA512 | 1 MiB | 685 ± 3 | 674 ± 3 | -1.7% | 99.9 |
-| SHA512 | 100 MiB | 672 ± 3 | 701 ± 2 | +4.3% | 100.0 |
-| SHA512 | 1024 MiB | 639 ± 8 | 663 ± 6 | +3.9% | 100.0 |
-| SHA3-256 | 1 MiB | 430 ± 2 | 437 ± 2 | +1.7% | 100.0 |
-| SHA3-256 | 100 MiB | 402 ± 4 | 402 ± 3 | -0.2% | 100.0 |
-| SHA3-256 | 1024 MiB | 386 ± 3 | 405 ± 4 | +4.9% | 100.0 |
-| SHA3-512 | 1 MiB | 234 ± 1 | 238 ± 1 | +1.9% | 100.0 |
-| SHA3-512 | 100 MiB | 224 ± 2 | 222 ± 1 | -1.1% | 99.9 |
-| SHA3-512 | 1024 MiB | 216 ± 2 | 216 ± 2 | +0.1% | 99.9 |
+| Algorithm | Size | stream MB/s | mmap MB/s | mmap vs stream |
+|---|---:|---:|---:|---:|
+| SHA-256 | 1 MiB | 1147 ± 5 | 1125 ± 7 | -2.0% |
+| SHA-256 | 100 MiB | 1042 ± 9 | 1091 ± 10 | +4.7% |
+| SHA-256 | 1024 MiB | 882 ± 21 | 991 ± 38 | +12.4% |
+| SHA-512 | 1 MiB | 483 ± 4 | 498 ± 3 | +3.0% |
+| SHA-512 | 100 MiB | 445 ± 10 | 517 ± 4 | +16.3% |
+| SHA-512 | 1024 MiB | 453 ± 11 | 504 ± 2 | +11.2% |
+| SHA3-256 | 1 MiB | 311 ± 1 | 317 ± 2 | +2.0% |
+| SHA3-256 | 100 MiB | 278 ± 5 | 300 ± 3 | +7.8% |
+| SHA3-256 | 1024 MiB | 296 ± 7 | 283 ± 11 | -4.2% |
+| SHA3-512 | 1 MiB | 177 ± 1 | 171 ± 1 | -3.8% |
+| SHA3-512 | 100 MiB | 163 ± 3 | 150 ± 3 | -8.0% |
+| SHA3-512 | 1024 MiB | 168 ± 4 | 175 ± 2 | +4.2% |
 
 ## Analysis
 
-**Ranking.** SHA-256 is the fastest at every size, about 1.37–1.44 GB/s on the
-1 GiB case. SHA-512 reaches 0.64–0.66 GB/s (about 0.46× SHA-256), SHA3-256
-0.39–0.40 GB/s (about 0.28×), and SHA3-512 0.216 GB/s (about 0.16×). The
+**Ranking.** SHA-256 is the fastest at every size, about 0.88–0.99 GB/s on the
+1 GiB case. SHA-512 reaches 0.45–0.50 GB/s, SHA3-256 0.28–0.30 GB/s, and
+SHA3-512 0.17–0.18 GB/s. The
 SHA-256 advantage is not only algorithmic: OpenSSL uses the x86 SHA extensions
 (`sha_ni`) for SHA-256, while SHA-3 is Keccak-f[1600] with no comparable
 instruction set on this CPU.
 
-**Stream vs mmap.** At 1 MiB the two paths differ by less than 2%, which is
-the size of the measured intervals and therefore not a meaningful difference.
-At 100 MiB and 1 GiB, mmap is 4–8% faster for SHA-256 and SHA-512 because the
-stream path copies every 64 KiB block into the user buffer while mmap hashes
-the page-cache pages directly. SHA-3 is largely flat (within about 5%): the
-Keccak permutation dominates, so removing one memory copy barely moves the
-total. The 1 GiB SHA3-256 stream case (386 MB/s vs 405 MB/s mmap) is the
-largest gap in the SHA-3 rows and is consistent with that copy cost.
+**Stream vs mmap.** At 1 MiB the paths are close. At 100 MiB and 1 GiB, mmap
+improves SHA-256 and SHA-512 throughput in this Ubuntu run, while SHA-3 varies
+by algorithm and size; mmap is not uniformly faster. The difference includes
+copy and page-cache effects, and the runs have no CPU pinning or frequency
+control, so small gaps should not be treated as a general property of either
+I/O method.
 
 **CPU.** Every combination shows about 100% of one core. The tool hashes on the
 calling thread only, so this confirms there is no hidden parallelism and that
@@ -96,22 +95,40 @@ the numbers are single-core throughput.
 **Interpretation limits.** `/tmp` is tmpfs, so all reads come from RAM; these
 are warm-cache, CPU-bound results and say nothing about disk throughput. The
 host was shared and the CPU frequency was not pinned, so treat absolute MB/s
-as indicative. The CI95 values show that within a run the mean is stable, but
-they do not capture run-to-run frequency scaling.
+as indicative. The CI95 values show within-run dispersion, not run-to-run
+frequency scaling.
 
-## Windows
+## Ubuntu vs Windows
 
-No Windows benchmark is committed. `scripts/build_windows.bat` writes CTest and
-KAT logs under `output/windows/test_results/`, and
-`scripts/run_benchmarks.bat` writes the CSV/summary/plots under
-`output/windows/benchmarks/`. Run both on the Windows host to complete the
-cross-OS comparison; the Ubuntu and Windows numbers would still be different
-hosts, not a controlled experiment.
+Both platforms have 9,040 raw measurements: four algorithms × two I/O paths ×
+three sizes, with 1000/100/30 runs by size. Values below are median throughput
+in MB/s, compared at 1 GiB:
+
+| Algorithm | Ubuntu stream | Windows stream | Win/Ubuntu | Ubuntu mmap | Windows mmap | Win/Ubuntu |
+|---|---:|---:|---:|---:|---:|---:|
+| SHA-256 | 894.7 | 650.3 | 0.73× | 969.1 | 751.5 | 0.78× |
+| SHA-512 | 445.5 | 364.1 | 0.82× | 504.1 | 339.0 | 0.67× |
+| SHA3-256 | 301.7 | 158.7 | 0.53× | 278.3 | 190.1 | 0.68× |
+| SHA3-512 | 174.8 | 89.1 | 0.51× | 177.1 | 88.3 | 0.50× |
+
+Windows median throughput is lower in 23 of the 24 matched algorithm/size/I/O
+cases; the exception is SHA3-512 mmap at 100 MiB (154.6 vs 149.0 MB/s, about
+3.8% higher on Windows). This is an observation, not an OS-only result: the
+Windows benchmark has no run-time CPU/compiler/OpenSSL/power/affinity log, and
+the measurements were not made as a controlled same-host experiment.
+
+Windows MSVC CTest (5/5) and KAT (31/31) evidence is under
+`output/windows/test_results/`. The benchmark outputs are
+`output/windows/benchmarks/bench_windows_msvc.csv`,
+`summary_windows_msvc.csv`, and `graphs/`. Run
+`scripts/build_windows.bat msvc` before `scripts/run_benchmarks.bat msvc`.
+The latter prefers `py -3`; if matplotlib is unavailable it still produces the
+CSV and summary but skips plots with a warning.
 
 ## Known limits
 
-- Warm page cache and a shared host mean the absolute MB/s values are
-  indicative, not a hardware peak.
+- Warm page cache and different hosts mean the absolute MB/s values are
+  indicative, not a hardware peak or an OS-only comparison.
 - No pinning or frequency control: the CPU scaling governor and background
   load can shift individual runs, which is why the summary reports CI95.
 - `mmap` still calls `EVP_DigestUpdate` in 1 MiB chunks; it removes the read

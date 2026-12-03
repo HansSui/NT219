@@ -155,9 +155,10 @@ interactive view of the same CSV (table, ranking, plots), open
 
 ## Limitations
 
-- No actual Windows build/test evidence is committed here; the Windows scripts
-  are provided for the host owner to run. TLS deployment evidence is committed
-  in `demos/tls/`.
+- Windows MSVC CTest/KAT and benchmark CSV/summary/plots are saved under
+  `output/windows/`; the measured comparison and missing environment metadata
+  are documented in `BENCHMARKS.md`. TLS deployment evidence is committed in
+  `demos/tls/`.
 - X.509 trust is deliberately one-link only (see above).
 - The chosen-prefix +10 bonus is not claimed. The committed demo is an
   identical-prefix MD5 certificate collision; a real chosen-prefix attack costs
@@ -171,6 +172,7 @@ interactive view of the same CSV (table, ranking, plots), open
 
 - `output/ubuntu/test_results/` — CTest, KAT, CLI and environment logs.
 - `output/ubuntu/benchmarks/` — CSV, summary and plots.
-- `output/windows/` — populated only by `scripts/build_windows.bat` on Windows.
+- `output/windows/` — Windows test logs (`build_windows.bat`) and benchmark
+  CSV/summary/plots (`run_benchmarks.bat`).
 - `REPORT.md` — Vietnamese lab report; `BENCHMARKS.md` — measurements and
   analysis.
