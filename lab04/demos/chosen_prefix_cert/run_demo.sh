@@ -1,26 +1,91 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
+demo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+lab_root="$(cd "$demo_dir/../.." && pwd)"
+in_place=0
+if [[ "${1:-}" == "--in-place" ]]; then
+    in_place=1
+fi
+
+find_bin() {
+    local name="$1"
+    local env_var="$2"
+    if [[ -n "${!env_var:-}" && -x "${!env_var}" ]]; then
+        printf '%s\n' "${!env_var}"
+        return 0
+    fi
+    for cand in \
+        "$lab_root/build/ubuntu-gcc/$name" \
+        "$lab_root/build/ubuntu-clang/$name" \
+        "$lab_root/build/ubuntu-gcc-system/$name" \
+        "$lab_root/build/$name"; do
+        if [[ -x "$cand" ]]; then
+            printf '%s\n' "$cand"
+            return 0
+        fi
+    done
+    if command -v "$name" >/dev/null 2>&1; then
+        command -v "$name"
+        return 0
+    fi
+    return 1
+}
+
+if ! make_certs_bin="$(find_bin make_certs MAKE_CERTS)" || ! hashtool_bin="$(find_bin hashtool HASHTOOL)"; then
+    if [[ -z "${OPENSSL_ROOT_DIR:-}" && -d "$HOME/CryptoLib/lib/openssl/gcc" ]]; then
+        export OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc"
+    fi
+    "$lab_root/scripts/build_linux.sh" gcc
+    make_certs_bin="$lab_root/build/ubuntu-gcc/make_certs"
+    hashtool_bin="$lab_root/build/ubuntu-gcc/hashtool"
+fi
 
 hc="${HASHCLASH_DIR:-/tmp/hashclash-static/hashclash-static-release-v1.2b}"
 if [[ ! -x "$hc/bin/md5_fastcoll" ]]; then
-    tmp="$(mktemp -d)"
-    curl -L --fail -o "$tmp/hashclash.tar.gz" \
+    mkdir -p /tmp/hashclash-static
+    curl -L --fail -o /tmp/hashclash-static/hashclash.tar.gz \
         https://github.com/cr-marcstevens/hashclash/releases/download/hashclash-static-release-v1.2b/hashclash-static-release-v1.2b.tar.gz
-    tar xzf "$tmp/hashclash.tar.gz" -C "$tmp"
-    hc="$tmp/hashclash-static-release-v1.2b"
+    tar xzf /tmp/hashclash-static/hashclash.tar.gz -C /tmp/hashclash-static
+    rm -f /tmp/hashclash-static/hashclash.tar.gz
 fi
 
-g++ -std=c++17 -O2 make_certs.cpp -lcrypto -o make_certs
-HASHCLASH="$hc/bin/md5_fastcoll" OPENSSL_CONF=/etc/ssl/openssl.cnf ./make_certs
+if [[ "$in_place" -eq 1 ]]; then
+    out_dir="$demo_dir"
+else
+    out_dir="$(mktemp -d)"
+    trap 'rm -rf "$out_dir"' EXIT
+fi
 
-python3 - <<'PY'
-import hashlib
+OPENSSL_CONF="${OPENSSL_CONF:-/etc/ssl/openssl.cnf}" "$make_certs_bin" \
+    --hashclash "$hc/bin/md5_fastcoll" \
+    --out-dir "$out_dir"
+
+if [[ "$in_place" -eq 1 ]]; then
+    rm -f "$out_dir/demo_key.pem"
+fi
+
+python3 - "$out_dir" <<'PY'
+import hashlib, pathlib, sys
 from cryptography import x509
+
+out_dir = pathlib.Path(sys.argv[1])
+digests = []
+sigs = []
 for name in ("certA.pem", "certB.pem"):
-    cert = x509.load_pem_x509_certificate(open(name, "rb").read())
-    print(name, "MD5(TBS) =", hashlib.md5(cert.tbs_certificate_bytes).hexdigest(),
-          "signature =", cert.signature.hex()[:32] + "...")
+    cert = x509.load_pem_x509_certificate((out_dir / name).read_bytes())
+    d = hashlib.md5(cert.tbs_certificate_bytes).hexdigest()
+    s = cert.signature.hex()
+    digests.append(d)
+    sigs.append(s)
+    print(name, "MD5(TBS) =", d, "signature =", s[:32] + "...")
+assert digests[0] == digests[1], "MD5(TBS) mismatch"
+assert sigs[0] == sigs[1], "signature mismatch"
 PY
 
-rm -f make_certs prefix.bin collision1.bin collision2.bin demo_key.pem
+"$hashtool_bin" cert --in "$out_dir/certB.pem" --issuer "$out_dir/certA.pem" --require-verified >/dev/null
+echo "hashtool verified regenerated certB.pem against certA.pem"
+
+if [[ "$in_place" -eq 0 ]]; then
+    "$hashtool_bin" cert --in "$demo_dir/certB.pem" --issuer "$demo_dir/certA.pem" --require-verified >/dev/null
+    echo "hashtool verified committed certB.pem against certA.pem"
+fi

@@ -132,7 +132,13 @@ It also prints the inner TBS signature algorithm and an
 
 Each has a `run_demo.sh` except the TLS directory, which needs a host you own.
 `collect_evidence.sh` writes the TLS 1.2/1.3 logs, HTTP headers and certificate
-chain; it does not modify the server.
+chain; it does not modify the server. `make_certs` is built by CMake alongside
+`hashtool`. To build and run all offline demos automatically:
+
+```bash
+cd lab04
+scripts/run_demos.sh
+```
 
 ## Benchmarks
 
@@ -149,8 +155,9 @@ interactive view of the same CSV (table, ranking, plots), open
 
 ## Limitations
 
-- No actual Windows build/test or TLS deployment evidence is committed here;
-  the scripts and configuration snippets are provided for the host owner to run.
+- No actual Windows build/test evidence is committed here; the Windows scripts
+  are provided for the host owner to run. TLS deployment evidence is committed
+  in `demos/tls/`.
 - X.509 trust is deliberately one-link only (see above).
 - The chosen-prefix +10 bonus is not claimed. The committed demo is an
   identical-prefix MD5 certificate collision; a real chosen-prefix attack costs

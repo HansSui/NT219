@@ -2,9 +2,9 @@
 
 > **Normative source:** `docs/Lab4.txt`
 > **Course core:** `docs/course-objectives.txt`, `docs/GradingSystem.txt`; toolchain: `docs/lab requirement.md`
-> **Existing implementation:** `lab04/` (`hashtool`) — implemented 2026-11-18;
-> Ubuntu GCC/Clang verified. TLS, Windows evidence and the full chosen-prefix
-> +10 remain open.
+> **Existing implementation:** `lab04/` (`hashtool`) — implemented 2026-11-18,
+> TLS evidence added 2026-11-30; Ubuntu GCC/Clang verified. Windows evidence
+> and the full chosen-prefix +10 remain open.
 > **Tool:** `hashtool` plus offline demo material
 >
 > **Ethics:** defensive education only. Use offline files you own in an isolated
@@ -58,6 +58,10 @@ hashtool --algo sha256 --in file.bin
 hashtool --algo sha512 --in large.iso --stream
 hashtool --algo shake128 --outlen 128 --in file.bin
 hashtool --algo shake256 --outlen 64 --in file.bin
+hashtool cert --in cert.pem [--issuer issuer.pem] [--require-verified]
+hashtool lenext --mac HEX --key-len N --in FILE (--append FILE | --append-text STR) [--out FILE]
+hashtool bench [--algos LIST] [--sizes MIB[,MIB...]] [--io stream,mmap] [--out CSV]
+hashtool --kat kat/hash_vectors.json
 ```
 
 | Algorithm | Output |
@@ -223,27 +227,32 @@ lab04/
   CMakeLists.txt
   README.md
   BENCHMARKS.md
+  REPORT.md
   src/
     hash_core.hpp/.cpp     SHA-2, SHA-3, SHAKE wrappers, stream/mmap, KAT
     sha256_ext.hpp/.cpp    minimal SHA-256 + length extension
     x509_inspect.hpp/.cpp  certificate parse, fields, one-link verify
     io.hpp                 read-only mmap (POSIX/Windows)
+    util.hpp               hex/base64/file helpers
+    minijson.hpp           minimal JSON parser for KAT vectors
     main.cpp               CLI: hash, cert, lenext, bench, --kat
   tests/
     catch.hpp
     test_hashes.cpp
     test_x509.cpp
-    test_cli.sh / .cmake
+    test_lenext.cpp
+    cli_test.sh / .cmake
   kat/
     hash_vectors.json
   demos/
-    md5_collision/         two PNGs + digest + README
-    length_extension/      original/forged message + MAC + padding diagram
-    chosen_prefix_cert/    identical-prefix fallback (not the +10 attack)
-    tls/                   config snippets + evidence collector
+    md5_collision/         two PNGs + digest + README + run_demo.sh
+    length_extension/      original/forged message + MAC + padding diagram + run_demo.sh
+    chosen_prefix_cert/    identical-prefix fallback + make_certs CLI + run_demo.sh
+    tls/                   config snippets + deployed evidence + collector
   scripts/
     build_linux.sh
     build_windows.bat
+    run_demos.sh
     run_benchmarks.sh / .bat
     summarize_bench.py
     plot_bench.py
@@ -284,6 +293,7 @@ scripts/build_linux.sh gcc
 ./build/ubuntu-gcc/hashtool --algo shake256 --outlen 64 --in file.bin
 ./build/ubuntu-gcc/hashtool --kat kat/hash_vectors.json
 (cd build/ubuntu-gcc && ctest --output-on-failure)
+scripts/run_demos.sh
 scripts/run_benchmarks.sh gcc
 ```
 
@@ -306,12 +316,10 @@ Compare streaming vs memory-mapped I/O. Record the hardware/OS/compiler table.
 
 ### Risks / gaps
 
-- Implementation exists on Ubuntu; Windows evidence and a real TLS host are
-  still missing.
+- Implementation and TLS deployment exist on Ubuntu (`www.hansui.infinityfreeapp.com`);
+  Windows evidence is still missing.
 - The collision demo uses the static HashClash v1.2b release; `hashpump` is not
   needed because the +5 custom length-extension implementation is included.
-- The TLS task depends on a trusted certificate and a reachable host; start it
-  early and keep logs.
 - A chosen-prefix certificate demo is optional and sandbox-only; do not let it
   delay the required deliverables.
 

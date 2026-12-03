@@ -261,3 +261,4 @@ CTest 5/5; benchmark CSVs, summaries and grouped plots are present.
 deduction is the missing PDF/archive; the bonus deduction is the unbenchmarked
 CTR+HMAC comparison and absent failure-timing study. No redundant Lab 3
 documentation was found.
+

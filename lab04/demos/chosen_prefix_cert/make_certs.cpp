@@ -11,6 +11,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -19,9 +20,58 @@
 
 namespace {
 
-std::string readFile(const std::string& path) {
+namespace fs = std::filesystem;
+
+const char* kUsage = R"(make_certs - Lab 4 MD5/RSA identical-prefix certificate collision CLI
+
+Usage:
+  make_certs [--hashclash PATH] [--out-dir DIR] [--keep-temp] [--help]
+
+Options:
+  --hashclash PATH  Path to md5_fastcoll binary (default: $HASHCLASH or md5_fastcoll)
+  --out-dir DIR     Directory to write certA.pem, certB.pem, demo_key.pem (default: .)
+  --keep-temp       Keep intermediate prefix.bin, collision1.bin, collision2.bin
+  -h, --help        Show this help message
+)";
+
+struct CliOptions {
+    std::string hashclash;
+    fs::path outDir = ".";
+    bool keepTemp = false;
+    bool help = false;
+};
+
+CliOptions parseArgs(int argc, char** argv) {
+    CliOptions opts;
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        auto needValue = [&](const char* flag) -> std::string {
+            if (i + 1 >= argc) throw std::runtime_error(std::string("missing value for ") + flag);
+            return argv[++i];
+        };
+        if (arg == "-h" || arg == "--help") {
+            opts.help = true;
+            return opts;
+        } else if (arg == "--hashclash") {
+            opts.hashclash = needValue("--hashclash");
+        } else if (arg == "--out-dir") {
+            opts.outDir = needValue("--out-dir");
+        } else if (arg == "--keep-temp") {
+            opts.keepTemp = true;
+        } else {
+            throw std::runtime_error("unknown option: " + arg);
+        }
+    }
+    if (opts.hashclash.empty()) {
+        const char* envHc = std::getenv("HASHCLASH");
+        opts.hashclash = envHc ? envHc : "md5_fastcoll";
+    }
+    return opts;
+}
+
+std::string readFile(const fs::path& path) {
     std::ifstream file(path, std::ios::binary);
-    if (!file) throw std::runtime_error("cannot read " + path);
+    if (!file) throw std::runtime_error("cannot read " + path.string());
     return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 }
 
@@ -90,23 +140,40 @@ std::string md5(const std::string& data) {
     return out;
 }
 
-void writePem(X509* cert, const std::string& path) {
-    BIO* bio = BIO_new_file(path.c_str(), "w");
+void writePem(X509* cert, const fs::path& path) {
+    BIO* bio = BIO_new_file(path.string().c_str(), "w");
     if (!bio || PEM_write_bio_X509(bio, cert) != 1)
-        throw std::runtime_error("cannot write " + path);
+        throw std::runtime_error("cannot write " + path.string());
     BIO_free(bio);
 }
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
     try {
+        const CliOptions opts = parseArgs(argc, argv);
+        if (opts.help) {
+            std::printf("%s", kUsage);
+            return 0;
+        }
+        fs::create_directories(opts.outDir);
+
+        const fs::path prefixPath = opts.outDir / "prefix.bin";
+        const fs::path col1Path = opts.outDir / "collision1.bin";
+        const fs::path col2Path = opts.outDir / "collision2.bin";
+        auto cleanupTemp = [&]() {
+            if (!opts.keepTemp) {
+                std::error_code ec;
+                fs::remove(prefixPath, ec);
+                fs::remove(col1Path, ec);
+                fs::remove(col2Path, ec);
+            }
+        };
+
         EVP_PKEY* key = generateKey();
         X509* first = nullptr;
         X509* second = nullptr;
         const std::string dummy(128, 'D');
-        const char* hashclash = std::getenv("HASHCLASH");
-        if (!hashclash) hashclash = "md5_fastcoll";
         for (int pad = 0; pad < 64; ++pad) {
             const std::string prefix(static_cast<std::size_t>(pad), '\0');
             bool unused = false;
@@ -117,15 +184,16 @@ int main() {
             if (offset == std::string::npos || offset % 64 != 0) continue;
 
             {
-                std::ofstream prefixFile("prefix.bin", std::ios::binary);
+                std::ofstream prefixFile(prefixPath, std::ios::binary);
                 prefixFile.write(templateTbs.data(), static_cast<std::streamsize>(offset));
             }
-            const std::string command = std::string("\"") + hashclash +
-                "\" -q -p prefix.bin -o collision1.bin collision2.bin >/dev/null 2>&1";
+            const std::string command = std::string("\"") + opts.hashclash +
+                "\" -q -p \"" + prefixPath.string() + "\" -o \"" + col1Path.string() +
+                "\" \"" + col2Path.string() + "\" >/dev/null 2>&1";
             if (std::system(command.c_str()) != 0) continue;
 
-            const std::string out1 = readFile("collision1.bin");
-            const std::string out2 = readFile("collision2.bin");
+            const std::string out1 = readFile(col1Path);
+            const std::string out2 = readFile(col2Path);
             if (out1.size() != offset + 128 || out2.size() != offset + 128) continue;
             const std::string block1 = out1.substr(offset);
             const std::string block2 = out2.substr(offset);
@@ -144,14 +212,30 @@ int main() {
             X509_free(a);
             X509_free(b);
         }
-        if (!first) throw std::runtime_error("no aligned collision found");
+        if (!first) {
+            cleanupTemp();
+            EVP_PKEY_free(key);
+            throw std::runtime_error("no aligned collision found");
+        }
 
-        writePem(first, "certA.pem");
-        writePem(second, "certB.pem");
-        BIO* keyBio = BIO_new_file("demo_key.pem", "w");
-        PEM_write_bio_PrivateKey(keyBio, key, nullptr, nullptr, 0, nullptr, nullptr);
+        const fs::path certAPath = opts.outDir / "certA.pem";
+        const fs::path certBPath = opts.outDir / "certB.pem";
+        const fs::path keyPath = opts.outDir / "demo_key.pem";
+        writePem(first, certAPath);
+        writePem(second, certBPath);
+        BIO* keyBio = BIO_new_file(keyPath.string().c_str(), "w");
+        if (!keyBio || PEM_write_bio_PrivateKey(keyBio, key, nullptr, nullptr, 0, nullptr, nullptr) != 1) {
+            if (keyBio) BIO_free(keyBio);
+            cleanupTemp();
+            X509_free(first);
+            X509_free(second);
+            EVP_PKEY_free(key);
+            throw std::runtime_error("cannot write " + keyPath.string());
+        }
         BIO_free(keyBio);
-        std::printf("wrote certA.pem certB.pem demo_key.pem\n");
+        cleanupTemp();
+        std::printf("wrote %s %s %s\n", certAPath.string().c_str(),
+                    certBPath.string().c_str(), keyPath.string().c_str());
         X509_free(first);
         X509_free(second);
         EVP_PKEY_free(key);
