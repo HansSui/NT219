@@ -60,7 +60,7 @@ lab-specific additions or overrides.
 ```
 rsatool keygen  --bits 3072 --pub pub.pem --priv priv.pem
 rsatool encrypt --in msg.bin --pub pub.pem --out ct.bin --label optional
-rsatool decrypt --in ct.bin --priv priv.pem --out msg.bin
+rsatool decrypt --in ct.bin --priv priv.pem --out msg.bin [--label optional]
 ```
 
 | Item | Requirement |
@@ -70,6 +70,7 @@ rsatool decrypt --in ct.bin --priv priv.pem --out msg.bin
 | Keys | PEM or DER |
 | Key generation | Writes PEM, DER, and metadata JSON; document the metadata path/flag you choose |
 | Oversized input | Automatic hybrid mode |
+| OAEP label | Direct ciphertext must be decrypted with the same label. Hybrid envelopes store the label; an optional decrypt `--label` must match it. |
 
 ### 2.3 Hybrid envelope
 
@@ -80,6 +81,7 @@ Header example:
   "mode": "RSA-OAEP-AES-GCM",
   "rsa_modulus": 3072,
   "hash": "SHA-256",
+  "label": "optional OAEP label",
   "wrapped_key": "<base64>",
   "iv": "<base64>",
   "tag": "<base64>"
@@ -87,7 +89,9 @@ Header example:
 ```
 
 Payload: AES-256-GCM ciphertext. The envelope must be unambiguous (versioned or
-self-describing) so decryption never guesses the format.
+self-describing) so decryption never guesses the format. The `label` field is
+the OAEP label used to wrap the AES key; its value is checked by OAEP during
+decryption.
 
 ### 2.4 Validation and negative tests
 
@@ -242,14 +246,12 @@ lab03/
 |---|---|---|
 | CMake | >= 3.16 | match Labs 1-2 |
 | C++ compiler | C++17: GCC 15.2, Clang 21.1.8, MSVC 19.51, MinGW GCC 16.2 | |
-| Crypto++ | 8.9.0 | not used for Lab 3 (no PEM helpers in the installed build) |
-| OpenSSL | 4.0.x or newer (4.0.2+) | **chosen implementation library**; CLI used for cross-checks |
+| OpenSSL | 4.0.x or newer (4.0.2+) | Chosen implementation library; OpenSSL CLI used for format checks. |
 | Catch2 | 2.13.10 | vendored |
 | Python | 3.8+ | statistics and plots |
 
-**Decision to record:** the brief allows Crypto++ or OpenSSL. Pick one as the
-implementation library and use the other only for verification. The default in
-this blueprint is Crypto++ 8.9.0, with the OpenSSL CLI for format checks.
+The brief permits Crypto++ or OpenSSL. This implementation uses OpenSSL; no
+Crypto++ dependency is required.
 
 ### Commands (proposed, mirroring Labs 1-2)
 
