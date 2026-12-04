@@ -59,8 +59,8 @@ Key loadPemOrDer(const std::string& data, bool isPrivate) {
 
 bool hasPrivateKey(const Key& key, Algorithm algo) {
     BIGNUM* value = nullptr;
-    const char* name = algo == Algorithm::EcdsaP256 ? OSSL_PKEY_PARAM_PRIV_KEY
-                                                    : OSSL_PKEY_PARAM_RSA_D;
+    const char* name = algo != Algorithm::RsaPss3072 ? OSSL_PKEY_PARAM_PRIV_KEY
+                                                     : OSSL_PKEY_PARAM_RSA_D;
     const bool present = EVP_PKEY_get_bn_param(key.get(), name, &value) == 1 && value != nullptr;
     BN_free(value);
     return present;
@@ -70,23 +70,28 @@ bool hasPrivateKey(const Key& key, Algorithm algo) {
 
 Algorithm parseAlgorithm(const std::string& name) {
     if (name == "ecdsa-p256") return Algorithm::EcdsaP256;
+    if (name == "ecdsa-p384") return Algorithm::EcdsaP384;
     if (name == "rsa-pss-3072") return Algorithm::RsaPss3072;
     throw std::runtime_error("unsupported algorithm '" + name +
-                             "' (use ecdsa-p256 or rsa-pss-3072)");
+                             "' (use ecdsa-p256, ecdsa-p384 or rsa-pss-3072)");
 }
 
 std::string algorithmName(Algorithm algo) {
-    return algo == Algorithm::EcdsaP256 ? "ecdsa-p256" : "rsa-pss-3072";
+    if (algo == Algorithm::EcdsaP256) return "ecdsa-p256";
+    if (algo == Algorithm::EcdsaP384) return "ecdsa-p384";
+    return "rsa-pss-3072";
 }
 
 Key generate(Algorithm algo) {
-    EVP_PKEY_CTX* ctx = EVP_PKEY_CTX_new_from_name(nullptr,
-        algo == Algorithm::EcdsaP256 ? "EC" : "RSA", nullptr);
+    const bool ec = algo != Algorithm::RsaPss3072;
+    EVP_PKEY_CTX* ctx = EVP_PKEY_CTX_new_from_name(nullptr, ec ? "EC" : "RSA", nullptr);
     util::require(ctx != nullptr, "cannot create keygen context");
     EVP_PKEY* key = nullptr;
     bool ok = EVP_PKEY_keygen_init(ctx) > 0;
     if (ok && algo == Algorithm::EcdsaP256)
         ok = EVP_PKEY_CTX_set_group_name(ctx, "prime256v1") > 0;
+    if (ok && algo == Algorithm::EcdsaP384)
+        ok = EVP_PKEY_CTX_set_group_name(ctx, "secp384r1") > 0;
     if (ok && algo == Algorithm::RsaPss3072)
         ok = EVP_PKEY_CTX_set_rsa_keygen_bits(ctx, 3072) > 0;
     if (ok) ok = EVP_PKEY_keygen(ctx, &key) > 0;
@@ -99,15 +104,18 @@ Key loadPublic(const std::string& data) { return loadPemOrDer(data, false); }
 Key loadPrivate(const std::string& data) { return loadPemOrDer(data, true); }
 
 void validate(const Key& key, Algorithm algo, bool needsPrivate) {
-    if (algo == Algorithm::EcdsaP256) {
+    if (algo != Algorithm::RsaPss3072) {
+        const bool p384 = algo == Algorithm::EcdsaP384;
         util::require(EVP_PKEY_is_a(key.get(), "EC"), "key is not an EC key");
         char group[80] = {0};
         std::size_t length = 0;
         util::require(EVP_PKEY_get_group_name(key.get(), group, sizeof(group), &length) == 1,
                       "cannot read EC curve");
-        util::require(std::strcmp(group, "prime256v1") == 0 || std::strcmp(group, "P-256") == 0,
-                      "EC key is not on P-256");
-        util::require(key.bits() == 256, "EC key is not 256 bits");
+        util::require(std::strcmp(group, p384 ? "secp384r1" : "prime256v1") == 0 ||
+                      std::strcmp(group, p384 ? "P-384" : "P-256") == 0,
+                      p384 ? "EC key is not on P-384" : "EC key is not on P-256");
+        util::require(key.bits() == (p384 ? 384 : 256),
+                      p384 ? "EC key is not 384 bits" : "EC key is not 256 bits");
     } else {
         util::require(EVP_PKEY_is_a(key.get(), "RSA"), "key is not an RSA key");
         util::require(key.bits() == 3072, "RSA key is not 3072 bits");

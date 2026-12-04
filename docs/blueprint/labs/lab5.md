@@ -3,7 +3,8 @@
 > **Normative source:** `docs/Lab5.txt`
 > **Course core:** `docs/course-objectives.txt`, `docs/GradingSystem.txt`; toolchain: `docs/lab requirement.md`
 > **Existing implementation:** `lab05/` (`sigtool`), Ubuntu-verified. OpenSSL
-> EVP default, formula-level bonus path, no P-384 and no separate `REPORT.md`.
+> EVP default, P-256/P-384 and RSA-PSS-3072, formula-level bonus path, and no
+> separate `REPORT.md`.
 > **Tool:** `sigtool`
 
 ## 1. What to do
@@ -169,13 +170,14 @@ After this lab you should be able to:
 
 - [x] `sigtool` builds on Ubuntu with CMake; `[ ]` Windows scripted but not run.
 - [x] ECDSA-P256 and RSA-PSS-3072 keygen/sign/verify work.
-- [ ] P-384 works if claiming the +5 (not implemented, +5 not claimed).
+- [x] P-384 works if claiming the +5 (implemented; EVP-only, RFC 6979 A.2.6
+      vector passes).
 - [x] RFC 6979 or an explicitly justified deterministic nonce scheme is used.
 - [x] RSA-PSS salt is 32 bytes and randomized per signature.
 - [x] KAT/round-trip tests and all negative tests pass on Ubuntu (`ctest` 6/6);
       `[ ]` Windows not run.
 - [x] Batch verification works.
-- [ ] Benchmarks cover both algorithms at 1 KiB/16 KiB/1 MiB/8 MiB, with
+- [ ] Benchmarks cover P-256/P-384/RSA-PSS at 1 KiB/16 KiB/1 MiB/8 MiB, with
       latency/throughput plots and CIs (scripts ready; results not run here).
 - [x] README documents key/signature formats, CLI, and limitations.
 - [x] README covers nonce reuse, PSS vs PKCS#1 v1.5, sizes, performance method,
@@ -187,7 +189,7 @@ After this lab you should be able to:
 
 | Criterion | Points | Full-credit evidence |
 |---|---:|---|
-| Correct ECDSA sign/verify | 20 | P-256 with RFC 6979/SHA-256; correct key and signature formats; vectors pass. |
+| Correct ECDSA sign/verify | 20 | P-256 with RFC 6979/SHA-256 and P-384 with RFC 6979/SHA-384; correct key and signature formats; vectors pass. |
 | Correct RSA-PSS sign/verify | 20 | 3072-bit, SHA-256, salt 32, randomized salt; vectors/round-trip pass. |
 | Robust key handling and formats | 15 | PEM/DER, raw/DER/base64 signatures, algorithm identifiers, key validation. |
 | Negative tests and UX | 10 | All §2.3 cases fail closed with clear, non-leaky errors. |
@@ -196,6 +198,7 @@ After this lab you should be able to:
 | Report quality | 10 | Objectives, design, tests, performance, security, Lab 6 comparison, citations. |
 | **Subtotal** | **100** | |
 | Bonus: advanced implementation / security engineering | +15 | Formula-level primitives or a rigorous side-channel/security analysis with measurements. |
+| Bonus: ECDSA P-384/SHA-384 | +5 | Separate §2.1 bonus; P-384 keygen/sign/verify and RFC 6979 A.2.6 vector. |
 
 ## 5. Infrastructure
 
@@ -249,11 +252,12 @@ lab05/
 
 **Recorded decision:** OpenSSL EVP is the implementation. It provides PEM/DER,
 key validation, RSA-PSS parameters and, since 3.2, RFC 6979 deterministic ECDSA
-via `OSSL_SIGNATURE_PARAM_NONCE_TYPE=1` with SHA-256 set explicitly. Crypto++
-8.9.0 was rejected because the installed package has no PEM helpers, which
-would force hand-written PEM/ASN.1 plumbing. The formula-level bonus path uses
-OpenSSL BIGNUM/SHA/HMAC/RNG primitives but implements the arithmetic itself;
-it is not constant-time and is never the default.
+via `OSSL_SIGNATURE_PARAM_NONCE_TYPE=1` with the digest set explicitly
+(SHA-256 for P-256, SHA-384 for P-384). Crypto++ 8.9.0 was rejected because
+the installed package has no PEM helpers, which would force hand-written
+PEM/ASN.1 plumbing. The formula-level bonus path uses OpenSSL BIGNUM/SHA/HMAC/RNG
+primitives but implements the arithmetic itself; it is P-256-only, not
+constant-time, and never the default.
 
 ### Commands (verified on Ubuntu)
 
@@ -278,11 +282,11 @@ scripts\build_windows.bat msvc
 | Algorithm | Operations | Message sizes |
 |---|---|---|
 | ECDSA-P256 | keygen, sign, verify, ops/s | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
+| ECDSA-P384 | keygen, sign, verify, ops/s | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
 | RSA-PSS-3072 | keygen, sign, verify, ops/s | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
 
-P-384 is not implemented, so it is absent from the matrix and the +5 is not
-claimed. Keygen is expensive; the scripts use a smaller repeat count than
-sign/verify and report the count and CI. The harness is single-threaded.
+Keygen is expensive; the scripts use a smaller repeat count than sign/verify
+and report the count and CI. The harness is single-threaded.
 
 ### Risks / gaps
 
@@ -291,13 +295,15 @@ sign/verify and report the count and CI. The harness is single-threaded.
 - Windows build/test scripts exist but were not executed here, so Windows
   `ctest` and evidence remain open.
 - The RSA-PSS KAT is an OpenSSL-generated verify-only cross-check, not a NIST
-  CAVP SigVer subset. ECDSA has the RFC 6979 A.2.5 byte-exact vector.
+  CAVP SigVer subset. ECDSA has the RFC 6979 A.2.5 (P-256) and A.2.6 (P-384)
+  byte-exact vectors plus an OpenSSL P-256 cross-check.
 - The formula path is deliberately not constant-time and supports P-256 only;
   it stays non-default and is documented as such.
 - Signature encodings differ between ECDSA (raw r||s vs DER) and RSA-PSS (raw
   block); the defaults and `--encode`/`--decode` behavior are documented and
   tested.
 - Do not claim the +15 twice; the rubric has one bonus block even though the
-  brief describes two activities. Only the formula-level row is claimed.
+  brief describes two activities. Only the formula-level row is claimed there;
+  P-384 is the separate +5 from §2.1.
 - No separate `REPORT.md` is included by scope; the required discussion lives
   in `README.md`.

@@ -1,5 +1,12 @@
 # History
 
+- 2026-12-04 — Lab 5 P-384/SHA-384 (+5) added. `keyio` generates/validates
+  `secp384r1`; `ecdsa` selects SHA-384 and 48-byte raw components; the CLI
+  accepts `ecdsa-p384`, rejects a mismatched `--hash`, and keeps DER as the
+  default. The formula path stays P-256-only and rejects P-384. KAT is now 4/4
+  with the RFC 6979 A.2.6 P-384 byte-exact vector. Rebuilt and reran `ctest`
+  6/6 against course OpenSSL 4.0.2 and system 3.5.5; Ubuntu evidence
+  regenerated. Benchmarks were not run; Windows was not run.
 - 2026-12-03 — Lab 5 implemented in `lab05/` (`sigtool`): ECDSA-P256/SHA-256
   with RFC 6979 via OpenSSL EVP, RSA-PSS-3072/SHA-256/salt-32, PEM/DER keys,
   DER/raw/base64 signatures, batch verify, KAT, benches and scripts. Added the

@@ -14,7 +14,7 @@ NT219/
   lab02/              Lab 2 - pure C++ AES/CTR
   lab03/              Lab 3 - RSA-OAEP + hybrid AES-GCM (rsatool)
   lab04/              Lab 4 - hashing, X.509, MD5/length-extension demos (hashtool)
-  lab05/              Lab 5 - ECDSA-P256 + RSA-PSS-3072 signatures (sigtool)
+  lab05/              Lab 5 - ECDSA-P256/P-384 + RSA-PSS-3072 signatures (sigtool)
 ```
 
 ### lab01
@@ -204,12 +204,12 @@ scripts/build_linux.sh gcc
 (cd build/ubuntu-gcc && ctest --output-on-failure)
 ```
 
-Lab 5 uses OpenSSL EVP (>= 3.2) for ECDSA-P256/SHA-256 with RFC 6979
-deterministic nonces and RSA-PSS-3072/SHA-256 with a 32-byte random salt.
-Keys are PEM/DER; ECDSA signatures default to DER and RSA-PSS to the raw
+Lab 5 uses OpenSSL EVP (>= 3.2) for ECDSA-P256/SHA-256 and P-384/SHA-384 with
+RFC 6979 deterministic nonces, plus RSA-PSS-3072/SHA-256 with a 32-byte random
+salt. Keys are PEM/DER; ECDSA signatures default to DER and RSA-PSS to the raw
 384-byte block. A non-default `--impl formula` path implements the arithmetic
-for the +15 bonus but is deliberately not constant-time. Ubuntu GCC 15.2 +
-OpenSSL 4.0.2 (and system 3.5.5): KAT 3/3, `ctest` 6/6, evidence under
-`lab05/output/ubuntu/test_results/`. Benchmarks are scripted but not run;
-Windows is not verified; P-384/+5 is not implemented. See
-`lab05/README.md` and `lab05/BENCHMARKS.md`.
+for the +15 bonus but is P-256-only and deliberately not constant-time. Ubuntu
+GCC 15.2 + OpenSSL 4.0.2 (and system 3.5.5): KAT 4/4, `ctest` 6/6, evidence
+under `lab05/output/ubuntu/test_results/`. Benchmarks are scripted but not run;
+Windows is not verified. The +15 formula bonus and the separate +5 P-384 bonus
+are claimed. See `lab05/README.md` and `lab05/BENCHMARKS.md`.

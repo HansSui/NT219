@@ -31,7 +31,7 @@ struct Options {
     std::string sigPath;
     std::string batchPath;
     std::string katPath;
-    std::string hash = "sha256";
+    std::string hash;
     std::string encode;
     std::string decode;
     std::string impl = "evp";
@@ -45,22 +45,23 @@ struct Options {
     bool hasOut = false;
 };
 
-const char* kUsage = R"(sigtool - ECDSA P-256 and RSA-PSS-3072 signature tool
+const char* kUsage = R"(sigtool - ECDSA P-256/P-384 and RSA-PSS-3072 signature tool
 
 Usage:
-  sigtool keygen --algo ecdsa-p256|rsa-pss-3072 --pub FILE --priv FILE
+  sigtool keygen --algo ecdsa-p256|ecdsa-p384|rsa-pss-3072 --pub FILE --priv FILE
                  [--format pem|der]
   sigtool sign   --algo ALGO --in FILE | --text STRING --priv KEY --out FILE
-                 [--hash sha256] [--encode der|raw|base64] [--impl evp|formula]
+                 [--hash sha256|sha384] [--encode der|raw|base64] [--impl evp|formula]
   sigtool verify --algo ALGO --in FILE | --text STRING --sig FILE --pub KEY
-                 [--hash sha256] [--decode der|raw|base64] [--impl evp|formula]
+                 [--hash sha256|sha384] [--decode der|raw|base64] [--impl evp|formula]
   sigtool verify --batch manifest.json [--impl evp|formula]
   sigtool bench  [--runs N] [--runs-keygen N] [--warmup SECONDS] [--out CSV]
   sigtool --kat FILE
   sigtool help
 
 Defaults:
-  ECDSA uses RFC 6979 deterministic nonces and SHA-256; signatures are DER.
+  ECDSA-P256 uses SHA-256, P-384 uses SHA-384, and both use RFC 6979
+  deterministic nonces; signatures are DER.
   RSA-PSS uses SHA-256 and a random 32-byte salt; signatures are raw.
   --impl formula selects the bonus arithmetic implementation (not constant-time).
   Files are raw; stdout is hex unless --encode base64 is selected.
@@ -142,28 +143,40 @@ bool useFormula(const Options& options) {
     throw std::runtime_error("--impl must be evp or formula");
 }
 
-void checkHash(const std::string& hash) {
+std::string expectedHash(keyio::Algorithm algo) {
+    return algo == keyio::Algorithm::EcdsaP384 ? "sha384" : "sha256";
+}
+
+void checkHash(const std::string& hash, keyio::Algorithm algo) {
+    if (hash.empty()) return;
     std::string normalized;
     for (char c : hash) {
         if (c == '-' || c == '_') continue;
         normalized.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
     }
-    if (normalized != "sha256") throw std::runtime_error("only SHA-256 is supported");
+    if (normalized != expectedHash(algo))
+        throw std::runtime_error("hash does not match the algorithm (expected " +
+                                 expectedHash(algo) + ")");
 }
 
 std::string defaultEncoding(keyio::Algorithm algo) {
-    return algo == keyio::Algorithm::EcdsaP256 ? "der" : "raw";
+    return algo == keyio::Algorithm::RsaPss3072 ? "raw" : "der";
+}
+
+std::size_t ecdsaComponentLength(keyio::Algorithm algo) {
+    return algo == keyio::Algorithm::EcdsaP384 ? 48 : 32;
 }
 
 std::string encodeSignature(keyio::Algorithm algo, const std::string& der,
                             const std::string& encode) {
     if (encode == "der") {
-        if (algo != keyio::Algorithm::EcdsaP256)
+        if (algo == keyio::Algorithm::RsaPss3072)
             throw std::runtime_error("RSA-PSS signatures are raw or base64 only");
         return der;
     }
     if (encode == "raw") {
-        return algo == keyio::Algorithm::EcdsaP256 ? ecdsa::derToRaw(der) : der;
+        return algo == keyio::Algorithm::RsaPss3072
+            ? der : ecdsa::derToRaw(der, ecdsaComponentLength(algo));
     }
     if (encode == "base64") return util::toBase64(der);
     throw std::runtime_error("--encode must be der, raw or base64");
@@ -174,8 +187,8 @@ std::string decodeSignature(keyio::Algorithm algo, std::string data, std::string
         data = util::fromBase64(data);
         decode = defaultEncoding(algo);
     }
-    if (algo == keyio::Algorithm::EcdsaP256) {
-        if (decode == "raw") return ecdsa::rawToDer(data);
+    if (algo != keyio::Algorithm::RsaPss3072) {
+        if (decode == "raw") return ecdsa::rawToDer(data, ecdsaComponentLength(algo));
         if (decode == "der") return data;
         throw std::runtime_error("--decode must be der, raw or base64");
     }
@@ -215,13 +228,13 @@ void commandKeygen(const Options& options) {
 void commandSign(const Options& options) {
     if (options.privPath.empty()) throw std::runtime_error("sign requires --priv KEY");
     if (options.hasOut && options.outPath.empty()) throw std::runtime_error("--out needs a file");
-    checkHash(options.hash);
     const keyio::Algorithm algo = keyio::parseAlgorithm(options.algo);
+    checkHash(options.hash, algo);
     const keyio::Key key = keyio::loadPrivate(util::readFile(options.privPath));
     keyio::validate(key, algo, true);
     const std::string input = readInput(options);
     const bool formula = useFormula(options);
-    const std::string der = algo == keyio::Algorithm::EcdsaP256
+    const std::string der = algo != keyio::Algorithm::RsaPss3072
         ? ecdsa::sign(key, input, formula)
         : rsapss::sign(key, input, formula);
     const std::string encode = options.encode.empty() ? defaultEncoding(algo) : options.encode;
@@ -235,13 +248,13 @@ void commandSign(const Options& options) {
 bool verifyOne(const std::string& algoName, const std::string& input, const std::string& signaturePath,
                const std::string& pubPath, const std::string& hash, const std::string& decode,
                bool formula) {
-    checkHash(hash);
     const keyio::Algorithm algo = keyio::parseAlgorithm(algoName);
+    checkHash(hash, algo);
     const keyio::Key key = keyio::loadPublic(util::readFile(pubPath));
     keyio::validate(key, algo, false);
     const std::string raw = decodeSignature(algo, util::readFile(signaturePath),
                                             decode.empty() ? defaultEncoding(algo) : decode);
-    return algo == keyio::Algorithm::EcdsaP256
+    return algo != keyio::Algorithm::RsaPss3072
         ? ecdsa::verify(key, input, raw, formula)
         : rsapss::verify(key, input, raw, formula);
 }
@@ -275,7 +288,7 @@ int commandBatch(const Options& options) {
             const std::string input = util::readFile(entry.getString("in"));
             ok = verifyOne(entry.getString("algo"), input, entry.getString("sig"),
                            entry.getString("pub"),
-                           entry.has("hash") ? entry.getString("hash") : "sha256",
+                           entry.has("hash") ? entry.getString("hash") : "",
                            entry.has("decode") ? entry.getString("decode") : "", formula);
         } catch (const std::exception&) {
             ok = false;
@@ -303,20 +316,22 @@ int runKat(const std::string& path) {
         bool ok = false;
         try {
             const keyio::Algorithm algo = keyio::parseAlgorithm(vector.getString("algo"));
-            const std::string hash = vector.has("hash") ? vector.getString("hash") : "sha256";
-            checkHash(hash);
+            const std::string hash = vector.has("hash") ? vector.getString("hash") : "";
+            checkHash(hash, algo);
+            const bool formulaEcdsa = algo == keyio::Algorithm::EcdsaP256;
             const std::string message = util::fromHex(vector.getString("message_hex"));
             if (vector.has("private_key_pem")) {
                 const keyio::Key privateKey = keyio::loadPrivate(vector.getString("private_key_pem"));
                 keyio::validate(privateKey, algo, true);
                 const std::string expected = util::fromHex(vector.getString("signature_der_hex"));
-                ok = ecdsa::sign(privateKey, message, false) == expected &&
-                     ecdsa::sign(privateKey, message, true) == expected;
+                ok = ecdsa::sign(privateKey, message, false) == expected;
+                if (ok && formulaEcdsa) ok = ecdsa::sign(privateKey, message, true) == expected;
                 if (ok && vector.has("public_key_pem")) {
                     const keyio::Key publicKey = keyio::loadPublic(vector.getString("public_key_pem"));
                     keyio::validate(publicKey, algo, false);
-                    ok = ecdsa::verify(publicKey, message, expected, false) &&
-                         ecdsa::verify(publicKey, message, expected, true);
+                    ok = ecdsa::verify(publicKey, message, expected, false);
+                    if (ok && formulaEcdsa)
+                        ok = ecdsa::verify(publicKey, message, expected, true);
                 }
             } else {
                 const keyio::Key publicKey = keyio::loadPublic(vector.getString("public_key_pem"));
@@ -370,7 +385,8 @@ void commandBench(const Options& options) {
                       << " runs=" << runs << " done\n";
     };
 
-    for (keyio::Algorithm algo : {keyio::Algorithm::EcdsaP256, keyio::Algorithm::RsaPss3072}) {
+    for (keyio::Algorithm algo : {keyio::Algorithm::EcdsaP256, keyio::Algorithm::EcdsaP384,
+                                  keyio::Algorithm::RsaPss3072}) {
         const std::string name = keyio::algorithmName(algo);
         measure(name, "keygen", 0, options.runsKeygen,
                 [&]() { (void)keyio::generate(algo); });

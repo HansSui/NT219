@@ -22,6 +22,12 @@ TEST_CASE("Formula ECDSA is deterministic and rejects tampering") {
     REQUIRE_FALSE(formula::ecdsaVerify(key, message, first + "x"));
 }
 
+TEST_CASE("Formula ECDSA rejects P-384") {
+    const keyio::Key key = keyio::generate(keyio::Algorithm::EcdsaP384);
+    REQUIRE_THROWS(formula::ecdsaSign(key, "formula p384"));
+    REQUIRE_FALSE(formula::ecdsaVerify(key, "formula p384", ""));
+}
+
 TEST_CASE("Formula RSA-PSS round-trips") {
     const keyio::Key key = keyio::generate(keyio::Algorithm::RsaPss3072);
     const std::string message = "formula pss";

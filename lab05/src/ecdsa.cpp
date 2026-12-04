@@ -14,7 +14,9 @@
 namespace ecdsa {
 namespace {
 
-constexpr std::size_t kRawLength = 64;
+const char* digestName(const keyio::Key& key) {
+    return key.bits() == 384 ? "SHA384" : "SHA256";
+}
 
 std::string evpSign(const keyio::Key& privateKey, const std::string& message) {
     EVP_MD_CTX* ctx = EVP_MD_CTX_new();
@@ -24,7 +26,7 @@ std::string evpSign(const keyio::Key& privateKey, const std::string& message) {
         OSSL_PARAM_construct_uint(OSSL_SIGNATURE_PARAM_NONCE_TYPE, &nonceType),
         OSSL_PARAM_construct_end(),
     };
-    bool ok = EVP_DigestSignInit_ex(ctx, nullptr, "SHA256", nullptr, nullptr,
+    bool ok = EVP_DigestSignInit_ex(ctx, nullptr, digestName(privateKey), nullptr, nullptr,
                                     privateKey.get(), params) > 0;
     std::size_t length = 0;
     if (ok) {
@@ -48,7 +50,7 @@ bool evpVerify(const keyio::Key& publicKey, const std::string& message,
                const std::string& signature) {
     EVP_MD_CTX* ctx = EVP_MD_CTX_new();
     if (!ctx) return false;
-    bool ok = EVP_DigestVerifyInit_ex(ctx, nullptr, "SHA256", nullptr, nullptr,
+    bool ok = EVP_DigestVerifyInit_ex(ctx, nullptr, digestName(publicKey), nullptr, nullptr,
                                       publicKey.get(), nullptr) > 0;
     if (ok) {
         ok = EVP_DigestVerify(ctx,
@@ -74,7 +76,7 @@ bool verify(const keyio::Key& publicKey, const std::string& message,
                    : evpVerify(publicKey, message, derSignature);
 }
 
-std::string derToRaw(const std::string& der) {
+std::string derToRaw(const std::string& der, std::size_t componentLength) {
     const unsigned char* start = reinterpret_cast<const unsigned char*>(der.data());
     const unsigned char* cursor = start;
     ECDSA_SIG* sig = d2i_ECDSA_SIG(nullptr, &cursor, static_cast<long>(der.size()));
@@ -86,18 +88,22 @@ std::string derToRaw(const std::string& der) {
     const BIGNUM* r = nullptr;
     const BIGNUM* s = nullptr;
     ECDSA_SIG_get0(sig, &r, &s);
-    std::string raw(kRawLength, '\0');
-    const bool ok = BN_bn2binpad(r, reinterpret_cast<unsigned char*>(&raw[0]), 32) == 32 &&
-                    BN_bn2binpad(s, reinterpret_cast<unsigned char*>(&raw[32]), 32) == 32;
+    std::string raw(componentLength * 2, '\0');
+    const int width = static_cast<int>(componentLength);
+    const bool ok = BN_bn2binpad(r, reinterpret_cast<unsigned char*>(&raw[0]), width) == width &&
+                    BN_bn2binpad(s, reinterpret_cast<unsigned char*>(&raw[componentLength]), width) == width;
     ECDSA_SIG_free(sig);
     util::require(ok, "invalid ECDSA signature component");
     return raw;
 }
 
-std::string rawToDer(const std::string& raw) {
-    util::require(raw.size() == kRawLength, "raw ECDSA signature must be 64 bytes");
-    BIGNUM* r = BN_bin2bn(reinterpret_cast<const unsigned char*>(raw.data()), 32, nullptr);
-    BIGNUM* s = BN_bin2bn(reinterpret_cast<const unsigned char*>(raw.data() + 32), 32, nullptr);
+std::string rawToDer(const std::string& raw, std::size_t componentLength) {
+    util::require(raw.size() == componentLength * 2,
+                  "raw ECDSA signature length does not match the curve");
+    const int width = static_cast<int>(componentLength);
+    BIGNUM* r = BN_bin2bn(reinterpret_cast<const unsigned char*>(raw.data()), width, nullptr);
+    BIGNUM* s = BN_bin2bn(reinterpret_cast<const unsigned char*>(raw.data() + componentLength),
+                         width, nullptr);
     ECDSA_SIG* sig = ECDSA_SIG_new();
     util::require(r != nullptr && s != nullptr && sig != nullptr,
                   "cannot allocate ECDSA signature");

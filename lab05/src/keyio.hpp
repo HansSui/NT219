@@ -7,7 +7,7 @@
 
 namespace keyio {
 
-enum class Algorithm { EcdsaP256, RsaPss3072 };
+enum class Algorithm { EcdsaP256, EcdsaP384, RsaPss3072 };
 
 Algorithm parseAlgorithm(const std::string& name);
 std::string algorithmName(Algorithm algo);

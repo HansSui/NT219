@@ -1,21 +1,21 @@
-# Lab 5 — `sigtool`: ECDSA-P256 and RSA-PSS-3072
+# Lab 5 — `sigtool`: ECDSA-P256/P-384 and RSA-PSS-3072
 
 Detached digital signatures with the required algorithms and parameters.
 
 | Algorithm | Parameters | Status |
 |---|---|---|
-| ECDSA | NIST P-256 (`prime256v1`), SHA-256, RFC 6979 deterministic nonce | required |
+| ECDSA P-256 | NIST `prime256v1`, SHA-256, RFC 6979 deterministic nonce | required |
+| ECDSA P-384 | NIST `secp384r1`, SHA-384, RFC 6979 deterministic nonce | +5 bonus |
 | RSA-PSS | 3072-bit modulus, SHA-256, 32-byte random salt, MGF1-SHA256 | required |
-| ECDSA P-384 / SHA-384 | — | not implemented; +5 not claimed |
 
 The default signing path uses OpenSSL EVP. A second `--impl formula` path
 implements the bonus arithmetic from primitives (elliptic-curve point
 add/double/scalar-multiply, Fermat inversion, square-and-multiply RSA
 exponentiation, PSS padding, and RFC 6979 HMAC-DRBG). It exists to show the
-formulas and is **not constant-time**.
+formulas, supports P-256 only, and is **not constant-time**.
 
-Claimed score target: 100 required points plus the **+15 formula-level
-bonus**. P-384 is out of scope.
+Claimed score target: 100 required points, the **+15 formula-level bonus**,
+and the separate **+5 P-384 bonus**.
 
 ## Dependencies
 
@@ -63,12 +63,12 @@ second CTest run against system OpenSSL 3.5.5.
 ## CLI
 
 ```
-sigtool keygen --algo ecdsa-p256|rsa-pss-3072 --pub FILE --priv FILE
+sigtool keygen --algo ecdsa-p256|ecdsa-p384|rsa-pss-3072 --pub FILE --priv FILE
                 [--format pem|der]
 sigtool sign   --algo ALGO --in FILE | --text STRING --priv KEY --out FILE
-                [--hash sha256] [--encode der|raw|base64] [--impl evp|formula]
+                [--hash sha256|sha384] [--encode der|raw|base64] [--impl evp|formula]
 sigtool verify --algo ALGO --in FILE | --text STRING --sig FILE --pub KEY
-                [--hash sha256] [--decode der|raw|base64] [--impl evp|formula]
+                [--hash sha256|sha384] [--decode der|raw|base64] [--impl evp|formula]
 sigtool verify --batch manifest.json [--impl evp|formula]
 sigtool bench  [--runs N] [--runs-keygen N] [--warmup SECONDS] [--out CSV]
 sigtool --kat FILE
@@ -83,6 +83,12 @@ Examples:
     --priv ec.priv --out msg.sig
 ./build/ubuntu-gcc/sigtool verify --algo ecdsa-p256 --in msg.bin \
     --sig msg.sig --pub ec.pub --verbose
+
+./build/ubuntu-gcc/sigtool keygen --algo ecdsa-p384 --pub ec384.pub --priv ec384.priv
+./build/ubuntu-gcc/sigtool sign   --algo ecdsa-p384 --in msg.bin \
+    --priv ec384.priv --out msg384.sig
+./build/ubuntu-gcc/sigtool verify --algo ecdsa-p384 --in msg.bin \
+    --sig msg384.sig --pub ec384.pub
 
 ./build/ubuntu-gcc/sigtool keygen --algo rsa-pss-3072 --pub rsa.pub --priv rsa.priv
 ./build/ubuntu-gcc/sigtool sign   --algo rsa-pss-3072 --in msg.bin \
@@ -100,15 +106,17 @@ separate signature file.
 |---|---|
 | Keys | PKCS#8 private / SubjectPublicKeyInfo public, PEM or DER |
 | Keygen format | PEM by default; `--format der` writes DER |
-| ECDSA signature | DER by default; `--encode raw` writes 64-byte `r‖s`; base64 also accepted |
+| ECDSA signature | DER by default; `--encode raw` writes 64-byte (P-256) or 96-byte (P-384) `r‖s`; base64 also accepted |
 | RSA-PSS signature | Raw 384-byte block by default; base64 accepted; DER rejected |
-| Hash | SHA-256 only (`--hash sha256` or `SHA-256`); other names are rejected |
+| Hash | SHA-256 for P-256/RSA-PSS, SHA-384 for P-384; a mismatched hash is rejected |
 | Output | `--out` writes the selected encoding as bytes; without `--out`, stdout is hex unless base64 was selected |
 | Implementation | `--impl evp` (default, OpenSSL) or `--impl formula` |
 
 Key generation uses OpenSSL's default RSA public exponent, 65537. Loaded keys
-are validated: EC keys must be P-256, RSA keys must be exactly 3072 bits, and a
-private key is required for signing. A public key is never accepted for signing.
+are validated: EC keys must be P-256 or P-384, RSA keys must be exactly 3072
+bits, and a private key is required for signing. A public key is never accepted
+for signing. The `--hash` default follows the algorithm; an explicitly wrong
+hash is rejected rather than silently substituted.
 
 ### Batch verification
 
@@ -125,27 +133,30 @@ per entry and exits non-zero if any entry fails.
 
 ### Known-answer tests
 
-`kat/signature_vectors.json` contains three vectors:
+`kat/signature_vectors.json` contains four vectors:
 
 1. RFC 6979 A.2.5 P-256/SHA-256, message `sample` — deterministic, compared
    byte-for-byte.
 2. An independently generated OpenSSL P-256/SHA-256 signature — deterministic,
    compared byte-for-byte.
-3. An independently generated OpenSSL RSA-PSS-3072/SHA-256/salt-32 signature —
+3. RFC 6979 A.2.6 P-384/SHA-384, message `sample` — deterministic, compared
+   byte-for-byte.
+4. An independently generated OpenSSL RSA-PSS-3072/SHA-256/salt-32 signature —
    verify-only, because PSS is randomised.
 
 ```bash
 ./build/ubuntu-gcc/sigtool --kat kat/signature_vectors.json
-# KAT summary: 3 passed, 0 failed
+# KAT summary: 4 passed, 0 failed
 ```
 
 ## Design notes
 
 - **Deterministic ECDSA.** The EVP path passes `OSSL_SIGNATURE_PARAM_NONCE_TYPE
-  = 1` and sets SHA-256 explicitly in `EVP_DigestSignInit_ex`, so OpenSSL derives
-  `k` with RFC 6979 instead of its RNG. The formula path derives `k` with
-  HMAC-SHA256 exactly as RFC 6979 §3.2 specifies (P-256: one HMAC block is
-  enough for `T`). Both produce the same signature for the same key and message.
+  = 1` and sets the digest explicitly in `EVP_DigestSignInit_ex` (SHA-256 for
+  P-256, SHA-384 for P-384), so OpenSSL derives `k` with RFC 6979 instead of its
+  RNG. The formula path derives `k` with HMAC-SHA256 exactly as RFC 6979 §3.2
+  specifies (P-256: one HMAC block is enough for `T`). Both produce the same
+  signature for the same key and message.
 - **Randomised PSS.** Every signature gets a fresh 32-byte salt from
   `RAND_bytes` (formula path) or OpenSSL (EVP path), so signing the same message
   twice yields different valid signatures.
@@ -153,7 +164,8 @@ per entry and exits non-zero if any entry fails.
   signatures are rejected before output is written. A failed `verify` always
   prints the same `error: verification failed` line.
 - **Encodings.** ECDSA signatures are converted between DER and fixed-width raw
-  with OpenSSL's `ECDSA_SIG` codec; RSA-PSS remains the raw RSA block.
+  (32-byte components on P-256, 48 on P-384) with OpenSSL's `ECDSA_SIG` codec;
+  RSA-PSS remains the raw RSA block.
 
 ## Security discussion
 
@@ -199,6 +211,7 @@ RFC 8017. The salt is not a secret and is carried inside the signature.
 | Scheme | Signature size | Key/signing cost (typical) |
 |---|---|---|
 | ECDSA P-256 | 64 bytes raw, about 70–72 bytes DER | small keys; scalar multiplication for sign and verify |
+| ECDSA P-384 | 96 bytes raw, about 102–104 bytes DER | small keys; slower scalar multiplication than P-256 |
 | RSA-PSS-3072 | 384 bytes | large keys; private exponentiation for sign, public exponent 65537 for verify |
 
 ECDSA has much smaller signatures and keys. RSA-PSS verification is usually
@@ -236,10 +249,10 @@ numbers are claimed here.
 
 ## Limitations
 
-- ECDSA P-384/SHA-384 is not implemented, so the +5 is not claimed.
-- Only SHA-256 is accepted; the CLI rejects other hashes rather than silently
-  substituting one.
-- The formula path supports P-256 only and is not constant-time.
+- SHA-384 is accepted only with P-384, and SHA-256 only with P-256/RSA-PSS;
+  the CLI rejects a mismatched hash rather than silently substituting one.
+- The formula path supports P-256 only and is not constant-time; P-384 uses
+  OpenSSL EVP.
 - Benchmarks are single-threaded and cover the required message sizes only;
   see `BENCHMARKS.md`.
 - Windows build/test scripts are provided but were not executed in this
@@ -251,7 +264,7 @@ numbers are claimed here.
 
 | Criterion | Points | Evidence / status |
 |---|---:|---|
-| Correct ECDSA sign/verify | 20 | RFC 6979 KAT, EVP/formula parity, `ecdsa` tests |
+| Correct ECDSA sign/verify | 20 | RFC 6979 P-256/P-384 KAT, EVP/formula parity, `ecdsa` tests |
 | Correct RSA-PSS sign/verify | 20 | salt-32 randomness test, KAT verify, `rsapss` tests |
 | Robust key handling and formats | 15 | PEM/DER, DER/raw/base64 signatures, algorithm validation |
 | Negative tests and UX | 10 | `negative` suite and `cli` test fail closed |
@@ -259,6 +272,7 @@ numbers are claimed here.
 | Cross-platform build and documentation | 5 | Ubuntu built/tested; Windows scripted but not run here |
 | Report quality | 10 | this README carries the required discussion; no separate `REPORT.md` |
 | Bonus: formula-level implementation | +15 | `--impl formula` and `formula` test suite |
+| Bonus: ECDSA P-384/SHA-384 | +5 | keygen/sign/verify, RFC 6979 A.2.6 KAT, raw/DER tests |
 
 ## Academic integrity
 

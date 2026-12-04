@@ -14,8 +14,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ALGO_LABELS = {"ecdsa-p256": "ECDSA P-256", "rsa-pss-3072": "RSA-PSS-3072"}
-COLORS = {"ecdsa-p256": "#2b6cb0", "rsa-pss-3072": "#e07b39"}
+ALGO_LABELS = {"ecdsa-p256": "ECDSA P-256", "ecdsa-p384": "ECDSA P-384",
+               "rsa-pss-3072": "RSA-PSS-3072"}
+COLORS = {"ecdsa-p256": "#2b6cb0", "ecdsa-p384": "#2f855a", "rsa-pss-3072": "#e07b39"}
 
 
 def grouped(path):

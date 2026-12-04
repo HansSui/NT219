@@ -1,6 +1,6 @@
 # Repo memory — NT219 labs
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 Entry point for the project brain. Read this first, then only the files the task
 needs. The code wins over memory.
@@ -9,13 +9,14 @@ needs. The code wins over memory.
 
 Six self-contained NT219 cryptography labs. `lab01/`, `lab02/`, `lab03/`
 (RSA-OAEP + hybrid AES-GCM), `lab04/` (`hashtool`: hashing, X.509, attack
-demos) and `lab05/` (`sigtool`: ECDSA-P256/RSA-PSS-3072) have implementations.
-Labs 1–3 are verified on Ubuntu and Windows (Lab 2 Windows CTest/crossval logs
-still predate the OpenSSL switch). Lab 4 is verified on Ubuntu GCC/Clang; its
-TLS deployment, Windows evidence and full chosen-prefix bonus remain open.
-Lab 5 is implemented and Ubuntu-verified with the formula-level +15 bonus path;
-its Windows build/test and benchmark results remain open, and P-384/+5 is not
-claimed. Lab 6 has a brief and blueprint only.
+demos) and `lab05/` (`sigtool`: ECDSA-P256/P-384/RSA-PSS-3072) have
+implementations. Labs 1–3 are verified on Ubuntu and Windows (Lab 2 Windows
+CTest/crossval logs still predate the OpenSSL switch). Lab 4 is verified on
+Ubuntu GCC/Clang; its TLS deployment, Windows evidence and full chosen-prefix
+bonus remain open. Lab 5 is implemented and Ubuntu-verified with the
+formula-level +15 bonus and the separate +5 P-384 bonus; its Windows
+build/test and benchmark results remain open. Lab 6 has a brief and blueprint
+only.
 
 ## Map
 

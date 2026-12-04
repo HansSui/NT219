@@ -74,7 +74,7 @@ state. Demos are offline files under `demos/` and are never called by the tool.
 | Module | Responsibility |
 |---|---|
 | `keyio` (`src/keyio.*`) | OpenSSL keygen, PEM/DER load/encode, algorithm/curve/size validation |
-| `ecdsa` (`src/ecdsa.*`) | EVP ECDSA-P256/SHA-256 with RFC 6979 (`nonce-type=1`), DER↔raw |
+| `ecdsa` (`src/ecdsa.*`) | EVP ECDSA-P256/SHA-256 and P-384/SHA-384 with RFC 6979 (`nonce-type=1`), DER↔raw |
 | `rsapss` (`src/rsapss.*`) | EVP RSA-PSS-3072/SHA-256, salt 32, MGF1-SHA256 |
 | `formula` (`src/formula.*`) | Bonus EC point arithmetic, Fermat inversion, modexp, PSS, RFC 6979 HMAC-DRBG |
 | `util` / `minijson` | hex/base64/file helpers, KAT JSON parser |
@@ -83,5 +83,5 @@ state. Demos are offline files under `demos/` and are never called by the tool.
 `--impl evp` is the default and the production path. `--impl formula` is a
 P-256-only, deliberately non-constant-time bonus path; it is tested against EVP
 and the RFC 6979 vector but must never become the default. ECDSA signatures are
-DER by default (raw = 64-byte `r||s`); RSA-PSS signatures are the raw 384-byte
-block (base64 optional, DER rejected).
+DER by default (raw = 64-byte `r||s` on P-256, 96-byte on P-384); RSA-PSS
+signatures are the raw 384-byte block (base64 optional, DER rejected).

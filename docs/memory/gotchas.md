@@ -43,9 +43,11 @@ Last updated: 2026-12-03
   that variable.
 - Lab 4 certificate verification is one link only. `signature verified` in
   `hashtool` never means the chain, root, revocation or hostname were checked.
-- Lab 5 deterministic ECDSA needs OpenSSL >= 3.2 and SHA-256 set in
-  `EVP_DigestSignInit_ex`; pass `OSSL_SIGNATURE_PARAM_NONCE_TYPE=1` in the same
-  init call. Without the digest the nonce-type parameter has no effect.
+- Lab 5 deterministic ECDSA needs OpenSSL >= 3.2 and the right digest set in
+  `EVP_DigestSignInit_ex` (SHA-256 for P-256, SHA-384 for P-384); pass
+  `OSSL_SIGNATURE_PARAM_NONCE_TYPE=1` in the same init call. Without the digest
+  the nonce-type parameter has no effect. A `--hash` that does not match the
+  algorithm is rejected, not silently replaced.
 - RFC 6979 §3.2(h)(2) applies one more `V = HMAC_K(V)` before taking the
   candidate. Reusing the post-step-g `V` (missing that HMAC) yields a valid but
   wrong deterministic signature; the RFC A.2.5 byte-exact KAT catches it.

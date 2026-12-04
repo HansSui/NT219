@@ -1,5 +1,5 @@
 {
-  "note": "ECDSA vectors are deterministic and must match byte-for-byte. RSA-PSS is randomized, so the vector is a verify-only cross-check; replace with a NIST CAVP SigVer subset when available.",
+  "note": "ECDSA P-256 and P-384 vectors are deterministic (RFC 6979 plus an OpenSSL cross-check) and must match byte-for-byte. RSA-PSS is randomized, so the vector is a verify-only cross-check; replace with a NIST CAVP SigVer subset when available.",
   "vectors": [
     {
       "id": "rfc6979-p256-sha256-sample",
@@ -20,6 +20,16 @@
       "private_key_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgmwNmBGI4OjuDMhiE\ni9Hqjyk00RmR9Rfayc7MH+VYa1ShRANCAASaU4tWuuIs4bln097IVCf+DO9UeGa3\ndsQZNYwYF5hMhXzNcnmoA32YGCvItgHNcIrVKfST0yaRfqnhTEpagNI/\n-----END PRIVATE KEY-----\n",
       "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEmlOLVrriLOG5Z9PeyFQn/gzvVHhm\nt3bEGTWMGBeYTIV8zXJ5qAN9mBgryLYBzXCK1Sn0k9MmkX6p4UxKWoDSPw==\n-----END PUBLIC KEY-----\n",
       "signature_der_hex": "304402200c93ed7fdbccfbbb4e301a0cde70229b154731070f8c0b75c647c52a2f2c386c022038787daf9a45fd4b2901a71647bec429572c776130e8667b4c667143f952b53d"
+    },
+    {
+      "id": "rfc6979-p384-sha384-sample",
+      "source": "RFC 6979 A.2.6 (P-384, SHA-384), message 'sample'",
+      "algo": "ecdsa-p384",
+      "hash": "sha384",
+      "message_hex": "73616d706c65",
+      "private_key_pem": "-----BEGIN PRIVATE KEY-----\nMIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBDBrnT2tLhuMHAWxmHW2\nZZ9N4jw7Znvyl7qapHdAeHE32JbVck5McKgl+HLJ6mDS7fWhZANiAATsOk5BW04Z\npFaGGAKfQn+l2pqLxK6S4C4GquUoazAMZN748OqQVYZgZKJUUVSAvBOAFdm3LX1X\nJE6o75rAxiGJZwilk2f537n1TKhLPxydsSiLIxw64NT+c0T9JTMmRyA=\n-----END PRIVATE KEY-----\n",
+      "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE7DpOQVtOGaRWhhgCn0J/pdqai8SukuAu\nBqrlKGswDGTe+PDqkFWGYGSiVFFUgLwTgBXZty19VyROqO+awMYhiWcIpZNn+d+5\n9UyoSz8cnbEoiyMcOuDU/nNE/SUzJkcg\n-----END PUBLIC KEY-----\n",
+      "signature_der_hex": "306602310094edbb92a5ecb8aad4736e56c691916b3f88140666ce9fa73d64c4ea95ad133c81a648152e44acf96e36dd1e80fabe4602310099ef4aeb15f178cea1fe40db2603138f130e740a19624526203b6351d0a3a94fa329c145786e679e7b82c71a38628ac8"
     },
     {
       "id": "openssl-rsa-pss-3072-sha256-sample",

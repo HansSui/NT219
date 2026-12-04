@@ -11,6 +11,7 @@ target machine and commit the generated CSV, summary and plots under
 | Algorithm | Operations | Message sizes |
 |---|---|---|
 | ECDSA-P256/SHA-256 | keygen, sign, verify | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
+| ECDSA-P384/SHA-384 | keygen, sign, verify | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
 | RSA-PSS-3072/SHA-256/salt-32 | keygen, sign, verify | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
 
 Key generation is measured separately at a smaller repeat count. Sign and
@@ -84,18 +85,18 @@ runs, elapsed_{mean,median,sd,ci95}_ms, ops_{mean,median,sd,ci95}
 
 1. **Hash dominance.** For 1 KiB → 8 MiB, sign/verify latency should grow with
    message size while keygen stays flat. Separate the roughly constant
-   signature-operation cost from the linear SHA-256 cost.
+   signature-operation cost from the linear SHA-256/SHA-384 cost.
 2. **Sign vs verify.** RSA-PSS signing uses the private exponent and should be
    much slower than verification with `e = 65537`; ECDSA sign and verify both
    use scalar multiplication and should be closer.
 3. **ECDSA vs RSA-PSS.** Compare keygen, sign and verify latency and ops/s.
    Report the ratio, not just the raw numbers, and note run-to-run variance.
-4. **Signature size.** ECDSA is 64 bytes raw or about 70–72 bytes DER;
-   RSA-PSS-3072 is a fixed 384-byte block. Relate size to storage and protocol
-   overhead.
+4. **Signature size.** ECDSA P-256 is 64 bytes raw or about 70–72 bytes DER;
+   P-384 is 96 bytes raw or about 102–104 bytes DER; RSA-PSS-3072 is a fixed
+   384-byte block. Relate size to storage and protocol overhead.
 5. **Memory.** Note that the harness builds one in-memory message per size
    (8 MiB is the largest) and that RSA keys/modulus arithmetic need larger
-   working buffers than P-256. No separate peak-RSS measurement is currently
+   working buffers than P-256/P-384. No separate peak-RSS measurement is currently
    scripted; if one is required, record it with `/usr/bin/time -v` on a single
    run and state the command.
 6. **Lab 6 comparison.** Use measured Lab 6 numbers if that tool exists;

@@ -412,6 +412,7 @@ void selfTest() {
 }
 
 std::string ecdsaSign(const keyio::Key& privateKey, const std::string& message) {
+    util::require(privateKey.bits() == 256, "formula ECDSA supports P-256 only");
     Curve curve;
     Bn d(BN_new(), true);
     util::require(d.get() != nullptr, "cannot allocate BN");
@@ -446,6 +447,7 @@ std::string ecdsaSign(const keyio::Key& privateKey, const std::string& message) 
 
 bool ecdsaVerify(const keyio::Key& publicKey, const std::string& message,
                  const std::string& derSignature) {
+    if (publicKey.bits() != 256) return false;
     Curve curve;
     Bn qx(BN_new()), qy(BN_new());
     util::require(qx.get() && qy.get(), "cannot allocate BN");
