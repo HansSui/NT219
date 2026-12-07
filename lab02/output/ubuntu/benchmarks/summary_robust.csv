@@ -1,4 +1,4 @@
-platform,compiler,mode,size_bytes,size,runs,enc_median_us,dec_median_us,enc_trimmed_mean_us,dec_trimmed_mean_us,enc_median_MBps,dec_median_MBps,enc_outlier_pct,dec_outlier_pct,enc_cv,dec_cv,enc_stability,dec_stability
-ubuntu,gcc,CTR,1048576,1MB,1000,15322.930,15337.110,15763.462,15874.383,65.260,65.205,0.30,0.20,0.1441,0.1473,ok,ok
-ubuntu,gcc,CTR,104857600,100MB,100,2140159.915,2138805.365,2129063.296,2127994.641,46.725,46.755,0.00,0.00,0.0543,0.0357,ok,ok
-ubuntu,gcc,CTR,1073741824,1GB,30,22353894.970,22146696.030,22434953.523,22145651.344,45.810,46.240,0.00,0.00,0.0396,0.0535,ok,ok
+platform,compiler,mode,size_bytes,size,runs,ops,enc_median_us,dec_median_us,enc_trimmed_mean_us,dec_trimmed_mean_us,enc_median_MBps,dec_median_MBps,enc_outlier_pct,dec_outlier_pct,enc_cv,dec_cv,enc_stability,dec_stability
+ubuntu,gcc,CTR,1048576,1MB,1000,1,15322.930,15337.110,15763.462,15874.383,65.260,65.205,0.30,0.20,0.1441,0.1473,ok,ok
+ubuntu,gcc,CTR,104857600,100MB,100,1,2140159.915,2138805.365,2129063.296,2127994.641,46.725,46.755,0.00,0.00,0.0543,0.0357,ok,ok
+ubuntu,gcc,CTR,1073741824,1GB,30,1,22353894.970,22146696.030,22434953.523,22145651.344,45.810,46.240,0.00,0.00,0.0396,0.0535,ok,ok

@@ -27,6 +27,20 @@ if not defined WARMUP set WARMUP=1
 
 set RUNS_ARG=
 if defined RUNS set RUNS_ARG=--runs %RUNS%
+set "RUNS_LABEL=%RUNS%"
+if not defined RUNS set "RUNS_LABEL=default"
+
+(
+    echo platform: windows
+    echo compiler: %COMPILER%
+    echo algos: %ALGOS%
+    echo sizes_mib: %SIZES%
+    echo io: %IO%
+    echo runs: %RUNS_LABEL%
+    echo ops: 1
+    echo warmup_s: %WARMUP%
+    echo tool: %TOOL%
+) > "%OUTDIR%\bench_environment.txt"
 
 "%TOOL%" bench --algos "%ALGOS%" --sizes "%SIZES%" --io "%IO%" --warmup %WARMUP% %RUNS_ARG% --out "%OUTDIR%\bench_windows_%COMPILER%.csv"
 if errorlevel 1 exit /b 1

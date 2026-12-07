@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run every mode at every required payload size. Defaults: 1000 runs per CSV.
+# Run every mode at every required payload size. Defaults: 30 runs x 1000 ops per CSV.
 # A rerun replaces this platform/compiler's CSVs and summaries. Set KEEP=1 to
 # keep older files (for example when running only a subset of modes/sizes).
 set -euo pipefail
@@ -19,10 +19,11 @@ if [[ ! -x "$tool" ]]; then
     exit 1
 fi
 
-runs="${RUNS:-1000}"
+runs="${RUNS:-50}"
+ops="${OPS:-1000}"
 warmup="${WARMUP:-1}"
-threads="${THREADS:-1}"
-pin="${PIN_CPUS:-}"
+threads="${THREADS:-4}"
+pin="${PIN_CPUS:-0-3}"
 platform="${PLATFORM:-ubuntu}"
 out="${OUT:-output/$platform/benchmarks}"
 key="${KEY:-output/$platform/key_bin/key.bin}"
@@ -50,7 +51,7 @@ fi
 log="$out/bench.log"
 : > "$log"
 echo "tool:  $tool"
-echo "runs:  $runs per mode/size"
+echo "runs:  $runs per mode/size ($ops ops/run)"
 echo "threads: $threads"
 echo "pin:   ${pin:-none}"
 echo "gov:   $governor"
@@ -71,6 +72,7 @@ fi
     echo "pin_cpus: ${pin:-none}"
     echo "threads: $threads"
     echo "runs: $runs"
+    echo "ops: $ops"
     echo "warmup_s: $warmup"
     echo "tool: $tool"
 } > "$out/bench_environment.txt"
@@ -96,10 +98,10 @@ for mode in $modes; do
     for size in $sizes; do
         label="$(size_label "$size")"
         csv="$out/bench_${platform}_${compiler}_${mode}_${label}.csv"
-        args=(bench --mode "$mode" --key "$key" --size "$size" --runs "$runs"
+        args=(bench --mode "$mode" --key "$key" --size "$size" --runs "$runs" --ops "$ops"
               --warmup "$warmup" --threads "$threads" --out "$csv")
         [[ "$mode" == "ecb" ]] && args+=(--allow-ecb)
-        echo "benchmarking $mode $label ($runs runs)"
+        echo "benchmarking $mode $label ($runs runs x $ops ops)"
         if ! "${runner[@]}" "$tool" "${args[@]}" >/dev/null 2>>"$log"; then
             echo "failed: $csv (see $log)" >&2
             exit 1

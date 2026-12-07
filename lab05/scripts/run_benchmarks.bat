@@ -46,6 +46,18 @@ echo Running Lab 5 signature benchmarks using %compiler%...
 echo Matrix: sign/verify %RUNS%, keygen %RUNS_KEYGEN%, warm-up %WARMUP%s
 echo Priority: %PRIORITY%, affinity mask: %PIN_MASK%
 
+(
+    echo platform: windows
+    echo compiler: %compiler%
+    echo priority: %PRIORITY%
+    echo affinity_mask: %PIN_MASK%
+    echo runs: %RUNS%
+    echo runs_keygen: %RUNS_KEYGEN%
+    echo ops: 1
+    echo warmup_s: %WARMUP%
+    echo tool: %bin%
+) > "%out_dir%\bench_environment.txt"
+
 start "" %start_opts% "%bin%" bench --runs %RUNS% --runs-keygen %RUNS_KEYGEN% --warmup %WARMUP% --out "%csv%" --verbose
 set "rc=%errorlevel%"
 if not "%rc%"=="0" (

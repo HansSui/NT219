@@ -31,17 +31,18 @@ def main():
     with open(output, "w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow([
-            "algo", "size_mib", "io", "runs",
+            "algo", "size_mib", "io", "runs", "ops",
             "elapsed_mean_ms", "elapsed_median_ms", "elapsed_sd_ms", "elapsed_ci95_ms",
             "mbps_mean", "mbps_median", "mbps_sd", "mbps_ci95",
             "cpu_pct_mean", "cpu_pct_median", "cpu_pct_sd", "cpu_pct_ci95",
         ])
         for key in sorted(groups, key=lambda k: (int(k[1]), k[0], k[2])):
             rows = groups[key]
+            ops = int(rows[0].get("ops") or 1)
             ms = stats([float(row["elapsed_ms"]) for row in rows])
             mbps = stats([float(row["mbps"]) for row in rows])
             cpu = stats([float(row["cpu_pct"]) for row in rows])
-            writer.writerow([*key, ms[0], *[f"{v:.3f}" for v in ms[1:]],
+            writer.writerow([*key, ms[0], ops, *[f"{v:.3f}" for v in ms[1:]],
                              *[f"{v:.3f}" for v in mbps[1:]],
                              *[f"{v:.3f}" for v in cpu[1:]]])
     print(f"wrote {output}")

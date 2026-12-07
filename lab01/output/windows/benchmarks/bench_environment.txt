@@ -9,7 +9,8 @@ cpu_load_pct: 13
 affinity_mask: 0x4 (CPU 2)
 priority: high
 threads: 1
-runs: 1000
+runs: 30
+ops: 1000
 warmup_s: 5
 pilot_warmup_s: 30
 settle_s: 10

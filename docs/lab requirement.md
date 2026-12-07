@@ -1,7 +1,7 @@
 # Lab Requirements & Toolchain Dependencies: Ubuntu & Windows
 
 > **Course:** NT219 — Information Security / Cryptography Laboratory  
-> **Scope:** Comprehensive dependency specification for Compilers (**GCC, G++, Clang, Clang++, MSVC**), Cryptographic Libraries (**Crypto++, OpenSSL**), and Supporting Toolchains across **Ubuntu Linux** and **Microsoft Windows**, extracted from the project briefs and reports (`docs/lab1.txt`, `docs/course-objectives.txt`, `docs/GradingSystem.txt`, `lab01/README.md`, `lab01/REPORT.md`).
+> **Scope:** Comprehensive dependency specification for Compilers (**GCC, G++, Clang, Clang++, MSVC**), Cryptographic Libraries (**Crypto++, OpenSSL**), and Supporting Toolchains across **Ubuntu Linux** and **Microsoft Windows** for **Labs 1–5**.
 
 ---
 
@@ -13,8 +13,8 @@
 | **C++ Compiler** | **GCC / G++** | GCC 15.2.0 (`g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0`) | *N/A (MSVC native environment)* | GCC 16.2.0 (`mingw-w64-x86_64-gcc`) |
 | **C++ Compiler** | **Clang / Clang++** | Clang 21.1.8 (`Ubuntu clang version 21.1.8`) | *N/A (or ClangCL via VS)* | Clang 22.1.8 (`mingw-w64-x86_64-clang`) |
 | **C++ Compiler** | **MSVC** | *N/A (Proprietary to Windows)* | MSVC 19.51.36260.0 (Visual Studio 18 / 2026, x64) / VS 2022 | *N/A* |
-| **Crypto Primitive** | **Crypto++** | 8.9.0 (`libcryptopp-dev` / static `/usr/local`) | 8.9.0 (Static `cryptlib.lib` with `/MT` CRT) | 8.9.0 (Compiled from source with `PREFIX=/c/cryptopp-mingw`) |
-| **Crypto Library** | **OpenSSL** | **Prohibited for Lab 1 AES primitives**; Available via `libssl-dev` for general labs | **Prohibited for Lab 1 AES primitives**; Located at `D:\cryptolibrary` for general labs | **Prohibited for Lab 1 AES primitives**; MSYS2 `mingw-w64-x86_64-openssl` |
+| **Crypto Primitive** | **Crypto++** | 8.9.0 (`~/CryptoLib`, `/usr/local`, or `libcryptopp-dev`) | 8.9.0 (Static `cryptlib.lib` with `/MT` CRT) | 8.9.0 (Compiled from source with `PREFIX=/c/cryptopp-mingw`) |
+| **Crypto Library** | **OpenSSL** | **Prohibited for Lab 1 AES primitives**; 4.0.2 in `~/CryptoLib/lib/openssl/{gcc,clang}` (Labs 3–5); system `libssl-dev` (`/usr`) is 3.5.5 | **Prohibited for Lab 1 AES primitives**; Located at `D:\cryptolibrary` for general labs | **Prohibited for Lab 1 AES primitives**; MSYS2 `mingw-w64-x86_64-openssl` |
 | **Build System** | **CMake** | CMake ≥ 3.16 (Verified: 4.2.3) | CMake ≥ 3.16 (Verified: 4.3.1 bundled with VS) | CMake ≥ 3.16 (`mingw-w64-x86_64-cmake`) |
 | **Test Suite** | **Catch2 & CTest** | Catch2 v2.13.10 (vendored header) + CTest | Catch2 v2.13.10 (vendored header) + CTest | Catch2 v2.13.10 (vendored header) + CTest |
 | **GUI & Plots** | **Python / GUI** | Python 3.8+, `python3-tk`, `python3-matplotlib` | Python 3.8+ (standard Tkinter), `pip install matplotlib` | Python 3.8+ |
@@ -131,22 +131,32 @@
 * **Verified Library Version:** Crypto++ **8.9.0** (`CRYPTOPP_VERSION 890`).
 
 #### Ubuntu Linux Setup
-1. **System Package (Recommended):**
+1. **Local `~/CryptoLib` Installation (Course Prefix):**
+   * Header Directory: `~/CryptoLib/include/cryptopp/`
+   * Compiler-specific Libraries:
+     * GCC: `~/CryptoLib/lib/cryptopp/gcc/libcryptopp.a`, `~/CryptoLib/lib/cryptopp/gcc/libcryptopp.so` (8.9.0)
+     * Clang: `~/CryptoLib/lib/cryptopp/clang/libcryptopp.a`, `~/CryptoLib/lib/cryptopp/clang/libcryptopp.so` (8.9.0)
+   * CMake Configuration Option:
+     ```bash
+     cmake -S . -B build -DCRYPTOPP_INCLUDE_DIR="$HOME/CryptoLib/include" \
+           -DCRYPTOPP_LIBRARY="$HOME/CryptoLib/lib/cryptopp/gcc/libcryptopp.a"
+     ```
+2. **System Package / `/usr/local`:**
    ```bash
    sudo apt update
    sudo apt install -y libcryptopp-dev
    ```
-   * Header Directory: `/usr/include/cryptopp/`
-   * Static Library: `/usr/lib/x86_64-linux-gnu/libcryptopp.a` (or `/usr/local/lib/libcryptopp.a`)
+   * Header Directory: `/usr/include/cryptopp/` (or `/usr/local/include/cryptopp/`)
+   * Static Library: `/usr/lib/x86_64-linux-gnu/libcryptopp.a` (or `/usr/local/lib/libcryptopp.a`, used in Lab 1)
    * Distribution package is pre-compiled with `-fPIC`, allowing seamless linking into `libaescore.so`.
-2. **Build from Source (Custom Prefix):**
+3. **Build from Source (Custom Prefix):**
    ```bash
    git clone --depth 1 https://github.com/weidai11/cryptopp.git
    cd cryptopp
    CXXFLAGS="-fPIC -O3" make -j"$(nproc)"
    sudo make install PREFIX=/usr/local
    ```
-3. **CMake Configuration Option:**
+4. **CMake Configuration Option (`CRYPTOPP_ROOT`):**
    ```bash
    cmake -S . -B build -DCRYPTOPP_ROOT=/usr/local
    ```
@@ -198,13 +208,22 @@
   * Included in the Lab 1 build/setup instructions for course-wide readiness.
 
 #### Ubuntu Linux Setup (For Course-wide Readiness)
-* **Package Management (APT):**
+* **Local `~/CryptoLib` OpenSSL 4.0.2 (Primary for Labs 3–5):**
+  * GCC Prefix: `~/CryptoLib/lib/openssl/gcc` (headers: `include/openssl/`, libs: `lib64/libcrypto.so.4`, `lib64/libssl.so.4`, `libcrypto.a`, `libssl.a`)
+  * Clang Prefix: `~/CryptoLib/lib/openssl/clang` (headers: `include/openssl/`, libs: `lib64/libcrypto.so.4`, `lib64/libssl.so.4`)
+  * CMake Configuration:
+    ```bash
+    export OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc"
+    cmake -S . -B build -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR"
+    ```
+  * *Note:* `lab03/scripts/build_linux.sh` and `lab05/scripts/build_linux.sh` auto-detect `$HOME/CryptoLib/lib/openssl/gcc` (4.0.x); `lab04/scripts/build_linux.sh` requires `OPENSSL_ROOT_DIR` to be exported explicitly if you want 4.0.2 instead of system/Conda OpenSSL.
+* **System Package (APT — OpenSSL 3.5.5):**
   ```bash
   sudo apt install -y libssl-dev openssl
   ```
   * Header Directory: `/usr/include/openssl/`
-  * Libraries: `/usr/lib/x86_64-linux-gnu/libssl.so`, `/usr/lib/x86_64-linux-gnu/libcrypto.so`
-  * CLI Tool: `/usr/bin/openssl`
+  * Libraries: `/usr/lib/x86_64-linux-gnu/libssl.so.3`, `/usr/lib/x86_64-linux-gnu/libcrypto.so.3`
+  * CLI Tool: `/usr/bin/openssl` (3.5.5)
 
 #### Microsoft Windows Setup (For Course-wide Readiness)
 * **Local Central Installation (`D:\cryptolibrary`):**
@@ -325,10 +344,7 @@ make -f GNUmakefile install PREFIX=/c/cryptopp-mingw
 
 ---
 
-### 5.2 Verified Local Paths (Ubuntu 26.04 host, Lab 2)
-
-Absolute paths embedded in the Lab 2 build (`lab02/CMakeLists.txt` prints the
-compiler and Crypto++ paths it actually uses):
+### 5.2 Verified Local Paths (Ubuntu 26.04 host, Labs 1–5)
 
 | Component | Verified path | Version |
 |---|---|---|
@@ -338,15 +354,20 @@ compiler and Crypto++ paths it actually uses):
 | Clang++ | `/usr/bin/clang++` → `/usr/lib/llvm-21/bin/clang++` | 21.1.8 |
 | CMake | `/usr/bin/cmake` | 4.2.3 |
 | Make | `/usr/bin/make` | GNU Make |
-| Crypto++ headers | `/usr/include/cryptopp/`, `/usr/local/include/cryptopp/` | 8.9.0 (`CRYPTOPP_VERSION 890`) |
-| Crypto++ libraries | `/usr/lib/x86_64-linux-gnu/libcryptopp.a`, `/usr/lib/x86_64-linux-gnu/libcryptopp.so` | 8.9.0 |
-| OpenSSL headers | `/usr/include/openssl/` | 4.0.2 |
-| OpenSSL libraries | `/usr/lib/x86_64-linux-gnu/libcrypto.so`, `/usr/lib/x86_64-linux-gnu/libssl.so` | 4.0.2 |
-| OpenSSL CLI | `/usr/bin/openssl` | 4.0.2 |
+| Crypto++ (`~/CryptoLib`) | `~/CryptoLib/include/cryptopp/`, `~/CryptoLib/lib/cryptopp/{gcc,clang}/libcryptopp.{a,so}` | 8.9.0 (`CRYPTOPP_VERSION 890`) |
+| Crypto++ (`/usr/local` & `/usr`) | `/usr/local/include/cryptopp/`, `/usr/local/lib/libcryptopp.a`, `/usr/include/cryptopp/`, `/usr/lib/x86_64-linux-gnu/libcryptopp.so` | 8.9.0 (`CRYPTOPP_VERSION 890`) |
+| OpenSSL (`~/CryptoLib`) | `~/CryptoLib/lib/openssl/{gcc,clang}/include/openssl/`, `.../lib64/libcrypto.so.4`, `.../lib64/libssl.so.4` | 4.0.2 |
+| OpenSSL (System `/usr`) | `/usr/include/openssl/`, `/usr/lib/x86_64-linux-gnu/libcrypto.so.3`, `/usr/lib/x86_64-linux-gnu/libssl.so.3` | 3.5.5 |
 
-Lab 2 uses **no** external crypto library in `aestool`; OpenSSL is linked only
-into the test-only `test_crossval` and `bench_openssl` targets. Crypto++ is not
-linked by Lab 2.
+#### Lab 1 – Lab 5 Library Verification Matrix
+
+| Lab | Crypto++ | OpenSSL Requirement | Canonical Ubuntu Library Used |
+|---|---|---|---|
+| **Lab 1** | **Required** (8.9.0) | Prohibited | Crypto++ 8.9.0 (`/usr/local/lib/libcryptopp.a`; `~/CryptoLib` supported via `CRYPTOPP_ROOT` / `CRYPTOPP_*`) |
+| **Lab 2** | Not linked | Optional (test/bench only) | System `/usr` OpenSSL **3.5.5** (`test_crossval`, `bench_openssl`) |
+| **Lab 3** | Not linked | **>= 4.0.0** (`find_package(OpenSSL 4.0 REQUIRED)`) | `~/CryptoLib/lib/openssl/gcc` OpenSSL **4.0.2** (auto-detected) |
+| **Lab 4** | Not linked | **>= 3.0.0** (`find_package(OpenSSL 3.0 REQUIRED)`) | `~/CryptoLib/lib/openssl/gcc` OpenSSL **4.0.2** (via `OPENSSL_ROOT_DIR`); system compat build uses **3.5.5** |
+| **Lab 5** | Not linked | **>= 3.2.0** (`find_package(OpenSSL 3.2 REQUIRED)`) | `~/CryptoLib/lib/openssl/gcc` OpenSSL **4.0.2** (auto-detected) |
 
 ### 5.3 Build & Test Verification Commands
 

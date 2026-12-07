@@ -23,6 +23,20 @@ if [[ "$PIN_CPU" != "none" ]] && command -v taskset >/dev/null 2>&1; then
 fi
 
 mkdir -p "$out_dir"
+{
+    echo "timestamp: $(date -Is)"
+    echo "kernel: $(uname -srm)"
+    echo "cpu: $(awk -F': ' '/model name/ {print $2; exit}' /proc/cpuinfo 2>/dev/null || echo unknown)"
+    echo "logical_cpus: $(nproc 2>/dev/null || echo unknown)"
+    echo "compiler: $compiler"
+    echo "pin_cpus: $PIN_CPU"
+    echo "runs: $runs"
+    echo "runs_keygen: $runs_keygen"
+    echo "ops: 1"
+    echo "warmup_s: $warmup"
+    echo "tool: $bin"
+} > "$out_dir/bench_environment.txt"
+
 csv="$out_dir/bench_ubuntu_${compiler}_signatures.csv"
 echo "Lab 5 benchmark: ECDSA-P256 + RSA-PSS-3072, sign/verify=$runs, keygen=$runs_keygen"
 echo "affinity=$PIN_CPU, warmup=${warmup}s -> $csv"

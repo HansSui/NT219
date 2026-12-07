@@ -39,6 +39,9 @@ struct Options {
     int runsRsa = 1000;
     int runsSmall = 1000;
     int runsLarge = 100;
+    int opsRsa = 1000;
+    int opsSmall = 1000;
+    int opsLarge = 1;
     int threads = 1;
     double warmup = 1.0;
     bool verbose = false;
@@ -59,8 +62,10 @@ Usage:
   rsatool decrypt --in FILE | --text STRING --priv KEY --out FILE
                   [--label STRING] [--decode hex|base64|raw] [--verbose]
   rsatool bench   [--runs-rsa N] [--runs-small N] [--runs-large N]
+                  [--ops-rsa N] [--ops-small N] [--ops-large N]
                   [--threads N] [--warmup SECONDS] [--out CSV] [--verbose]
                   [--runs N  (sets all three run counts)]
+                  [--ops N   (sets rsa and small op counts; 100 MiB stays 1)]
   rsatool --kat FILE
   rsatool help
 
@@ -130,6 +135,13 @@ Options parseOptions(int argc, char** argv) {
         else if (arg == "--runs-rsa") options.runsRsa = parseInt(value("--runs-rsa"), "--runs-rsa");
         else if (arg == "--runs-small") options.runsSmall = parseInt(value("--runs-small"), "--runs-small");
         else if (arg == "--runs-large") options.runsLarge = parseInt(value("--runs-large"), "--runs-large");
+        else if (arg == "--ops") {
+            const int ops = parseInt(value("--ops"), "--ops");
+            options.opsRsa = options.opsSmall = ops;
+        }
+        else if (arg == "--ops-rsa") options.opsRsa = parseInt(value("--ops-rsa"), "--ops-rsa");
+        else if (arg == "--ops-small") options.opsSmall = parseInt(value("--ops-small"), "--ops-small");
+        else if (arg == "--ops-large") options.opsLarge = parseInt(value("--ops-large"), "--ops-large");
         else if (arg == "--threads") options.threads = parseInt(value("--threads"), "--threads");
         else if (arg == "--warmup") options.warmup = parseDouble(value("--warmup"), "--warmup");
         else if (arg == "--kat") options.katPath = value("--kat");
@@ -290,7 +302,7 @@ std::string randomBytes(std::size_t count) {
 
 void writeCsv(const Options& options, const std::vector<std::string>& rows) {
     std::ostringstream csv;
-    csv << "case,bits,size_bytes,threads,run,elapsed_ms,mbps\n";
+    csv << "case,bits,size_bytes,threads,run,ops,elapsed_ms,mbps\n";
     for (const std::string& row : rows) csv << row << '\n';
     if (options.hasOut) util::writeFile(options.outPath, csv.str());
     else std::cout << csv.str();
@@ -299,11 +311,13 @@ void writeCsv(const Options& options, const std::vector<std::string>& rows) {
 void commandBench(const Options& options) {
     if (options.runsRsa < 1 || options.runsSmall < 1 || options.runsLarge < 1)
         throw std::runtime_error("run counts must be positive");
+    if (options.opsRsa < 1 || options.opsSmall < 1 || options.opsLarge < 1)
+        throw std::runtime_error("ops counts must be positive");
     if (options.threads < 1 || options.threads > 64)
         throw std::runtime_error("--threads must be between 1 and 64");
     std::vector<std::string> rows;
 
-    auto measure = [&](const std::string& name, int bits, std::size_t size, int runs,
+    auto measure = [&](const std::string& name, int bits, std::size_t size, int runs, int ops,
                        auto operation) {
         const int threads = std::max(1, std::min(options.threads, runs));
         std::vector<std::vector<std::string>> threadRows(static_cast<std::size_t>(threads));
@@ -317,14 +331,15 @@ void commandBench(const Options& options) {
             auto& output = threadRows[static_cast<std::size_t>(index)];
             for (int i = 0; i < count; ++i) {
                 const auto start = std::chrono::steady_clock::now();
-                operation(index);
+                for (int op = 0; op < ops; ++op) operation(index);
                 const auto end = std::chrono::steady_clock::now();
-                const double ms = std::chrono::duration<double, std::milli>(end - start).count();
+                const double ms = std::chrono::duration<double, std::milli>(end - start).count() /
+                    static_cast<double>(ops);
                 const double mbps = size == 0 ? 0.0
                     : (static_cast<double>(size) / (ms / 1000.0)) / 1000000.0;
                 std::ostringstream row;
                 row << name << ',' << bits << ',' << size << ',' << threads << ','
-                    << (index * base + std::min(index, extra) + i) << ','
+                    << (index * base + std::min(index, extra) + i) << ',' << ops << ','
                     << std::fixed << std::setprecision(3) << ms << ','
                     << std::setprecision(3) << mbps;
                 output.push_back(row.str());
@@ -339,17 +354,18 @@ void commandBench(const Options& options) {
             rows.insert(rows.end(), output.begin(), output.end());
         if (options.verbose) std::cerr << "bench " << name << " bits=" << bits
                                       << " size=" << size << " threads=" << threads
-                                      << " runs=" << runs << " done\n";
+                                      << " runs=" << runs << " ops=" << ops << " done\n";
     };
 
     for (int bits : {3072, 4096}) {
-        measure("rsa_keygen", bits, 0, options.runsRsa, [&](int) { (void)rsa::generateKey(bits); });
+        measure("rsa_keygen", bits, 0, options.runsRsa, options.opsRsa,
+                [&](int) { (void)rsa::generateKey(bits); });
         const rsa::Key key = rsa::generateKey(bits);
         const std::string message(32, 'x');
-        measure("rsa_encrypt", bits, message.size(), options.runsSmall,
+        measure("rsa_encrypt", bits, message.size(), options.runsSmall, options.opsSmall,
                 [&](int) { (void)rsa::oaepEncrypt(key, message, ""); });
         const std::string ciphertext = rsa::oaepEncrypt(key, message, "");
-        measure("rsa_decrypt", bits, message.size(), options.runsSmall,
+        measure("rsa_decrypt", bits, message.size(), options.runsSmall, options.opsSmall,
                 [&](int) { (void)rsa::oaepDecrypt(key, ciphertext, ""); });
     }
 
@@ -361,13 +377,15 @@ void commandBench(const Options& options) {
         const std::string data(size, 'x');
         const int runs = size >= static_cast<std::size_t>(104857600)
             ? options.runsLarge : options.runsSmall;
-        measure("aes_gcm", 256, size, runs, [&](int worker) {
+        const int ops = size >= static_cast<std::size_t>(104857600)
+            ? options.opsLarge : options.opsSmall;
+        measure("aes_gcm", 256, size, runs, ops, [&](int worker) {
             tags[static_cast<std::size_t>(worker)].clear();
             (void)hybrid::aesGcmEncrypt(aesKey, iv, "", data, tags[static_cast<std::size_t>(worker)]);
         });
         const std::string ciphertext = hybrid::aesGcmEncrypt(aesKey, iv, "", data,
                                                              tags[0]);
-        measure("aes_gcm_decrypt", 256, size, runs,
+        measure("aes_gcm_decrypt", 256, size, runs, ops,
                 [&](int) { (void)hybrid::aesGcmDecrypt(aesKey, iv, "", ciphertext, tags[0]); });
     }
 
@@ -377,10 +395,12 @@ void commandBench(const Options& options) {
         const std::string data(size, 'x');
         const int runs = size >= static_cast<std::size_t>(104857600)
             ? options.runsLarge : options.runsSmall;
-        measure("hybrid_encrypt", 3072, size, runs,
+        const int ops = size >= static_cast<std::size_t>(104857600)
+            ? options.opsLarge : options.opsSmall;
+        measure("hybrid_encrypt", 3072, size, runs, ops,
                 [&](int) { (void)hybrid::encrypt(key, data, ""); });
         const std::string envelope = hybrid::encrypt(key, data, "");
-        measure("hybrid_decrypt", 3072, size, runs,
+        measure("hybrid_decrypt", 3072, size, runs, ops,
                 [&](int) { (void)hybrid::decrypt(key, envelope, ""); });
     }
     writeCsv(options, rows);

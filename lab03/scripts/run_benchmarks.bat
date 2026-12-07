@@ -4,8 +4,8 @@ setlocal EnableExtensions
 rem Run the Lab 3 RSA/hybrid benchmark matrix on Windows and write CSV, summary
 rem and plots. Mirrors scripts/run_benchmarks.sh.
 rem Usage: run_benchmarks.bat [msvc|gcc|clang]
-rem Override with RUNS_RSA, RUNS_SMALL, RUNS_LARGE, WARMUP, THREADS, PIN_MASK,
-rem PRIORITY or OUT_DIR.
+rem Override with RUNS_RSA, RUNS_SMALL, RUNS_LARGE, OPS_RSA, OPS_SMALL, OPS_LARGE,
+rem WARMUP, THREADS, PIN_MASK, PRIORITY or OUT_DIR.
 
 set "root=%~dp0.."
 set "compiler=%~1"
@@ -23,10 +23,13 @@ if not defined OUT_DIR set "OUT_DIR=%root%\output\windows\benchmarks"
 set "out_dir=%OUT_DIR%"
 if not exist "%out_dir%" mkdir "%out_dir%"
 
-rem Chosen matrix: RSA 1000, AES/hybrid <=1 MiB 1000, 100 MiB 100.
-if not defined RUNS_RSA set "RUNS_RSA=1000"
-if not defined RUNS_SMALL set "RUNS_SMALL=1000"
-if not defined RUNS_LARGE set "RUNS_LARGE=100"
+rem Chosen matrix: RSA 30x1000, AES/hybrid <=1 MiB 30x1000, 100 MiB 30x1.
+if not defined RUNS_RSA set "RUNS_RSA=30"
+if not defined RUNS_SMALL set "RUNS_SMALL=30"
+if not defined RUNS_LARGE set "RUNS_LARGE=30"
+if not defined OPS_RSA set "OPS_RSA=1000"
+if not defined OPS_SMALL set "OPS_SMALL=1000"
+if not defined OPS_LARGE set "OPS_LARGE=1"
 if not defined WARMUP set "WARMUP=1.0"
 if not defined THREADS set "THREADS=4"
 
@@ -49,11 +52,27 @@ set "csv=%out_dir%\bench_windows_%compiler%_rsa_hybrid.csv"
 set "summary=%out_dir%\summary_%compiler%.csv"
 
 echo Running Lab 3 RSA/hybrid benchmarks using %compiler%...
-echo Matrix: RSA %RUNS_RSA%, ^<=1 MiB %RUNS_SMALL%, 100 MiB %RUNS_LARGE%, warm-up %WARMUP%s
+echo Matrix: RSA %RUNS_RSA%x%OPS_RSA%, ^<=1 MiB %RUNS_SMALL%x%OPS_SMALL%, 100 MiB %RUNS_LARGE%x%OPS_LARGE%, warm-up %WARMUP%s
 echo Priority: %PRIORITY%, affinity mask: %PIN_MASK%, threads: %THREADS%
 if %THREADS% GTR 1 if "%PIN_MASK%"=="4" echo WARNING: PIN_MASK=4 selects one logical CPU; %THREADS% threads will share it. Use PIN_MASK=0 or a 4-CPU mask such as PIN_MASK=F.
 
-start "" %start_opts% "%bin%" bench --runs-rsa %RUNS_RSA% --runs-small %RUNS_SMALL% --runs-large %RUNS_LARGE% --threads %THREADS% --warmup %WARMUP% --out "%csv%" --verbose
+(
+    echo platform: windows
+    echo compiler: %compiler%
+    echo priority: %PRIORITY%
+    echo affinity_mask: %PIN_MASK%
+    echo threads: %THREADS%
+    echo runs_rsa: %RUNS_RSA%
+    echo runs_small: %RUNS_SMALL%
+    echo runs_large: %RUNS_LARGE%
+    echo ops_rsa: %OPS_RSA%
+    echo ops_small: %OPS_SMALL%
+    echo ops_large: %OPS_LARGE%
+    echo warmup_s: %WARMUP%
+    echo tool: %bin%
+) > "%out_dir%\bench_environment.txt"
+
+start "" %start_opts% "%bin%" bench --runs-rsa %RUNS_RSA% --runs-small %RUNS_SMALL% --runs-large %RUNS_LARGE% --ops-rsa %OPS_RSA% --ops-small %OPS_SMALL% --ops-large %OPS_LARGE% --threads %THREADS% --warmup %WARMUP% --out "%csv%" --verbose
 set "rc=%errorlevel%"
 if not "%rc%"=="0" (
     echo FAIL: benchmark run

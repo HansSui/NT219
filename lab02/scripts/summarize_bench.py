@@ -84,6 +84,7 @@ def write_summary(data, path):
                 "size_bytes",
                 "size",
                 "runs",
+                "ops",
                 "enc_mean_us",
                 "enc_median_us",
                 "enc_sd_us",
@@ -95,12 +96,19 @@ def write_summary(data, path):
                 "dec_ci95_us",
                 "dec_cv",
                 "enc_mean_MBps",
+                "enc_median_MBps",
+                "enc_sd_MBps",
+                "enc_ci95_MBps",
                 "dec_mean_MBps",
+                "dec_median_MBps",
+                "dec_sd_MBps",
+                "dec_ci95_MBps",
             ]
         )
         for key in sorted(data, key=lambda k: (k[0], k[1], k[2])):
             platform, compiler, size = key
             rows = data[key]
+            ops = int(rows[0].get("ops") or 1)
             enc = stats(rows, "encrypt_us")
             dec = stats(rows, "decrypt_us")
             enc_tp = stats(rows, "throughput_encrypt_MBps")
@@ -113,6 +121,7 @@ def write_summary(data, path):
                     size,
                     SIZE_LABELS.get(size, str(size)),
                     enc["n"],
+                    ops,
                     f"{enc['mean']:.3f}",
                     f"{enc['median']:.3f}",
                     f"{enc['sd']:.3f}",
@@ -124,7 +133,13 @@ def write_summary(data, path):
                     f"{dec['ci95']:.3f}",
                     f"{dec['cv']:.4f}",
                     f"{enc_tp['mean']:.3f}",
+                    f"{enc_tp['median']:.3f}",
+                    f"{enc_tp['sd']:.3f}",
+                    f"{enc_tp['ci95']:.3f}",
                     f"{dec_tp['mean']:.3f}",
+                    f"{dec_tp['median']:.3f}",
+                    f"{dec_tp['sd']:.3f}",
+                    f"{dec_tp['ci95']:.3f}",
                 ]
             )
 
@@ -140,6 +155,7 @@ def write_robust_summary(data, path):
                 "size_bytes",
                 "size",
                 "runs",
+                "ops",
                 "enc_median_us",
                 "dec_median_us",
                 "enc_trimmed_mean_us",
@@ -175,6 +191,7 @@ def write_robust_summary(data, path):
                     size,
                     SIZE_LABELS.get(size, str(size)),
                     len(rows),
+                    int(rows[0].get("ops") or 1),
                     f"{enc['median_us']:.3f}",
                     f"{dec['median_us']:.3f}",
                     f"{enc['trimmed_mean_us']:.3f}",

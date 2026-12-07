@@ -58,6 +58,21 @@ echo Matrix: 1 MiB/%RUNS_1MB%, 100 MiB/%RUNS_100MB%, 1 GiB/%RUNS_1GB%, warm-up %
 echo Priority: %PRIORITY%, affinity mask: %PIN_MASK%, threads: %THREADS%, impl: %IMPL%
 if %THREADS% GTR 1 if "%PIN_MASK%"=="4" echo WARNING: PIN_MASK=4 selects one logical CPU; %THREADS% threads will share it. Use PIN_MASK=0 or a 4-CPU mask such as PIN_MASK=F.
 
+(
+    echo platform: windows
+    echo compiler: %compiler%
+    echo priority: %PRIORITY%
+    echo affinity_mask: %PIN_MASK%
+    echo threads: %THREADS%
+    echo impl: %IMPL%
+    echo runs_1mb: %RUNS_1MB%
+    echo runs_100mb: %RUNS_100MB%
+    echo runs_1gb: %RUNS_1GB%
+    echo ops: 1
+    echo warmup_s: %WARMUP%
+    echo tool: %bin%
+) > "%out_dir%\bench_environment.txt"
+
 set "rc=0"
 call :run_one 1048576 %RUNS_1MB%
 if errorlevel 1 set "rc=1" & goto :done

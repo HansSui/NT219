@@ -1,0 +1,13 @@
+platform: windows
+compiler: msvc
+priority: high
+affinity_mask: F
+threads: 4
+runs_rsa: 30
+runs_small: 30
+runs_large: 30
+ops_rsa: 1000
+ops_small: 1000
+ops_large: 1
+warmup_s: 1.0
+tool: build\windows-msvc\Release\rsatool.exe

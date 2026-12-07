@@ -3,7 +3,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 
 rem Run the full benchmark matrix: every mode x every required size.
 rem Usage: run_benchmarks.bat [msvc|gcc|clang]
-rem Optional environment: RUNS WARMUP THREADS SIZES MODES PLATFORM OUT KEY PLOT KEEP COOLDOWN
+rem Optional environment: RUNS OPS WARMUP THREADS SIZES MODES PLATFORM OUT KEY PLOT KEEP COOLDOWN
 rem A rerun replaces this platform/compiler's CSVs and summaries. Set KEEP=1 to
 rem keep older files (for example when running only a subset of modes/sizes).
 
@@ -25,11 +25,13 @@ if not exist "%tool%" (
 set "platform=%PLATFORM%"
 if "%platform%"=="" set "platform=windows"
 set "runs=%RUNS%"
-if "%runs%"=="" set "runs=1000"
+if "%runs%"=="" set "runs=50"
+set "ops=%OPS%"
+if "%ops%"=="" set "ops=1000"
 set "warmup=%WARMUP%"
 if "%warmup%"=="" set "warmup=1"
 set "threads=%THREADS%"
-if "%threads%"=="" set "threads=1"
+if "%threads%"=="" set "threads=4"
 set "thread_arg="
 if not "%threads%"=="1" set "thread_arg=--threads %threads%"
 set "out=%OUT%"
@@ -65,12 +67,22 @@ if not exist "%key%" (
 )
 
 echo tool:    %tool%
-echo runs:    %runs% per mode/size
+echo runs:    %runs% per mode/size (%ops% ops/run)
 echo warmup:  %warmup%s
 echo threads: %threads%
 echo modes:   %modes%
 echo sizes:   %sizes%
 echo out:     %out%
+
+(
+    echo platform: %platform%
+    echo compiler: %compiler%
+    echo threads: %threads%
+    echo runs: %runs%
+    echo ops: %ops%
+    echo warmup_s: %warmup%
+    echo tool: %tool%
+) > "%out%\bench_environment.txt"
 
 for %%M in (%modes%) do (
     for %%S in (%sizes%) do (
@@ -86,8 +98,8 @@ for %%M in (%modes%) do (
         set "extra="
         if /i "%%M"=="ecb" set "extra=--allow-ecb"
 
-        echo benchmarking %%M !label! - %runs% runs
-        "%tool%" bench --mode %%M --key "%key%" --size %%S --runs %runs% --warmup %warmup% %thread_arg% --out "%out%\bench_%platform%_%compiler%_%%M_!label!.csv" !extra! >nul 2>>"%out%\bench.log"
+        echo benchmarking %%M !label! - %runs% runs x %ops% ops
+        "%tool%" bench --mode %%M --key "%key%" --size %%S --runs %runs% --ops %ops% --warmup %warmup% %thread_arg% --out "%out%\bench_%platform%_%compiler%_%%M_!label!.csv" !extra! >nul 2>>"%out%\bench.log"
         if errorlevel 1 (
             echo failed: %out%\bench_%platform%_%compiler%_%%M_!label!.csv ^(see %out%\bench.log^)
             exit /b 1

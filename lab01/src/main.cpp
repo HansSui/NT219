@@ -59,6 +59,7 @@ struct Options {
 
     std::size_t size = 0;
     std::size_t runs = 0;
+    std::size_t ops = 0;
     double warmup = -1.0;
     int threads = 0;
 };
@@ -76,7 +77,7 @@ Usage:
                   [--decode hex|base64|raw] [--encode hex|base64|raw]
                   [--sidecar [FILE]] [--allow-ecb] [--verbose]
   aestool bench --mode MODE (--key FILE | --key-hex HEX) [--size BYTES]
-                [--runs N] [--warmup SECONDS] [--threads N] [--out CSV]
+                [--runs N] [--ops N] [--warmup SECONDS] [--threads N] [--out CSV]
                 [--allow-ecb]
   aestool --kat vectors.json
   aestool help
@@ -382,6 +383,7 @@ int runBench(const Options& options) {
     aes::ScopedWipe wipeKey(key);
     const std::size_t size = options.size == 0 ? 1024 : options.size;
     const std::size_t runs = options.runs == 0 ? 30 : options.runs;
+    const std::size_t ops = options.ops == 0 ? 1000 : options.ops;
     const double warmup = options.warmup < 0 ? 1.0 : options.warmup;
 
     enforceEcbPolicy(mode, size, options.allowEcb);
@@ -449,19 +451,28 @@ int runBench(const Options& options) {
             for (;;) {
                 const std::size_t run = nextRun.fetch_add(1);
                 if (run >= runs) return;
-                const std::string iv = nextIv();
+                std::string iv;
+                aes::Encrypted encrypted;
                 const auto encryptStart = std::chrono::steady_clock::now();
-                const aes::Encrypted encrypted = encryptOnce(iv);
+                for (std::size_t op = 0; op < ops; ++op) {
+                    iv = nextIv();
+                    encrypted = encryptOnce(iv);
+                }
                 const auto encryptEnd = std::chrono::steady_clock::now();
-                const std::string recovered = decryptOnce(iv, encrypted);
+                std::string recovered;
+                for (std::size_t op = 0; op < ops; ++op) {
+                    recovered = decryptOnce(iv, encrypted);
+                }
                 const auto decryptEnd = std::chrono::steady_clock::now();
                 if (recovered != plaintext)
                     throw std::runtime_error("benchmark round-trip self-check failed");
 
                 const double encUs =
-                    std::chrono::duration<double, std::micro>(encryptEnd - encryptStart).count();
+                    std::chrono::duration<double, std::micro>(encryptEnd - encryptStart).count() /
+                    static_cast<double>(ops);
                 const double decUs =
-                    std::chrono::duration<double, std::micro>(decryptEnd - encryptEnd).count();
+                    std::chrono::duration<double, std::micro>(decryptEnd - encryptEnd).count() /
+                    static_cast<double>(ops);
                 rows[run] = {run + 1, encUs, decUs};
             }
         } catch (const std::exception& failure) {
@@ -492,7 +503,7 @@ int runBench(const Options& options) {
     const Stats decThroughput = computeStats(decryptMbps);
 
     std::cout << "mode=" << aes::modeName(mode) << " size=" << size << " runs=" << runs
-              << " threads=" << threads << " warmup=" << warmup << "s\n";
+              << " ops=" << ops << " threads=" << threads << " warmup=" << warmup << "s\n";
     printStats("encrypt_us", encStats, "us");
     printStats("decrypt_us", decStats, "us");
     printStats("encrypt_MBps", encThroughput, "MB/s");
@@ -500,13 +511,13 @@ int runBench(const Options& options) {
 
     if (options.hasOut) {
         std::ostringstream csv;
-        csv << "run,mode,size_bytes,encrypt_us,decrypt_us,throughput_encrypt_MBps,"
+        csv << "run,ops,mode,size_bytes,encrypt_us,decrypt_us,throughput_encrypt_MBps,"
                "throughput_decrypt_MBps\n";
         csv << std::fixed << std::setprecision(6);
         for (const Row& row : rows) {
-            csv << row.run << ',' << aes::modeName(mode) << ',' << size << ',' << row.encryptUs
-                << ',' << row.decryptUs << ',' << toMbps(size, row.encryptUs) << ','
-                << toMbps(size, row.decryptUs) << '\n';
+            csv << row.run << ',' << ops << ',' << aes::modeName(mode) << ',' << size << ','
+                << row.encryptUs << ',' << row.decryptUs << ',' << toMbps(size, row.encryptUs)
+                << ',' << toMbps(size, row.decryptUs) << '\n';
         }
         writeAll(options.outPath, csv.str());
     }
@@ -760,6 +771,13 @@ Options parseOptions(int argc, char** argv) {
             } catch (const std::exception&) {
                 fail("--runs must be a positive integer");
             }
+        } else if (argument == "--ops") {
+            try {
+                options.ops = static_cast<std::size_t>(std::stoull(takeValue()));
+            } catch (const std::exception&) {
+                fail("--ops must be a positive integer");
+            }
+            if (options.ops == 0) fail("--ops must be a positive integer");
         } else if (argument == "--warmup") {
             try {
                 options.warmup = std::stod(takeValue());
