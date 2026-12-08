@@ -1,0 +1,12 @@
+timestamp: 2026-12-08T20:56:34+07:00
+kernel: Linux 7.0.0-44-generic x86_64
+cpu: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+logical_cpus: 8
+compiler: gcc
+algos: sha256,sha512,sha3-256,sha3-512
+sizes_mib: 1,100,1024
+io: stream,mmap
+runs: default
+ops: default
+warmup_s: 1
+tool: /home/han-sui/Downloads/NT219/lab04/build/ubuntu-gcc/hashtool

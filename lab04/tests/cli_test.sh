@@ -68,8 +68,9 @@ if "$tool" lenext --mac 00 --key-len 16 --in message.bin --append-text x >/dev/n
     exit 1
 fi
 
-"$tool" bench --algos sha256 --sizes 1 --io stream,mmap --runs 1 --warmup 0 --out bench.csv
-grep -q '^algo,size_bytes,size_mib,io,run,elapsed_ms,mbps,cpu_ms,cpu_pct$' bench.csv
+"$tool" bench --algos sha256 --sizes 1 --io stream,mmap --runs 1 --ops 2 --warmup 0 --out bench.csv
+grep -q '^algo,size_bytes,size_mib,io,run,ops,elapsed_ms,mbps,cpu_ms,cpu_pct$' bench.csv
+grep -q '^sha256,1048576,1,stream,1,2,' bench.csv
 [[ "$(wc -l < bench.csv)" == "3" ]]
 
 echo "all Lab 4 CLI cases passed"

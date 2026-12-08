@@ -49,6 +49,8 @@ struct Options {
     bool stream = false;
     bool hasRuns = false;
     int runs = 0;
+    bool hasOps = false;
+    int ops = 0;
     double warmup = 1.0;
     std::size_t keyLen = 0;
     bool hasKeyLen = false;
@@ -63,7 +65,7 @@ Usage:
   hashtool lenext --mac HEX --key-len N --in FILE [--append FILE | --append-text STR]
                   [--out FORGED_FILE] [--encode hex|base64|raw]
   hashtool bench [--algos LIST] [--sizes MIB[,MIB...]] [--io stream,mmap]
-                 [--runs N] [--warmup SECONDS] [--out CSV] [--work-dir DIR]
+                 [--runs N] [--ops N] [--warmup SECONDS] [--out CSV] [--work-dir DIR]
   hashtool --kat kat/hash_vectors.json
   hashtool help
 
@@ -171,6 +173,7 @@ Options parseOptions(int argc, char** argv) {
         }
         else if (arg == "--io") options.ios = splitList(value("--io"));
         else if (arg == "--runs") { options.runs = parseInt(value("--runs"), "--runs"); options.hasRuns = true; }
+        else if (arg == "--ops") { options.ops = parseInt(value("--ops"), "--ops"); options.hasOps = true; }
         else if (arg == "--warmup") options.warmup = parseDouble(value("--warmup"), "--warmup");
         else if (arg == "--work-dir") options.workDir = value("--work-dir");
         else if (arg == "--kat") options.katPath = value("--kat");
@@ -278,6 +281,7 @@ int runBench(const Options& options) {
     for (const std::string& io : ios)
         if (io != "stream" && io != "mmap") throw std::runtime_error("invalid --io: " + io);
     if (options.hasRuns && options.runs <= 0) throw std::runtime_error("--runs must be positive");
+    if (options.hasOps && options.ops <= 0) throw std::runtime_error("--ops must be positive");
 
     const std::filesystem::path work = options.workDir.empty()
                                            ? std::filesystem::temp_directory_path() / "hashtool_bench"
@@ -287,7 +291,7 @@ int runBench(const Options& options) {
     if (error) throw std::runtime_error("cannot create benchmark directory: " + work.string());
 
     std::ostringstream csv;
-    csv << "algo,size_bytes,size_mib,io,run,elapsed_ms,mbps,cpu_ms,cpu_pct\n";
+    csv << "algo,size_bytes,size_mib,io,run,ops,elapsed_ms,mbps,cpu_ms,cpu_pct\n";
     for (int size : sizes) {
         const std::size_t bytes = static_cast<std::size_t>(size) * 1024 * 1024;
         const std::string path = (work / ("bench_" + std::to_string(size) + "MiB.bin")).string();
@@ -299,7 +303,8 @@ int runBench(const Options& options) {
             const int outbits = hashcore::outputBits(algo, false, 0);
             for (const std::string& io : ios) {
                 const bool mmap = io == "mmap";
-                const int runs = options.hasRuns ? options.runs : (size <= 1 ? 1000 : (size <= 100 ? 100 : 30));
+                const int ops = options.hasOps ? options.ops : (size <= 1 ? 1000 : 1);
+                const int runs = options.hasRuns ? options.runs : (size <= 1 ? 30 : (size <= 100 ? 100 : 30));
                 if (options.warmup > 0) {
                     double warmed = 0;
                     while (warmed < options.warmup) {
@@ -311,17 +316,21 @@ int runBench(const Options& options) {
                 for (int run = 1; run <= runs; ++run) {
                     const std::clock_t cpuStart = std::clock();
                     const auto start = std::chrono::steady_clock::now();
-                    hashcore::hashFile(algo, path, outbits, mmap);
+                    for (int op = 0; op < ops; ++op) {
+                        hashcore::hashFile(algo, path, outbits, mmap);
+                    }
                     const auto stop = std::chrono::steady_clock::now();
                     const double seconds = std::chrono::duration<double>(stop - start).count();
                     const double cpuSeconds = static_cast<double>(std::clock() - cpuStart) / CLOCKS_PER_SEC;
-                    const double mbps = seconds > 0 ? (static_cast<double>(bytes) / 1e6) / seconds : 0;
+                    const double perOpMs = (seconds * 1000.0) / ops;
+                    const double perOpCpuMs = (cpuSeconds * 1000.0) / ops;
+                    const double mbps = seconds > 0 ? (static_cast<double>(bytes) * ops / 1e6) / seconds : 0;
                     const double cpuPct = seconds > 0 ? 100.0 * cpuSeconds / seconds : 0;
-                    csv << algo << ',' << bytes << ',' << size << ',' << io << ',' << run << ','
-                        << std::fixed << std::setprecision(3) << seconds * 1000 << ',' << mbps << ','
-                        << cpuSeconds * 1000 << ',' << cpuPct << '\n';
+                    csv << algo << ',' << bytes << ',' << size << ',' << io << ',' << run << ',' << ops << ','
+                        << std::fixed << std::setprecision(3) << perOpMs << ',' << mbps << ','
+                        << perOpCpuMs << ',' << cpuPct << '\n';
                 }
-                std::cerr << algo << ' ' << size << " MiB " << io << ": " << runs << " runs\n";
+                std::cerr << algo << ' ' << size << " MiB " << io << ": " << runs << " runs x " << ops << " ops\n";
             }
         }
     }

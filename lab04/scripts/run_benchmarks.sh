@@ -7,12 +7,20 @@ tool="$root/build/ubuntu-$compiler/hashtool"
 outdir="$root/output/ubuntu/benchmarks"
 mkdir -p "$outdir"
 
+echo "[$(date '+%H:%M:%S')] [1/4] Checking binary: $tool"
+if [[ ! -x "$tool" ]]; then
+    echo "[$(date '+%H:%M:%S')] ERROR: Binary not found or not executable at $tool" >&2
+    exit 1
+fi
+
 algos="${ALGOS:-sha256,sha512,sha3-256,sha3-512}"
 sizes="${SIZES:-1,100,1024}"
 io="${IO:-stream,mmap}"
 warmup="${WARMUP:-1}"
 runs_arg=()
 if [[ -n "${RUNS:-}" ]]; then runs_arg=(--runs "$RUNS"); fi
+ops_arg=()
+if [[ -n "${OPS:-}" ]]; then ops_arg=(--ops "$OPS"); fi
 
 {
     echo "timestamp: $(date -Is)"
@@ -24,20 +32,42 @@ if [[ -n "${RUNS:-}" ]]; then runs_arg=(--runs "$RUNS"); fi
     echo "sizes_mib: $sizes"
     echo "io: $io"
     echo "runs: ${RUNS:-default}"
-    echo "ops: 1"
+    echo "ops: ${OPS:-default}"
     echo "warmup_s: $warmup"
     echo "tool: $tool"
 } > "$outdir/bench_environment.txt"
 
-"$tool" bench --algos "$algos" --sizes "$sizes" --io "$io" --warmup "$warmup" \
-    "${runs_arg[@]}" --out "$outdir/bench_ubuntu_${compiler}.csv"
+csv="$outdir/bench_ubuntu_${compiler}.csv"
+echo "[$(date '+%H:%M:%S')] [2/4] Hash benchmark (compiler=$compiler): algos=[$algos], sizes_mib=[$sizes], io=[$io]"
+echo "           runs=${RUNS:-default}, ops=${OPS:-default}, warmup=${warmup}s -> $csv"
 
+launcher=()
+if command -v stdbuf >/dev/null 2>&1; then
+    launcher=(stdbuf -oL -eL)
+fi
+
+"${launcher[@]}" "$tool" bench --algos "$algos" --sizes "$sizes" --io "$io" --warmup "$warmup" \
+    "${runs_arg[@]}" "${ops_arg[@]}" --out "$csv" &
+bench_pid=$!
+
+start_ts=$SECONDS
+while kill -0 "$bench_pid" 2>/dev/null; do
+    sleep 15
+    if kill -0 "$bench_pid" 2>/dev/null; then
+        cpu_now=$(ps -p "$bench_pid" -o %cpu= 2>/dev/null | xargs || echo "?")
+        echo "[$(date '+%H:%M:%S')] [2/4] Still running hashtool... ($((SECONDS - start_ts))s elapsed | CPU: ${cpu_now}%)"
+    fi
+done
+wait "$bench_pid"
+
+echo "[$(date '+%H:%M:%S')] [3/4] Summarizing CSV -> summary_ubuntu_${compiler}.csv"
 python3 "$root/scripts/summarize_bench.py" \
-    --input "$outdir/bench_ubuntu_${compiler}.csv" \
+    --input "$csv" \
     --out "$outdir/summary_ubuntu_${compiler}.csv"
 
+echo "[$(date '+%H:%M:%S')] [4/4] Plotting graphs -> $outdir/graphs"
 python3 "$root/scripts/plot_bench.py" \
     --input "$outdir/summary_ubuntu_${compiler}.csv" \
     --out-dir "$outdir/graphs" --platform "Ubuntu ${compiler}"
 
-echo "benchmarks written to $outdir"
+echo "[$(date '+%H:%M:%S')] benchmarks written to $outdir"

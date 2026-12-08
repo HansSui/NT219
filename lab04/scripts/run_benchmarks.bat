@@ -29,6 +29,10 @@ set RUNS_ARG=
 if defined RUNS set RUNS_ARG=--runs %RUNS%
 set "RUNS_LABEL=%RUNS%"
 if not defined RUNS set "RUNS_LABEL=default"
+set OPS_ARG=
+if defined OPS set OPS_ARG=--ops %OPS%
+set "OPS_LABEL=%OPS%"
+if not defined OPS set "OPS_LABEL=default"
 
 (
     echo platform: windows
@@ -37,12 +41,12 @@ if not defined RUNS set "RUNS_LABEL=default"
     echo sizes_mib: %SIZES%
     echo io: %IO%
     echo runs: %RUNS_LABEL%
-    echo ops: 1
+    echo ops: %OPS_LABEL%
     echo warmup_s: %WARMUP%
     echo tool: %TOOL%
 ) > "%OUTDIR%\bench_environment.txt"
 
-"%TOOL%" bench --algos "%ALGOS%" --sizes "%SIZES%" --io "%IO%" --warmup %WARMUP% %RUNS_ARG% --out "%OUTDIR%\bench_windows_%COMPILER%.csv"
+"%TOOL%" bench --algos "%ALGOS%" --sizes "%SIZES%" --io "%IO%" --warmup %WARMUP% %RUNS_ARG% %OPS_ARG% --out "%OUTDIR%\bench_windows_%COMPILER%.csv"
 if errorlevel 1 exit /b 1
 %PYTHON% "%ROOT%\scripts\summarize_bench.py" --input "%OUTDIR%\bench_windows_%COMPILER%.csv" --out "%OUTDIR%\summary_windows_%COMPILER%.csv"
 if errorlevel 1 exit /b 1
