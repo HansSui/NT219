@@ -27,9 +27,6 @@ if defined CRYPTOPP_INCLUDE_DIR if defined CRYPTOPP_LIBRARY (
 if not defined CRYPTOPP_ARGS if defined CRYPTOPP_ROOT (
     set "CRYPTOPP_ARGS=-DCRYPTOPP_ROOT=%CRYPTOPP_ROOT%"
 )
-if not defined CRYPTOPP_ARGS if exist "D:\cryptolibrary\include\cryptopp\aes.h" (
-    set "CRYPTOPP_ARGS=-DCRYPTOPP_INCLUDE_DIR=D:\cryptolibrary\include -DCRYPTOPP_LIBRARY=D:\cryptolibrary\libs\cryptopp\msvc\cryptlib.lib"
-)
 if not defined CRYPTOPP_ARGS (
     echo Crypto++ was not found.
     echo Set CRYPTOPP_ROOT, or set CRYPTOPP_INCLUDE_DIR and CRYPTOPP_LIBRARY.

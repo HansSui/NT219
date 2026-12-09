@@ -19,6 +19,17 @@ hand-written PEM/ASN.1 plumbing for the certificate task.
 | Catch2 | 2.13.10 | vendored at `tests/catch.hpp` |
 | Python | 3.8+ | benchmark summary/plots (`matplotlib` for plots) |
 | HashClash | static release v1.2b | only for the collision demos |
+| Python `cryptography` | optional | verifies the generated certificate pair in `demos/chosen_prefix_cert/run_demo.sh` |
+
+HashClash is not needed to build or test `hashtool`; the offline collision
+demos use its `md5_fastcoll` tool. `hashpump` is also unnecessary: `hashtool
+lenext` uses the project's own SHA-256 length-extension implementation (the
+custom-implementation +5 bonus).
+
+The demos use the upstream project's static release rather than building
+HashClash from source. If building it yourself, the
+[upstream README](https://github.com/cr-marcstevens/hashclash) lists a C++11
+compiler, make, Autotools, zlib, bzip2, and Boost as build requirements.
 
 Ubuntu:
 

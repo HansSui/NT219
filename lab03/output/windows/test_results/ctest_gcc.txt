@@ -1,0 +1,91 @@
+Start testing: Dec 09 05:39 SE Asia Standard Time
+----------------------------------------------------------
+1/5 Testing: oaep
+1/5 Test: oaep
+Command: "E:/NT219/lab03/build/windows-gcc/test_oaep.exe"
+Directory: E:/NT219/lab03/build/windows-gcc
+"oaep" start time: Dec 09 05:39 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (36 assertions in 9 test cases)
+
+<end of output>
+Test time =   2.04 sec
+----------------------------------------------------------
+Test Passed.
+"oaep" end time: Dec 09 05:39 SE Asia Standard Time
+"oaep" time elapsed: 00:00:02
+----------------------------------------------------------
+
+2/5 Testing: hybrid
+2/5 Test: hybrid
+Command: "E:/NT219/lab03/build/windows-gcc/test_hybrid.exe"
+Directory: E:/NT219/lab03/build/windows-gcc
+"hybrid" start time: Dec 09 05:39 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (36 assertions in 6 test cases)
+
+<end of output>
+Test time =   0.83 sec
+----------------------------------------------------------
+Test Passed.
+"hybrid" end time: Dec 09 05:39 SE Asia Standard Time
+"hybrid" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/5 Testing: negative
+3/5 Test: negative
+Command: "E:/NT219/lab03/build/windows-gcc/test_negative.exe"
+Directory: E:/NT219/lab03/build/windows-gcc
+"negative" start time: Dec 09 05:39 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (20 assertions in 5 test cases)
+
+<end of output>
+Test time =   0.59 sec
+----------------------------------------------------------
+Test Passed.
+"negative" end time: Dec 09 05:39 SE Asia Standard Time
+"negative" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/5 Testing: kat
+4/5 Test: kat
+Command: "E:/NT219/lab03/build/windows-gcc/rsatool.exe" "--kat" "E:/NT219/lab03/kat/oaep_vectors.json"
+Directory: E:/NT219/lab03/build/windows-gcc
+"kat" start time: Dec 09 05:39 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+PASS oaep-sha256-empty-label
+PASS oaep-sha256-nonempty-label
+KAT summary: 2 passed, 0 failed
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"kat" end time: Dec 09 05:39 SE Asia Standard Time
+"kat" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/5 Testing: cli
+5/5 Test: cli
+Command: "D:/mys64/mingw64/bin/cmake.exe" "-DTOOL=E:/NT219/lab03/build/windows-gcc/rsatool.exe" "-DWORK_DIR=E:/NT219/lab03/build/windows-gcc/cli_test" "-P" "E:/NT219/lab03/tests/cli_test.cmake"
+Directory: E:/NT219/lab03/build/windows-gcc
+"cli" start time: Dec 09 05:39 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+-- cli_test.cmake: all Lab 3 cases passed
+<end of output>
+Test time =   1.00 sec
+----------------------------------------------------------
+Test Passed.
+"cli" end time: Dec 09 05:39 SE Asia Standard Time
+"cli" time elapsed: 00:00:01
+----------------------------------------------------------
+
+End testing: Dec 09 05:39 SE Asia Standard Time

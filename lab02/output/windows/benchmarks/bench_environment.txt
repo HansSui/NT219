@@ -1,0 +1,12 @@
+platform: windows
+compiler: msvc
+priority: high
+affinity_mask: F
+threads: 4
+impl: soft
+runs_1mb: 1000
+runs_100mb: 100
+runs_1gb: 30
+ops: 1
+warmup_s: 1.0
+tool: E:\NT219\lab02\scripts\..\build\windows-msvc\Release\aestool.exe

@@ -1,38 +1,38 @@
-Start testing: Nov 30 15:47 SE Asia Standard Time
+Start testing: Dec 09 05:29 SE Asia Standard Time
 ----------------------------------------------------------
 1/5 Testing: oaep
 1/5 Test: oaep
 Command: "E:/NT219/lab03/build/windows-msvc/Release/test_oaep.exe"
 Directory: E:/NT219/lab03/build/windows-msvc
-"oaep" start time: Nov 30 15:47 SE Asia Standard Time
+"oaep" start time: Dec 09 05:29 SE Asia Standard Time
 Output:
 ----------------------------------------------------------
 ===============================================================================
 All tests passed (36 assertions in 9 test cases)
 
 <end of output>
-Test time =   1.05 sec
+Test time =   0.61 sec
 ----------------------------------------------------------
 Test Passed.
-"oaep" end time: Nov 30 15:47 SE Asia Standard Time
-"oaep" time elapsed: 00:00:01
+"oaep" end time: Dec 09 05:29 SE Asia Standard Time
+"oaep" time elapsed: 00:00:00
 ----------------------------------------------------------
 
 2/5 Testing: hybrid
 2/5 Test: hybrid
 Command: "E:/NT219/lab03/build/windows-msvc/Release/test_hybrid.exe"
 Directory: E:/NT219/lab03/build/windows-msvc
-"hybrid" start time: Nov 30 15:47 SE Asia Standard Time
+"hybrid" start time: Dec 09 05:29 SE Asia Standard Time
 Output:
 ----------------------------------------------------------
 ===============================================================================
 All tests passed (36 assertions in 6 test cases)
 
 <end of output>
-Test time =   1.37 sec
+Test time =   1.43 sec
 ----------------------------------------------------------
 Test Passed.
-"hybrid" end time: Nov 30 15:47 SE Asia Standard Time
+"hybrid" end time: Dec 09 05:29 SE Asia Standard Time
 "hybrid" time elapsed: 00:00:01
 ----------------------------------------------------------
 
@@ -40,17 +40,17 @@ Test Passed.
 3/5 Test: negative
 Command: "E:/NT219/lab03/build/windows-msvc/Release/test_negative.exe"
 Directory: E:/NT219/lab03/build/windows-msvc
-"negative" start time: Nov 30 15:47 SE Asia Standard Time
+"negative" start time: Dec 09 05:29 SE Asia Standard Time
 Output:
 ----------------------------------------------------------
 ===============================================================================
 All tests passed (20 assertions in 5 test cases)
 
 <end of output>
-Test time =   1.43 sec
+Test time =   1.05 sec
 ----------------------------------------------------------
 Test Passed.
-"negative" end time: Nov 30 15:47 SE Asia Standard Time
+"negative" end time: Dec 09 05:29 SE Asia Standard Time
 "negative" time elapsed: 00:00:01
 ----------------------------------------------------------
 
@@ -58,17 +58,17 @@ Test Passed.
 4/5 Test: kat
 Command: "E:/NT219/lab03/build/windows-msvc/Release/rsatool.exe" "--kat" "E:/NT219/lab03/kat/oaep_vectors.json"
 Directory: E:/NT219/lab03/build/windows-msvc
-"kat" start time: Nov 30 15:47 SE Asia Standard Time
+"kat" start time: Dec 09 05:29 SE Asia Standard Time
 Output:
 ----------------------------------------------------------
 PASS oaep-sha256-empty-label
 PASS oaep-sha256-nonempty-label
 KAT summary: 2 passed, 0 failed
 <end of output>
-Test time =   0.07 sec
+Test time =   0.03 sec
 ----------------------------------------------------------
 Test Passed.
-"kat" end time: Nov 30 15:47 SE Asia Standard Time
+"kat" end time: Dec 09 05:29 SE Asia Standard Time
 "kat" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -76,16 +76,16 @@ Test Passed.
 5/5 Test: cli
 Command: "E:/visual studio download/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe" "-DTOOL=E:/NT219/lab03/build/windows-msvc/Release/rsatool.exe" "-DWORK_DIR=E:/NT219/lab03/build/windows-msvc/cli_test" "-P" "E:/NT219/lab03/tests/cli_test.cmake"
 Directory: E:/NT219/lab03/build/windows-msvc
-"cli" start time: Nov 30 15:47 SE Asia Standard Time
+"cli" start time: Dec 09 05:29 SE Asia Standard Time
 Output:
 ----------------------------------------------------------
 -- cli_test.cmake: all Lab 3 cases passed
 <end of output>
-Test time =   0.96 sec
+Test time =   0.91 sec
 ----------------------------------------------------------
 Test Passed.
-"cli" end time: Nov 30 15:47 SE Asia Standard Time
+"cli" end time: Dec 09 05:29 SE Asia Standard Time
 "cli" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Nov 30 15:47 SE Asia Standard Time
+End testing: Dec 09 05:29 SE Asia Standard Time

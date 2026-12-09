@@ -12,10 +12,10 @@ set "compiler=%~1"
 if "%compiler%"=="" set "compiler=msvc"
 
 rem OpenSSL is oracle-only, but CMake requires it when ENABLE_CROSSVAL=ON.
-if not defined OPENSSL_ROOT_DIR if /i "%compiler%"=="gcc" if exist "D:\cryptolibrary\libs\openssl\gcc\include\openssl\evp.h" set "OPENSSL_ROOT_DIR=D:\cryptolibrary\libs\openssl\gcc"
-if not defined OPENSSL_ROOT_DIR if /i "%compiler%"=="clang" if exist "D:\cryptolibrary\libs\openssl\gcc\include\openssl\evp.h" set "OPENSSL_ROOT_DIR=D:\cryptolibrary\libs\openssl\gcc"
-if not defined OPENSSL_ROOT_DIR if /i "%compiler%"=="msvc" if exist "D:\cryptolibrary\libs\openssl\msvc\include\openssl\evp.h" set "OPENSSL_ROOT_DIR=D:\cryptolibrary\libs\openssl\msvc"
-if not defined OPENSSL_ROOT_DIR if exist "D:\cryptolibrary\include\openssl\evp.h" set "OPENSSL_ROOT_DIR=D:\cryptolibrary"
+rem OPENSSL_ROOT_DIR is expected to be set globally by the caller.
+set "openssl_sub=%compiler%"
+if /i "%compiler%"=="clang" if defined OPENSSL_ROOT_DIR if not exist "%OPENSSL_ROOT_DIR%\libs\openssl\clang" set "openssl_sub=gcc"
+if defined OPENSSL_ROOT_DIR if exist "%OPENSSL_ROOT_DIR%\libs\openssl\%openssl_sub%\include\openssl\evp.h" set "OPENSSL_ROOT_DIR=%OPENSSL_ROOT_DIR%\libs\openssl\%openssl_sub%"
 
 set "crypto_args="
 if defined OPENSSL_ROOT_DIR set "crypto_args=-DOPENSSL_ROOT_DIR="%OPENSSL_ROOT_DIR%""
@@ -57,6 +57,9 @@ exit /b %result%
 set "build=%root%\build\windows-%compiler%"
 if /i "%compiler%"=="gcc" set "cxx=g++"
 if /i "%compiler%"=="clang" set "cxx=clang++"
+set "compiler_dir="
+for /f "delims=" %%I in ('where %cxx% 2^>nul') do if not defined compiler_dir set "compiler_dir=%%~dpI"
+if defined compiler_dir set "PATH=%compiler_dir%;%PATH%"
 if defined OPENSSL_ROOT_DIR echo [%compiler%] OpenSSL: %OPENSSL_ROOT_DIR%
 "%cmake%" -S "%root%" -B "%build%" -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=%cxx% %crypto_args%
 if errorlevel 1 exit /b 1

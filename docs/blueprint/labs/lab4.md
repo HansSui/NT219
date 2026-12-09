@@ -322,7 +322,6 @@ Compare streaming vs memory-mapped I/O. Record the hardware/OS/compiler table.
   needed because the +5 custom length-extension implementation is included.
 - A chosen-prefix certificate demo is optional and sandbox-only; do not let it
   delay the required deliverables.
-
 ## 6. Implementation status (2026-11-18)
 
 | Item | State | Evidence |

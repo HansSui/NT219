@@ -11,20 +11,11 @@ set "root=%~dp0.."
 set "compiler=%~1"
 if "%compiler%"=="" set "compiler=msvc"
 
+rem OpenSSL 3.x or newer is required.
+rem OPENSSL_ROOT_DIR is expected to be set globally by the caller.
 set "openssl_sub=%compiler%"
-if /i "%compiler%"=="clang" if not exist "D:\cryptolibrary\libs\openssl\clang" set "openssl_sub=gcc"
-
-rem OpenSSL 3.x or newer is required (the course install is 4.0.x).
-if not defined OPENSSL_ROOT_DIR (
-    if exist "D:\cryptolibrary\libs\openssl\%openssl_sub%\include\openssl\evp.h" (
-        set "OPENSSL_ROOT_DIR=D:\cryptolibrary\libs\openssl\%openssl_sub%"
-    ) else if exist "D:\cryptolibrary\include\openssl\evp.h" (
-        set "OPENSSL_ROOT_DIR=D:\cryptolibrary"
-    )
-) else if exist "%OPENSSL_ROOT_DIR%\libs\openssl\%openssl_sub%\include\openssl\evp.h" (
-    set "OPENSSL_ROOT_DIR=%OPENSSL_ROOT_DIR%\libs\openssl\%openssl_sub%"
-)
-
+if /i "%compiler%"=="clang" if defined OPENSSL_ROOT_DIR if not exist "%OPENSSL_ROOT_DIR%\libs\openssl\clang" set "openssl_sub=gcc"
+if defined OPENSSL_ROOT_DIR if exist "%OPENSSL_ROOT_DIR%\libs\openssl\%openssl_sub%\include\openssl\evp.h" set "OPENSSL_ROOT_DIR=%OPENSSL_ROOT_DIR%\libs\openssl\%openssl_sub%"
 set "crypto_args="
 if defined OPENSSL_ROOT_DIR (
     echo [%compiler%] OpenSSL: %OPENSSL_ROOT_DIR%
@@ -74,6 +65,9 @@ exit /b %result%
 set "build=%root%\build\windows-%compiler%"
 if /i "%compiler%"=="gcc" set "cxx=g++"
 if /i "%compiler%"=="clang" set "cxx=clang++"
+set "compiler_dir="
+for /f "delims=" %%I in ('where %cxx% 2^>nul') do if not defined compiler_dir set "compiler_dir=%%~dpI"
+if defined compiler_dir set "PATH=%compiler_dir%;%PATH%"
 if exist "%build%\CMakeCache.txt" (
     findstr /c:"LIB_EAY_RELEASE-NOTFOUND" "%build%\CMakeCache.txt" >nul && del "%build%\CMakeCache.txt" >nul 2>nul
 )

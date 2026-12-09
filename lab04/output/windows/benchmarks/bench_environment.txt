@@ -1,0 +1,9 @@
+platform: windows
+compiler: msvc
+algos: sha256,sha512,sha3-256,sha3-512
+sizes_mib: 1,100,1024
+io: stream,mmap
+runs: default
+ops: default
+warmup_s: 1
+tool: E:\NT219\lab04\build\windows-msvc\Release\hashtool.exe

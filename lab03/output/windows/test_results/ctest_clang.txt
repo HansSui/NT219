@@ -1,0 +1,91 @@
+Start testing: Dec 09 05:39 SE Asia Standard Time
+----------------------------------------------------------
+1/5 Testing: oaep
+1/5 Test: oaep
+Command: "E:/NT219/lab03/build/windows-clang/test_oaep.exe"
+Directory: E:/NT219/lab03/build/windows-clang
+"oaep" start time: Dec 09 05:39 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (36 assertions in 9 test cases)
+
+<end of output>
+Test time =   0.44 sec
+----------------------------------------------------------
+Test Passed.
+"oaep" end time: Dec 09 05:39 SE Asia Standard Time
+"oaep" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/5 Testing: hybrid
+2/5 Test: hybrid
+Command: "E:/NT219/lab03/build/windows-clang/test_hybrid.exe"
+Directory: E:/NT219/lab03/build/windows-clang
+"hybrid" start time: Dec 09 05:39 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (36 assertions in 6 test cases)
+
+<end of output>
+Test time =   0.44 sec
+----------------------------------------------------------
+Test Passed.
+"hybrid" end time: Dec 09 05:39 SE Asia Standard Time
+"hybrid" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/5 Testing: negative
+3/5 Test: negative
+Command: "E:/NT219/lab03/build/windows-clang/test_negative.exe"
+Directory: E:/NT219/lab03/build/windows-clang
+"negative" start time: Dec 09 05:39 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (20 assertions in 5 test cases)
+
+<end of output>
+Test time =   0.67 sec
+----------------------------------------------------------
+Test Passed.
+"negative" end time: Dec 09 05:39 SE Asia Standard Time
+"negative" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/5 Testing: kat
+4/5 Test: kat
+Command: "E:/NT219/lab03/build/windows-clang/rsatool.exe" "--kat" "E:/NT219/lab03/kat/oaep_vectors.json"
+Directory: E:/NT219/lab03/build/windows-clang
+"kat" start time: Dec 09 05:39 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+PASS oaep-sha256-empty-label
+PASS oaep-sha256-nonempty-label
+KAT summary: 2 passed, 0 failed
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"kat" end time: Dec 09 05:39 SE Asia Standard Time
+"kat" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/5 Testing: cli
+5/5 Test: cli
+Command: "D:/mys64/mingw64/bin/cmake.exe" "-DTOOL=E:/NT219/lab03/build/windows-clang/rsatool.exe" "-DWORK_DIR=E:/NT219/lab03/build/windows-clang/cli_test" "-P" "E:/NT219/lab03/tests/cli_test.cmake"
+Directory: E:/NT219/lab03/build/windows-clang
+"cli" start time: Dec 09 05:39 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+-- cli_test.cmake: all Lab 3 cases passed
+<end of output>
+Test time =   0.71 sec
+----------------------------------------------------------
+Test Passed.
+"cli" end time: Dec 09 05:39 SE Asia Standard Time
+"cli" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 09 05:39 SE Asia Standard Time

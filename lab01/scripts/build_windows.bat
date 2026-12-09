@@ -8,20 +8,24 @@ rem   gcc   -> MinGW g++ on PATH
 rem   clang -> MinGW clang++ on PATH
 rem
 rem Optional environment:
-rem   CRYPTOPP_ROOT  Crypto++ prefix (default D:\cryptolibrary when present)
+rem   CRYPTOPP_ROOT  Crypto++ prefix (set globally by the caller)
 
 set "root=%~dp0.."
 set "compiler=%~1"
 if "%compiler%"=="" set "compiler=msvc"
 
 rem --- Crypto++ location -------------------------------------------------
-rem Expected layout for the local install:
+rem Expected layout:
 rem   %CRYPTOPP_ROOT%\include\cryptopp\*.h
 rem   %CRYPTOPP_ROOT%\libs\cryptopp\msvc\cryptlib.lib   (MSVC static lib)
-if not defined CRYPTOPP_ROOT if exist "D:\cryptolibrary\include\cryptopp\aes.h" set "CRYPTOPP_ROOT=D:\cryptolibrary"
 
 set "crypto_args="
 if defined CRYPTOPP_ROOT set "crypto_args=-DCRYPTOPP_ROOT="%CRYPTOPP_ROOT%""
+if defined CRYPTOPP_ROOT if exist "%CRYPTOPP_ROOT%\include\cryptopp\aes.h" set "crypto_args=%crypto_args% -DCRYPTOPP_INCLUDE_DIR="%CRYPTOPP_ROOT%/include""
+if /i "%compiler%"=="msvc" if defined CRYPTOPP_ROOT if exist "%CRYPTOPP_ROOT%\libs\cryptopp\msvc\cryptlib.lib" set "crypto_args=%crypto_args% -DCRYPTOPP_LIBRARY="%CRYPTOPP_ROOT%/libs/cryptopp/msvc/cryptlib.lib""
+if /i "%compiler%"=="gcc" if defined CRYPTOPP_ROOT if exist "%CRYPTOPP_ROOT%\libs\cryptopp\gcc\libcryptopp.a" set "crypto_args=%crypto_args% -DCRYPTOPP_LIBRARY="%CRYPTOPP_ROOT%/libs/cryptopp/gcc/libcryptopp.a""
+rem MinGW Clang uses the GCC-built Crypto++ archive; the clang archive is ABI-incompatible here.
+if /i "%compiler%"=="clang" if defined CRYPTOPP_ROOT if exist "%CRYPTOPP_ROOT%\libs\cryptopp\gcc\libcryptopp.a" set "crypto_args=%crypto_args% -DCRYPTOPP_LIBRARY="%CRYPTOPP_ROOT%/libs/cryptopp/gcc/libcryptopp.a""
 
 rem Default CMake. The MSVC branch below prefers the CMake bundled with Visual
 rem Studio; the MinGW branches use this one from PATH.
@@ -57,9 +61,7 @@ if not defined generator (
     exit /b 1
 )
 
-rem The local Crypto++ keeps its MSVC static library outside lib\.
-if defined CRYPTOPP_ROOT if exist "%CRYPTOPP_ROOT%\include\cryptopp\aes.h" set "crypto_args=%crypto_args% -DCRYPTOPP_INCLUDE_DIR="%CRYPTOPP_ROOT%/include""
-if defined CRYPTOPP_ROOT if exist "%CRYPTOPP_ROOT%\libs\cryptopp\msvc\cryptlib.lib" set "crypto_args=%crypto_args% -DCRYPTOPP_LIBRARY="%CRYPTOPP_ROOT%/libs/cryptopp/msvc/cryptlib.lib""
+rem Crypto++ include/library paths are resolved before the compiler branch.
 
 echo [msvc] cmake:     %cmake%
 echo [msvc] generator: %generator%
@@ -79,6 +81,9 @@ exit /b %result%
 set "build=%root%\build\windows-%compiler%"
 if /i "%compiler%"=="gcc" set "cxx=g++"
 if /i "%compiler%"=="clang" set "cxx=clang++"
+set "compiler_dir="
+for /f "delims=" %%I in ('where %cxx% 2^>nul') do if not defined compiler_dir set "compiler_dir=%%~dpI"
+if defined compiler_dir set "PATH=%compiler_dir%;%PATH%"
 "%cmake%" -S "%root%" -B "%build%" -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=%cxx% %crypto_args%
 if errorlevel 1 exit /b 1
 "%cmake%" --build "%build%" --parallel

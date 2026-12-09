@@ -1,47 +1,56 @@
-Start testing: Nov 30 16:10 SE Asia Standard Time
+Start testing: Dec 09 05:39 SE Asia Standard Time
 ----------------------------------------------------------
 1/5 Testing: hashes
 1/5 Test: hashes
 Command: "E:/NT219/lab04/build/windows-clang/test_hashes.exe"
 Directory: E:/NT219/lab04/build/windows-clang
-"hashes" start time: Nov 30 16:10 SE Asia Standard Time
+"hashes" start time: Dec 09 05:39 SE Asia Standard Time
 Output:
 ----------------------------------------------------------
+===============================================================================
+All tests passed (28 assertions in 7 test cases)
+
 <end of output>
-Test time =   3.87 sec
+Test time =   0.05 sec
 ----------------------------------------------------------
-Test Failed.
-"hashes" end time: Nov 30 16:10 SE Asia Standard Time
-"hashes" time elapsed: 00:00:03
+Test Passed.
+"hashes" end time: Dec 09 05:39 SE Asia Standard Time
+"hashes" time elapsed: 00:00:00
 ----------------------------------------------------------
 
 2/5 Testing: x509
 2/5 Test: x509
 Command: "E:/NT219/lab04/build/windows-clang/test_x509.exe"
 Directory: E:/NT219/lab04/build/windows-clang
-"x509" start time: Nov 30 16:10 SE Asia Standard Time
+"x509" start time: Dec 09 05:39 SE Asia Standard Time
 Output:
 ----------------------------------------------------------
+===============================================================================
+All tests passed (134 assertions in 4 test cases)
+
 <end of output>
-Test time =   1.49 sec
+Test time =   0.47 sec
 ----------------------------------------------------------
-Test Failed.
-"x509" end time: Nov 30 16:10 SE Asia Standard Time
-"x509" time elapsed: 00:00:01
+Test Passed.
+"x509" end time: Dec 09 05:39 SE Asia Standard Time
+"x509" time elapsed: 00:00:00
 ----------------------------------------------------------
 
 3/5 Testing: lenext
 3/5 Test: lenext
 Command: "E:/NT219/lab04/build/windows-clang/test_lenext.exe"
 Directory: E:/NT219/lab04/build/windows-clang
-"lenext" start time: Nov 30 16:10 SE Asia Standard Time
+"lenext" start time: Dec 09 05:39 SE Asia Standard Time
 Output:
 ----------------------------------------------------------
+===============================================================================
+All tests passed (16 assertions in 4 test cases)
+
 <end of output>
-Test time =   0.69 sec
+Test time =   0.03 sec
 ----------------------------------------------------------
-Test Failed.
-"lenext" end time: Nov 30 16:10 SE Asia Standard Time
+Test Passed.
+"lenext" end time: Dec 09 05:39 SE Asia Standard Time
 "lenext" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -49,37 +58,63 @@ Test Failed.
 4/5 Test: kat
 Command: "E:/NT219/lab04/build/windows-clang/hashtool.exe" "--kat" "E:/NT219/lab04/kat/hash_vectors.json"
 Directory: E:/NT219/lab04/build/windows-clang
-"kat" start time: Nov 30 16:10 SE Asia Standard Time
+"kat" start time: Dec 09 05:39 SE Asia Standard Time
 Output:
 ----------------------------------------------------------
+PASS sha224-empty
+PASS sha224-abc
+PASS sha256-empty
+PASS sha256-abc
+PASS sha384-empty
+PASS sha384-abc
+PASS sha512-empty
+PASS sha512-abc
+PASS sha3-224-empty
+PASS sha3-224-abc
+PASS sha3-256-empty
+PASS sha3-256-abc
+PASS sha3-384-empty
+PASS sha3-384-abc
+PASS sha3-512-empty
+PASS sha3-512-abc
+PASS sha256-sha2-block
+PASS sha512-sha512-block
+PASS sha3-256-fox
+PASS sha3-512-fox
+PASS sha256-binary
+PASS shake128-empty-256
+PASS shake128-abc-256
+PASS shake128-empty-128
+PASS shake128-abc-128
+PASS shake256-empty-512
+PASS shake256-abc-512
+PASS shake256-empty-256
+PASS shake256-abc-256
+PASS shake256-empty-1024
+PASS shake256-abc-1024
+31 passed, 0 failed
 <end of output>
-Test time =   2.19 sec
+Test time =   0.04 sec
 ----------------------------------------------------------
-Test Failed.
-"kat" end time: Nov 30 16:10 SE Asia Standard Time
-"kat" time elapsed: 00:00:02
+Test Passed.
+"kat" end time: Dec 09 05:39 SE Asia Standard Time
+"kat" time elapsed: 00:00:00
 ----------------------------------------------------------
 
 5/5 Testing: cli
 5/5 Test: cli
-Command: "C:/Program Files/CMake/bin/cmake.exe" "-DTOOL=E:/NT219/lab04/build/windows-clang/hashtool.exe" "-DKAT=E:/NT219/lab04/kat/hash_vectors.json" "-DWORK_DIR=E:/NT219/lab04/build/windows-clang/cli_test" "-P" "E:/NT219/lab04/tests/cli_test.cmake"
+Command: "D:/mys64/mingw64/bin/cmake.exe" "-DTOOL=E:/NT219/lab04/build/windows-clang/hashtool.exe" "-DKAT=E:/NT219/lab04/kat/hash_vectors.json" "-DWORK_DIR=E:/NT219/lab04/build/windows-clang/cli_test" "-P" "E:/NT219/lab04/tests/cli_test.cmake"
 Directory: E:/NT219/lab04/build/windows-clang
-"cli" start time: Nov 30 16:10 SE Asia Standard Time
+"cli" start time: Dec 09 05:39 SE Asia Standard Time
 Output:
 ----------------------------------------------------------
-CMake Error at E:/NT219/lab04/tests/cli_test.cmake:19 (message):
-  hash: expected success, got Exit code 0xc0000139
-
-Call Stack (most recent call first):
-  E:/NT219/lab04/tests/cli_test.cmake:37 (run_expect_success)
-
-
+-- cli_test.cmake: all Lab 4 cases passed
 <end of output>
-Test time =   0.20 sec
+Test time =   0.43 sec
 ----------------------------------------------------------
-Test Failed.
-"cli" end time: Nov 30 16:10 SE Asia Standard Time
+Test Passed.
+"cli" end time: Dec 09 05:39 SE Asia Standard Time
 "cli" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Nov 30 16:10 SE Asia Standard Time
+End testing: Dec 09 05:39 SE Asia Standard Time
