@@ -62,6 +62,7 @@ void printHelp(const char* prog) {
               << "Benchmark Options:\n"
               << "  --size <bytes>                        Payload size in bytes (e.g. 1048576 = 1MB)\n"
               << "  --runs <n>                            Number of iterations (default: 1000)\n"
+              << "  --ops <n>                             Encrypt/decrypt repetitions per iteration (default: 1)\n"
               << "  --warmup <seconds>                    Time-based warm-up duration (default: 1.0)\n"
               << "  --threads <n>                         Worker threads for the benchmark (default: 1)\n"
               << "  --impl auto|soft|ni                   AES implementation for bench (default: auto)\n"
@@ -401,6 +402,7 @@ int runKat(const std::string& katFile) {
 int runBench(int argc, char* argv[]) {
     size_t sizeBytes = 1048576; // Default: 1 MiB
     size_t runs = 1000;
+    size_t ops = 1;
     std::string outCsv;
     std::string keyHex = "000102030405060708090a0b0c0d0e0f";
     double warmupSeconds = 1.0;
@@ -412,6 +414,7 @@ int runBench(int argc, char* argv[]) {
         std::string arg = argv[i];
         if (arg == "--size" && i + 1 < argc) sizeBytes = std::stoull(argv[++i]);
         else if (arg == "--runs" && i + 1 < argc) runs = std::stoull(argv[++i]);
+        else if (arg == "--ops" && i + 1 < argc) ops = std::stoull(argv[++i]);
         else if (arg == "--out" && i + 1 < argc) outCsv = argv[++i];
         else if (arg == "--key-hex" && i + 1 < argc) keyHex = argv[++i];
         else if (arg == "--warmup" && i + 1 < argc) warmupSeconds = std::stod(argv[++i]);
@@ -431,6 +434,9 @@ int runBench(int argc, char* argv[]) {
 
     if (sizeBytes == 0 || runs == 0) {
         throw std::runtime_error("--size and --runs must be greater than zero");
+    }
+    if (ops == 0) {
+        throw std::runtime_error("--ops must be greater than zero");
     }
     if (warmupSeconds < 0.0) {
         throw std::runtime_error("--warmup must be non-negative");
@@ -481,13 +487,13 @@ int runBench(int argc, char* argv[]) {
     }
 
     if (verbose) {
-        std::cerr << "bench: size=" << sizeBytes << " runs=" << runs
+        std::cerr << "bench: size=" << sizeBytes << " runs=" << runs << " ops=" << ops
                   << " warmup=" << warmupSeconds << "s (" << warmIterations
                   << " iterations) threads=" << threads
                   << " key_bits=" << (key.size() * 8) << " impl=" << impl << "\n";
     }
 
-    *outStream << "run,mode,size_bytes,encrypt_us,decrypt_us,"
+    *outStream << "run,mode,size_bytes,ops,encrypt_us,decrypt_us,"
                   "throughput_encrypt_MBps,throughput_decrypt_MBps\n";
 
     const auto benchStart = std::chrono::steady_clock::now();
@@ -498,22 +504,29 @@ int runBench(int argc, char* argv[]) {
         counter[15] = static_cast<uint8_t>(r & 0xFF);
         counter[14] = static_cast<uint8_t>((r >> 8) & 0xFF);
 
+        std::vector<uint8_t> ct;
         auto t0 = std::chrono::high_resolution_clock::now();
-        std::vector<uint8_t> ct = ctrCryptThreaded(cipher, payload, counter, threads, allow_aesni);
+        for (size_t op = 0; op < ops; ++op) {
+            ct = ctrCryptThreaded(cipher, payload, counter, threads, allow_aesni);
+        }
         auto t1 = std::chrono::high_resolution_clock::now();
 
         auto t2 = std::chrono::high_resolution_clock::now();
-        std::vector<uint8_t> pt = ctrCryptThreaded(cipher, ct, counter, threads, allow_aesni);
+        for (size_t op = 0; op < ops; ++op) {
+            (void)ctrCryptThreaded(cipher, ct, counter, threads, allow_aesni);
+        }
         auto t3 = std::chrono::high_resolution_clock::now();
 
-        double encUs = std::chrono::duration<double, std::micro>(t1 - t0).count();
-        double decUs = std::chrono::duration<double, std::micro>(t3 - t2).count();
+        double encUs = std::chrono::duration<double, std::micro>(t1 - t0).count() /
+                       static_cast<double>(ops);
+        double decUs = std::chrono::duration<double, std::micro>(t3 - t2).count() /
+                       static_cast<double>(ops);
 
         double sizeMB = static_cast<double>(sizeBytes) / (1024.0 * 1024.0);
         double encMBps = (encUs > 0) ? (sizeMB / (encUs / 1e6)) : 0.0;
         double decMBps = (decUs > 0) ? (sizeMB / (decUs / 1e6)) : 0.0;
 
-        *outStream << r << ",ctr," << sizeBytes << ","
+        *outStream << r << ",ctr," << sizeBytes << "," << ops << ","
                    << std::fixed << std::setprecision(2) << encUs << ","
                    << decUs << "," << encMBps << "," << decMBps << "\n";
 

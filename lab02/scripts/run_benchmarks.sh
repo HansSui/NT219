@@ -13,9 +13,12 @@ if [[ ! -x "$bin" ]]; then
     "$root/scripts/build_linux.sh" "$compiler"
 fi
 
-run_1mb="${RUNS_1MB:-${RUNS:-1000}}"
+run_1mb="${RUNS_1MB:-${RUNS:-30}}"
 run_100mb="${RUNS_100MB:-${RUNS:-100}}"
 run_1gb="${RUNS_1GB:-${RUNS:-30}}"
+ops_1mb=1000
+ops_100mb=1
+ops_1gb=1
 warmup="${WARMUP:-1.0}"
 threads="${THREADS:-4}"
 # soft keeps the pure-software baseline the report tables were measured on.
@@ -53,9 +56,9 @@ restore_gov() {
 trap restore_gov EXIT
 
 echo "Running Lab 2 AES-128 CTR benchmarks using $compiler..."
-matrix="Matrix: 1 MiB/$run_1mb, 100 MiB/$run_100mb"
+matrix="Matrix: 1 MiB/$run_1mb runs x $ops_1mb ops, 100 MiB/$run_100mb runs x $ops_100mb op"
 if [[ "${BENCH_1GB:-1}" == "1" ]]; then
-    matrix+=", 1 GiB/$run_1gb"
+    matrix+=", 1 GiB/$run_1gb runs x $ops_1gb op"
 fi
 echo "$matrix, warm-up ${warmup}s"
 echo "Affinity: $PIN_CPU, threads: $threads, impl: $impl"
@@ -74,23 +77,25 @@ mkdir -p "$out_dir"
     echo "runs_1mb: $run_1mb"
     echo "runs_100mb: $run_100mb"
     echo "runs_1gb: $run_1gb"
-    echo "ops: 1"
+    echo "ops_1mb: $ops_1mb"
+    echo "ops_100mb: $ops_100mb"
+    echo "ops_1gb: $ops_1gb"
     echo "warmup_s: $warmup"
     echo "tool: $bin"
 } > "$out_dir/bench_environment.txt"
 
 run_one() {
-    local size="$1" runs="$2"
+    local size="$1" runs="$2" ops="$3"
     local csv="$out_dir/bench_ubuntu_${compiler}_ctr_${size}.csv"
-    echo "Benchmarking size $size bytes, $runs runs -> $csv"
-    "${launcher[@]}" "$bin" bench --mode ctr --size "$size" --runs "$runs" \
+    echo "Benchmarking size $size bytes, $runs runs x $ops ops -> $csv"
+    "${launcher[@]}" "$bin" bench --mode ctr --size "$size" --runs "$runs" --ops "$ops" \
         --warmup "$warmup" --threads "$threads" --impl "$impl" --verbose --out "$csv"
 }
 
-run_one 1048576 "$run_1mb"
-run_one 104857600 "$run_100mb"
+run_one 1048576 "$run_1mb" "$ops_1mb"
+run_one 104857600 "$run_100mb" "$ops_100mb"
 if [[ "${BENCH_1GB:-1}" == "1" ]]; then
-    run_one 1073741824 "$run_1gb"
+    run_one 1073741824 "$run_1gb" "$ops_1gb"
 fi
 
 echo "Ubuntu benchmarks completed. Results stored in $out_dir"

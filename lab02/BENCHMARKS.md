@@ -9,10 +9,11 @@ Benchmark suite for AES-128 CTR throughput and latency in pure C++.
   - `1048576` bytes (1 MiB) — cache-resident
   - `104857600` bytes (100 MiB) — exceeds L3
   - `1073741824` bytes (1 GiB) — sustained large-buffer run
-- **Runs (chosen):** 1 MiB = 1000, 100 MiB = 100, 1 GiB = 30.
+- **Runs (chosen):** 1 MiB = 30, 100 MiB = 100, 1 GiB = 30.
   Both large cases satisfy the course's N >= 30 rule. The blueprint's nominal
-  1000/500/50 is available with `RUNS_100MB=500 RUNS_1GB=50`; override with
-  `RUNS`, `RUNS_1MB`, `RUNS_100MB`, `RUNS_1GB`.
+  1000/500/50 is available with `RUNS_1MB=1000 RUNS_100MB=500 RUNS_1GB=50`;
+  override with `RUNS`, `RUNS_1MB`, `RUNS_100MB`, `RUNS_1GB`.
+- **Ops per run (chosen):** 1 MiB = 1000, 100 MiB = 1, 1 GiB = 1.
 - **Warm-up:** wall-clock, default 1.0 s (`--warmup`, `WARMUP=...`). The
   warm-up uses at most the first 1 MiB so a 1 GiB case is not delayed by a
   minute-long warm-up.
@@ -30,7 +31,8 @@ Benchmark suite for AES-128 CTR throughput and latency in pure C++.
 - **Output:** one CSV per size; both scripts are console-only now.
 - **Progress:** `--verbose` prints `progress:` lines to stderr with run count,
   percentage, elapsed time and ETA, then a final `bench: completed ...` line.
-  Both benchmark scripts pass `--verbose` automatically; the CSV is unaffected.
+  Both benchmark scripts pass `--verbose` automatically; progress is not added
+  to the CSV.
 
 ### Actual committed data vs documented matrix
 
@@ -46,7 +48,7 @@ measured on 2026-11-10 with MSVC 19.51:
 | Windows MSVC 19.51 | 100 MiB | 100 | 500 | 4 threads; CV 6.4% |
 | Windows MSVC 19.51 | 1 GiB | 30 | 50 | 4 threads; CV 8.4% |
 
-The chosen matrix is 1000/100/30. Both 100 MiB/100 and 1 GiB/30 are inside
+The recorded matrix is 1000/100/30. Both 100 MiB/100 and 1 GiB/30 are inside
 the course's “N >= 30” band, so the data is usable for observation; the
 blueprint's 500/50 is a nominal target, not the chosen run. Ubuntu now uses
 the current warm-up/thread/pinning protocol. Windows has no run-time
@@ -63,13 +65,14 @@ than a code property; quote medians with the CV caveat.
 ## CSV format
 
 ```csv
-run,mode,size_bytes,encrypt_us,decrypt_us,throughput_encrypt_MBps,throughput_decrypt_MBps
+run,mode,size_bytes,ops,encrypt_us,decrypt_us,throughput_encrypt_MBps,throughput_decrypt_MBps
 ```
 
 - `run`: iteration index (0..N-1)
 - `mode`: always `ctr`
 - `size_bytes`: payload size
-- `encrypt_us`, `decrypt_us`: wall-clock microseconds
+- `ops`: encryptions and decryptions per run
+- `encrypt_us`, `decrypt_us`: average wall-clock microseconds per operation
 - `throughput_*_MBps`: MiB/s (the code divides by `1024 * 1024`)
 
 ## Console output

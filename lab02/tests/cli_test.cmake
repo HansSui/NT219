@@ -118,14 +118,25 @@ run_expect_failure(threads-on-encrypt encrypt --mode ctr --key-hex "${key128}" -
 run_expect_failure(bench-unknown-option bench --mode ctr --key-hex "${key128}"
                    --size 1024 --runs 2 --warmup 0 --mystery-flag 1
                    --out "${WORK_DIR}/bad.csv")
+run_expect_failure(bench-zero-ops bench --mode ctr --key-hex "${key128}"
+                   --size 1024 --runs 2 --ops 0 --warmup 0
+                   --out "${WORK_DIR}/bad.csv")
 
 # 11. Benchmark command writes header + five rows, including --threads.
 run_expect_success(bench bench --mode ctr --key-hex "${key128}" --size 1024
-                   --runs 5 --warmup 0 --threads 2 --out "${WORK_DIR}/bench.csv")
+                   --runs 5 --ops 3 --warmup 0 --threads 2 --out "${WORK_DIR}/bench.csv")
 file(STRINGS "${WORK_DIR}/bench.csv" bench_lines)
 list(LENGTH bench_lines bench_line_count)
 if(NOT bench_line_count EQUAL 6)
     message(FATAL_ERROR "bench CSV expected 6 lines, got ${bench_line_count}")
+endif()
+list(GET bench_lines 0 bench_header)
+if(NOT bench_header STREQUAL "run,mode,size_bytes,ops,encrypt_us,decrypt_us,throughput_encrypt_MBps,throughput_decrypt_MBps")
+    message(FATAL_ERROR "bench CSV header does not include ops: ${bench_header}")
+endif()
+list(GET bench_lines 1 bench_first_row)
+if(NOT bench_first_row MATCHES "^[^,]*,[^,]*,[^,]*,3,")
+    message(FATAL_ERROR "bench CSV row does not record --ops: ${bench_first_row}")
 endif()
 
 # 11b. --verbose reports progress and completion on stderr.

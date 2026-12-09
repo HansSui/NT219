@@ -16,11 +16,14 @@ if not exist "%bin%" (
 set "out_dir=%root%\output\windows\benchmarks"
 if defined OUT_DIR set "out_dir=%OUT_DIR%"
 
-rem Chosen matrix: 1 MiB/1000, 100 MiB/100, 1 GiB/30.
+rem Chosen matrix: 1 MiB/30x1000 ops, 100 MiB/100x1, 1 GiB/30x1.
 rem Override with RUNS, RUNS_1MB, RUNS_100MB, RUNS_1GB, or BENCH_1GB=0.
-if not defined RUNS_1MB set "RUNS_1MB=1000"
+if not defined RUNS_1MB set "RUNS_1MB=30"
 if not defined RUNS_100MB set "RUNS_100MB=100"
 if not defined RUNS_1GB set "RUNS_1GB=30"
+set "OPS_1MB=1000"
+set "OPS_100MB=1"
+set "OPS_1GB=1"
 if defined RUNS (
     set "RUNS_1MB=%RUNS%"
     set "RUNS_100MB=%RUNS%"
@@ -53,8 +56,8 @@ for /f "tokens=4" %%G in ('powercfg /getactivescheme 2^>nul') do set "old_scheme
 powercfg /setactive SCHEME_MIN >nul 2>&1
 
 echo Running Lab 2 AES-128 CTR benchmarks using %compiler%...
-set "matrix=Matrix: 1 MiB/%RUNS_1MB%, 100 MiB/%RUNS_100MB%"
-if "%BENCH_1GB%"=="1" set "matrix=%matrix%, 1 GiB/%RUNS_1GB%"
+set "matrix=Matrix: 1 MiB/%RUNS_1MB%x%OPS_1MB% ops, 100 MiB/%RUNS_100MB%x%OPS_100MB% op"
+if "%BENCH_1GB%"=="1" set "matrix=%matrix%, 1 GiB/%RUNS_1GB%x%OPS_1GB% op"
 echo %matrix%, warm-up %WARMUP%s
 echo Priority: %PRIORITY%, affinity mask: %PIN_MASK%, threads: %THREADS%, impl: %IMPL%
 echo Results: %out_dir%
@@ -86,18 +89,20 @@ for /f "tokens=2 delims=()" %%P in ('powercfg /getactivescheme 2^>nul') do set "
     echo runs_1mb: %RUNS_1MB%
     echo runs_100mb: %RUNS_100MB%
     echo runs_1gb: %RUNS_1GB%
-    echo ops: 1
+    echo ops_1mb: %OPS_1MB%
+    echo ops_100mb: %OPS_100MB%
+    echo ops_1gb: %OPS_1GB%
     echo warmup_s: %WARMUP%
     echo tool: %bin%
 ) > "%out_dir%\bench_environment.txt"
 
 set "rc=0"
-call :run_one 1048576 %RUNS_1MB%
+call :run_one 1048576 %RUNS_1MB% %OPS_1MB%
 if errorlevel 1 set "rc=1" & goto :done
-call :run_one 104857600 %RUNS_100MB%
+call :run_one 104857600 %RUNS_100MB% %OPS_100MB%
 if errorlevel 1 set "rc=1" & goto :done
 if "%BENCH_1GB%"=="1" (
-    call :run_one 1073741824 %RUNS_1GB%
+    call :run_one 1073741824 %RUNS_1GB% %OPS_1GB%
     if errorlevel 1 set "rc=1" & goto :done
 )
 
@@ -120,9 +125,10 @@ exit /b %rc%
 :run_one
 set "size=%~1"
 set "runs=%~2"
+set "ops=%~3"
 set "csv=%out_dir%\bench_windows_%compiler%_ctr_%size%.csv"
-echo Benchmarking size %size% bytes, %runs% runs -^> %csv%
-start "" %start_opts% "%bin%" bench --mode ctr --size %size% --runs %runs% --warmup %WARMUP% --threads %THREADS% --impl %IMPL% --verbose --out "%csv%"
+echo Benchmarking size %size% bytes, %runs% runs x %ops% ops -^> %csv%
+start "" %start_opts% "%bin%" bench --mode ctr --size %size% --runs %runs% --ops %ops% --warmup %WARMUP% --threads %THREADS% --impl %IMPL% --verbose --out "%csv%"
 if errorlevel 1 (
     echo FAIL: benchmark size=%size%
     exit /b 1

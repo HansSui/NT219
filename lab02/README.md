@@ -176,21 +176,24 @@ and make the command exit nonzero.
 ### Benchmark
 
 ```bash
-./build/ubuntu-gcc/aestool bench --mode ctr --size 1048576 --runs 1000 \
+./build/ubuntu-gcc/aestool bench --mode ctr --size 1048576 --runs 30 --ops 1000 \
   --warmup 1.0 --threads 4 --verbose --out bench_1MB.csv
 ```
 
-`--warmup` is wall-clock seconds on a cache-resident prefix; `--threads` only
-applies to `bench` and defaults to 4 in the benchmark scripts (`THREADS=1`
-gives the single-thread baseline). `--impl auto|soft|ni` selects the AES
+`--runs` is the number of samples and `--ops` is the number of encryptions and
+decryptions per sample (default: 1). The benchmark scripts use 30 runs x 1000
+ops for 1 MiB and one op per run for larger sizes. `--warmup` is wall-clock
+seconds on a cache-resident prefix; `--threads` only applies to `bench` and
+defaults to 4 in the benchmark scripts (`THREADS=1` gives the single-thread
+baseline). `--impl auto|soft|ni` selects the AES
 implementation for the benchmark: `auto` uses AES-NI when the CPU supports it
 and a 128-bit key is used, `soft` forces table-based AES, and `ni` fails on
 unsupported CPUs or non-128-bit keys. The benchmark scripts default to
 `IMPL=soft` so re-running them reproduces the report's software baseline;
 use `IMPL=ni` for the comparison. Unknown bench options are rejected. `--verbose` prints a
 `progress:` line to **stderr** with runs completed, percentage, elapsed time
-and ETA, plus a final `bench: completed ... in ...` line; the CSV on stdout or
-`--out` is unchanged. The benchmark scripts enable `--verbose` automatically.
+and ETA, plus a final `bench: completed ... in ...` line. The CSV records the
+per-sample op count; the benchmark scripts enable `--verbose` automatically.
 
 ---
 

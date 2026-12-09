@@ -83,13 +83,23 @@ if "$tool" bench --mode ctr --key-hex "$key128" --size 1024 --runs 2 \
     echo "FAIL: bench accepted an unknown option" >&2
     exit 1
 fi
+if "$tool" bench --mode ctr --key-hex "$key128" --size 1024 --runs 2 \
+    --ops 0 --warmup 0 --out bad.csv 2>/dev/null; then
+    echo "FAIL: bench accepted --ops 0" >&2
+    exit 1
+fi
 
 # 11. Benchmark command produces a valid CSV and --verbose reports progress.
-"$tool" bench --mode ctr --key-hex "$key128" --size 1024 --runs 5 \
+"$tool" bench --mode ctr --key-hex "$key128" --size 1024 --runs 5 --ops 3 \
     --warmup 0 --threads 2 --verbose --out bench.csv >/dev/null 2>bench.err
 lines=$(wc -l < bench.csv)
 if [[ "$lines" -ne 6 ]]; then
     echo "FAIL: bench CSV did not write header + 5 run rows" >&2
+    exit 1
+fi
+if ! grep -q '^run,mode,size_bytes,ops,' bench.csv ||
+    ! awk -F, 'NR > 1 && $4 != 3 { exit 1 }' bench.csv; then
+    echo "FAIL: bench CSV did not record --ops for every run" >&2
     exit 1
 fi
 if ! grep -q "progress:" bench.err; then
