@@ -1,4 +1,9 @@
+timestamp: 2026-12-11T00:30:57.2589950+07:00
 platform: windows
+os: Microsoft Windows [Version 10.0.26300.10248]
+cpu: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+logical_cpus: 8
+power_plan: High performance
 compiler: msvc
 priority: high
 affinity_mask: F
@@ -10,4 +15,4 @@ ops_rsa: 1000
 ops_small: 1000
 ops_large: 1
 warmup_s: 1.0
-tool: build\windows-msvc\Release\rsatool.exe
+tool: E:\NT219\lab03\scripts\..\build\windows-msvc\Release\rsatool.exe

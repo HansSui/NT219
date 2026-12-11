@@ -77,10 +77,10 @@ for /f "tokens=2 delims=()" %%P in ('powercfg /getactivescheme 2^>nul') do set "
 (
     echo timestamp: %ts%
     echo platform: windows
-    echo os: %os_ver%
-    echo cpu: %cpu_name%
+    echo os: !os_ver!
+    echo cpu: !cpu_name!
     echo logical_cpus: %NUMBER_OF_PROCESSORS%
-    echo power_plan: %active_plan%
+    echo power_plan: !active_plan!
     echo compiler: %compiler%
     echo priority: %PRIORITY%
     echo affinity_mask: %PIN_MASK%

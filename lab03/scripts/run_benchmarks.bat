@@ -61,9 +61,6 @@ if %THREADS% GTR 1 if "%PIN_MASK%"=="4" (
     echo WARNING: PIN_MASK=4 selects one logical CPU; %THREADS% threads will share it. Use PIN_MASK=0 or a 4-CPU mask such as PIN_MASK=F.
 )
 
-set "start_opts=/wait /b /%PRIORITY%"
-if not "%PIN_MASK%"=="0" set "start_opts=%start_opts% /affinity %PIN_MASK%"
-
 rem Switch to the High performance power plan, restore it afterwards.
 set "old_scheme="
 for /f "tokens=4" %%G in ('powercfg /getactivescheme 2^>nul') do set "old_scheme=%%G"
@@ -79,26 +76,24 @@ for /f "delims=" %%O in ('ver') do set "os_ver=%%O"
 set "active_plan=unknown"
 for /f "tokens=2 delims=()" %%P in ('powercfg /getactivescheme 2^>nul') do set "active_plan=%%P"
 
-(
-    echo timestamp: %ts%
-    echo platform: windows
-    echo os: %os_ver%
-    echo cpu: %cpu_name%
-    echo logical_cpus: %NUMBER_OF_PROCESSORS%
-    echo power_plan: %active_plan%
-    echo compiler: %compiler%
-    echo priority: %PRIORITY%
-    echo affinity_mask: %PIN_MASK%
-    echo threads: %THREADS%
-    echo runs_rsa: %RUNS_RSA%
-    echo runs_small: %RUNS_SMALL%
-    echo runs_large: %RUNS_LARGE%
-    echo ops_rsa: %OPS_RSA%
-    echo ops_small: %OPS_SMALL%
-    echo ops_large: %OPS_LARGE%
-    echo warmup_s: %WARMUP%
-    echo tool: %bin%
-) > "%out_dir%\bench_environment.txt"
+>  "%out_dir%\bench_environment.txt" echo timestamp: %ts%
+>> "%out_dir%\bench_environment.txt" echo platform: windows
+>> "%out_dir%\bench_environment.txt" echo os: %os_ver%
+>> "%out_dir%\bench_environment.txt" echo cpu: %cpu_name%
+>> "%out_dir%\bench_environment.txt" echo logical_cpus: %NUMBER_OF_PROCESSORS%
+>> "%out_dir%\bench_environment.txt" echo power_plan: %active_plan%
+>> "%out_dir%\bench_environment.txt" echo compiler: %compiler%
+>> "%out_dir%\bench_environment.txt" echo priority: %PRIORITY%
+>> "%out_dir%\bench_environment.txt" echo affinity_mask: %PIN_MASK%
+>> "%out_dir%\bench_environment.txt" echo threads: %THREADS%
+>> "%out_dir%\bench_environment.txt" echo runs_rsa: %RUNS_RSA%
+>> "%out_dir%\bench_environment.txt" echo runs_small: %RUNS_SMALL%
+>> "%out_dir%\bench_environment.txt" echo runs_large: %RUNS_LARGE%
+>> "%out_dir%\bench_environment.txt" echo ops_rsa: %OPS_RSA%
+>> "%out_dir%\bench_environment.txt" echo ops_small: %OPS_SMALL%
+>> "%out_dir%\bench_environment.txt" echo ops_large: %OPS_LARGE%
+>> "%out_dir%\bench_environment.txt" echo warmup_s: %WARMUP%
+>> "%out_dir%\bench_environment.txt" echo tool: %bin%
 
 set "csv=%out_dir%\bench_windows_%compiler%_rsa_hybrid.csv"
 set "summary=%out_dir%\summary_%compiler%.csv"
@@ -106,7 +101,23 @@ set "summary=%out_dir%\summary_%compiler%.csv"
 echo [%TIME:~0,8%] [2/4] Lab 3 benchmark (%compiler%): RSA=%RUNS_RSA%x%OPS_RSA%, ^<=1MiB=%RUNS_SMALL%x%OPS_SMALL%, 100MiB=%RUNS_LARGE%x%OPS_LARGE%
 echo threads=%THREADS%, affinity=%PIN_MASK%, priority=%PRIORITY%, warmup=%WARMUP%s -^> %csv%
 
-start "" %start_opts% "%bin%" bench --runs-rsa %RUNS_RSA% --runs-small %RUNS_SMALL% --runs-large %RUNS_LARGE% --ops-rsa %OPS_RSA% --ops-small %OPS_SMALL% --ops-large %OPS_LARGE% --threads %THREADS% --warmup %WARMUP% --out "%csv%" --verbose
+set "bench_args=bench --runs-rsa %RUNS_RSA% --runs-small %RUNS_SMALL% --runs-large %RUNS_LARGE% --ops-rsa %OPS_RSA% --ops-small %OPS_SMALL% --ops-large %OPS_LARGE% --threads %THREADS% --warmup %WARMUP% --out \"%csv%\" --verbose"
+
+powershell -NoProfile -Command ^
+  "$p = Start-Process -FilePath '%bin%' -ArgumentList '%bench_args%' -NoNewWindow -PassThru;" ^
+  "try { $p.PriorityClass = '%PRIORITY%'; if ('%PIN_MASK%' -ne '0') { $p.ProcessorAffinity = [IntPtr]([Convert]::ToInt64('%PIN_MASK%', 16)) } } catch {};" ^
+  "$sw = [Diagnostics.Stopwatch]::StartNew();" ^
+  "$lastWall = 0.0; $lastCpu = 0.0;" ^
+  "while (-not $p.WaitForExit(15000)) {" ^
+  "  $p.Refresh();" ^
+  "  $wall = $sw.Elapsed.TotalSeconds;" ^
+  "  $cpu = $p.TotalProcessorTime.TotalSeconds;" ^
+  "  $pct = if ($wall -gt $lastWall) { [math]::Round((($cpu - $lastCpu) / ($wall - $lastWall)) * 100, 1) } else { '?' };" ^
+  "  $lastWall = $wall; $lastCpu = $cpu;" ^
+  "  Write-Host ('[{0}] [2/4] Still running rsatool... ({1}s elapsed | CPU: {2}%%)' -f (Get-Date -Format 'HH:mm:ss'), [int]$wall, $pct)" ^
+  "}" ^
+  "exit $p.ExitCode"
+
 set "rc=%errorlevel%"
 if not "%rc%"=="0" (
     echo FAIL: benchmark run
