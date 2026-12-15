@@ -9,9 +9,9 @@ if /I "%COMPILER%"=="msvc" (
     set "TOOL=%ROOT%\build\windows-%COMPILER%\hashtool.exe"
 )
 if not exist "%TOOL%" (
-    echo [error] %TOOL% not found.
-    echo         Build it first: scripts\build_windows.bat %COMPILER%
-    exit /b 1
+    echo [info] %TOOL% not found; building first.
+    call "%ROOT%\scripts\build_windows.bat" %COMPILER%
+    if errorlevel 1 exit /b 1
 )
 if not defined OUTDIR set "OUTDIR=%ROOT%\output\windows\benchmarks"
 if not exist "%OUTDIR%" mkdir "%OUTDIR%"

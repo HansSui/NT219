@@ -1,8 +1,9 @@
 # Lab 2 - Missing / Lacking
 
-**Audit date:** 2026-11-02 (updated 2026-11-15; Bonus C AES-NI implemented)
+**Audit date:** 2026-11-02 (updated 2026-12-12)
 **Implementation pass:** 2026-11-02; Windows benchmark audit 2026-11-10;
-Ubuntu test and benchmark evidence 2026-11-05; Bonus C 2026-11-15
+Ubuntu tests 2026-11-05; Ubuntu benchmark rerun 2026-12-09; Ubuntu OpenSSL
+throughput 2026-12-12; Bonus C 2026-11-15
 **Sources:** `docs/Lab2.txt`, `docs/lab2_reference.md`,
 `docs/lab requirement.md`, `docs/GradingSystem.txt`,
 `docs/blueprint/labs/lab2.md`, `lab02/`
@@ -12,9 +13,10 @@ reviewed the code, tests, scripts and committed benchmark CSVs. On
 2026-11-05 I validated the first Windows MSVC benchmark CSVs, generated summary
 and plots, and wrote `lab02/output/windows/benchmarks/AUDIT.md`. On 2026-11-10
 the Windows benchmark and OpenSSL throughput were rerun and the audit was
-refreshed. Ubuntu was rerun on 2026-11-05 with GCC 15.2 (KAT/CTest/OpenSSL
-cross-validation and the 1000/100/30 benchmark); the Windows
-CTest/cross-validation logs still predate the OpenSSL switch.
+refreshed. Ubuntu tests were run on 2026-11-05 with GCC 15.2 (KAT/CTest/OpenSSL
+cross-validation); benchmarks were rerun on 2026-12-09 (30/100/30) and the
+OpenSSL throughput oracle on 2026-12-12. The Windows CTest/cross-validation
+logs still predate the OpenSSL switch.
 
 Status legend: **OK** = present and verified, **Partial** = present but
 incomplete, **Missing** = not present, **Not verified** = no evidence here.
@@ -95,7 +97,7 @@ tests, docs and evidence are intended to be committed.
 | L2-03 | No final report | **Partial** | `lab02/REPORT.md` written and identity filled; PDF/DOCX and archive missing; academic-integrity statement added 2026-11-06 |
 | L2-04 | Thin KAT coverage; skips hidden | **OK** | 9 KATs; unsupported mode counts as skip and exits nonzero |
 | L2-05 | Cross-validation optional | **OK** | CMake fails if `ENABLE_CROSSVAL=ON` and OpenSSL is missing |
-| L2-06 | Benchmark protocol not required | **OK** | Both platforms 1000/100/30; Ubuntu 2026-11-05 with 4 threads/CPUs 0-3/`performance`; console-only, no env log |
+| L2-06 | Benchmark protocol not required | **OK** | Ubuntu 30/100/30 (1000/1/1 ops, 2026-12-09) with 4 threads/CPUs 0-3/`performance` and `bench_environment.txt`; Windows 1000/100/30 (2026-11-10) without env log |
 | L2-07 | No Crypto++ performance or S-box analysis | **OK** | S-box computed/verified and analysis written; OpenSSL throughput measured on Ubuntu and Windows (Windows run partly noisy) |
 | L2-08 | CLI not course-uniform | **OK** | `--encode`, `--decode`, `--nonce`, `--threads`, `--verbose`; conflicts and unknown bench options rejected; `bench --verbose` reports progress/ETA |
 | L2-09 | Windows UTF-8 paths/text broken | **OK** | `GetCommandLineW` + UTF-8 + `u8path`; Windows CLI test covers `thư mục` and Vietnamese text |
@@ -205,9 +207,9 @@ Implemented:
   one CPU.
 - Windows benchmark data now exists at 1000/100/30, with summary and plots.
 
-Done: Ubuntu was rerun on 2026-11-05 at 1000/100/30 with 4 threads, CPUs
-0-3 and a `performance` governor. The script is console-only, so neither
-platform has a run-time environment log.
+Done: Ubuntu was rerun on 2026-12-09 at 30/100/30 (1000/1/1 ops) with 4
+threads, CPUs 0-3 and a `performance` governor; `bench_environment.txt` records
+the protocol. Windows still has no run-time environment log.
 
 Ubuntu rerun:
 
@@ -300,7 +302,8 @@ Fixed in docs:
 
 Still missing:
 
-- Run-time environment log for either benchmark run; the chosen 1000/100/30
+- Windows run-time environment log; the Ubuntu run now has
+  `bench_environment.txt`. The 30/100/30 (Ubuntu) and 1000/100/30 (Windows)
   counts are accepted, so the nominal 500/50 is not required.
 - A PDF/DOCX report.
 - A final archive (student identity is now filled in `REPORT.md`).
@@ -329,8 +332,8 @@ Rubric: 100 core + 20 bonus (Bonus A +10, B +5, C +5).
 Previous self-grade (before the OpenSSL throughput comparison): **93/100
 core + 15 bonus = 108, capped at 100**. The OpenSSL comparison closes the
 performance deduction; the Windows OpenSSL rerun and PDF/archive remain. The
-chosen 1000/100/30 matrix is accepted (N >= 30); the nominal 500/50 is only a
-blueprint target.
+chosen Ubuntu 30/100/30 and Windows 1000/100/30 matrices are accepted
+(N >= 30); the nominal 500/50 is only a blueprint target.
 
 ## Regrade 2026-11-05 (report excluded)
 
@@ -385,8 +388,9 @@ the rubric wording:**
   throughput.
 - The rubric says "Crypto++ comparison"; Lab 2 uses OpenSSL, which the user
   accepted as the comparison oracle.
-- There is no run-time environment log because the benchmark scripts are
-  intentionally console-only; this is optional, not required by the rubric.
+- The Windows run has no environment log because its script is console-only;
+  Ubuntu now writes `bench_environment.txt`. This is optional, not required by
+  the rubric.
 - Windows CTest/cross-validation must be rerun after the OpenSSL switch before
   citing Windows parity; Windows OpenSSL throughput is not required for the
   rubric but is an optional extra.
@@ -421,7 +425,7 @@ throughput is now measured; the run-time log remains optional.
 
 Windows data already exists; the command below is for a future rerun.
 
-Chosen matrix (1000/100/30), which is now the script default:
+Ubuntu chosen matrix (30/100/30, 1000/1/1 ops), which is the script default:
 
 ```bash
 cd lab02
@@ -437,7 +441,7 @@ Optional nominal 1000/500/50 if a grader explicitly requires it:
 ```bash
 cd lab02
 scripts/build_linux.sh gcc
-THREADS=4 PIN_CPU=0-3 RUNS_100MB=500 RUNS_1GB=50 \
+THREADS=4 PIN_CPU=0-3 RUNS_1MB=1000 RUNS_100MB=500 RUNS_1GB=50 \
   scripts/run_benchmarks.sh gcc
 ```
 
@@ -563,13 +567,13 @@ Benchmark (1 thread pinned to CPU 2, GCC 15.2 `-O3`, i5-1135G7, governor
 
 | Size | soft enc | AES-NI enc | Speedup | soft dec | AES-NI dec | Speedup |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 MiB | 16.779 MiB/s | 1466.603 MiB/s | 87.4x | 16.757 MiB/s | 1390.465 MiB/s | 83.0x |
-| 100 MiB | 17.085 MiB/s | 1148.157 MiB/s | 67.2x | 17.437 MiB/s | 1142.911 MiB/s | 65.5x |
-| 1 GiB | 15.410 MiB/s | 1195.220 MiB/s | 77.6x | 15.697 MiB/s | 1139.890 MiB/s | 72.6x |
+| 1 MiB | 18.820 MiB/s | 2191.440 MiB/s | 116.4x | 18.830 MiB/s | 2211.670 MiB/s | 117.5x |
+| 100 MiB | 18.570 MiB/s | 1300.995 MiB/s | 70.1x | 18.680 MiB/s | 1252.690 MiB/s | 67.1x |
+| 1 GiB | 18.710 MiB/s | 1296.995 MiB/s | 69.3x | 18.710 MiB/s | 1252.810 MiB/s | 67.0x |
 
 The 4-thread comparison also exists under `aesni/4t/`, but the thread harness
-copies each worker chunk, which dominates at AES-NI speed (1 GiB: 880 MiB/s at
-4 threads vs 1195 MiB/s at one). That is documented in `REPORT.md` §6.7 rather
+copies each worker chunk, which dominates at AES-NI speed (1 GiB: 891 MiB/s at
+4 threads vs 1297 MiB/s at one). That is documented in `REPORT.md` §6.7 rather
 than fixed. No Windows/MSVC AES-NI measurement exists; the MSVC `__cpuid` path
 is compiled but unverified.
 
@@ -577,3 +581,14 @@ is compiled but unverified.
 the final score). Rubric row: AES-NI / bitsliced +5, now claimed for AES-128.
 Remaining non-rubric gaps are unchanged: Windows CTest/cross-validation after
 the OpenSSL switch, a Windows AES-NI run, and the PDF/archive.
+
+## Update 2026-12-09 (Windows benchmark rerun)
+
+Windows MSVC benchmark rerun at 30/100/30: encrypt 9.761/9.965/9.965 MiB/s,
+decrypt 9.829/9.957/9.945 MiB/s for 1 MiB/100 MiB/1 GiB. CV 6.0/2.3/0.6%
+encrypt and 1.6/1.8/1.1% decrypt; all three `ok`, zero outliers. Throughput is
+nearly flat across sizes. `AUDIT.md`, `BENCHMARKS.md`, `REPORT.md`, `README.md`
+and the Windows summary graph now match the committed CSVs. The Windows
+`bench_environment.txt` exists but its OS/CPU/power-plan fields are unresolved
+placeholders. Windows CTest/cross-validation and Windows OpenSSL CSV still
+predate the OpenSSL switch; PDF/archive remains open.

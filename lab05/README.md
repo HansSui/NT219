@@ -26,11 +26,6 @@ and the separate **+5 P-384 bonus**.
 - Catch2 2.13.10, vendored as `tests/catch.hpp`
 - Python 3.8+ only for benchmark summarising/plotting (`matplotlib` for plots)
 
-No package manager step is required. On the course machine, OpenSSL 4.0.x is
-normally at `$HOME/CryptoLib/lib/openssl/gcc` (Linux) or
-`D:\cryptolibrary\libs\openssl\{gcc,msvc}` (Windows); the build scripts pick
-those prefixes up, or honour `OPENSSL_ROOT_DIR`.
-
 ## Build and test
 
 ```bash
@@ -60,6 +55,14 @@ The CTest suite contains six tests: `ecdsa`, `rsapss`, `formula`, `negative`,
 `output/ubuntu/test_results/` (build, CTest, KAT, environment), including a
 second CTest run against system OpenSSL 3.5.5.
 
+> **Linking & environment note:** `sigcore` is built as a static library, and
+> `sigtool` links dynamically against OpenSSL (>= 3.2). The build scripts
+> auto-detect the course prefix (`$HOME/CryptoLib/lib/openssl/gcc` on Linux,
+> `D:\cryptolibrary\libs\openssl\{gcc,msvc}` on Windows) when `OPENSSL_ROOT_DIR`
+> is unset; if your shell sets `OPENSSL_ROOT_DIR` to an older OpenSSL, override
+> it explicitly, and on Windows ensure OpenSSL's `bin` directory is on `PATH` at
+> runtime.
+
 ## CLI
 
 ```
@@ -70,7 +73,7 @@ sigtool sign   --algo ALGO --in FILE | --text STRING --priv KEY --out FILE
 sigtool verify --algo ALGO --in FILE | --text STRING --sig FILE --pub KEY
                 [--hash sha256|sha384] [--decode der|raw|base64] [--impl evp|formula]
 sigtool verify --batch manifest.json [--impl evp|formula]
-sigtool bench  [--runs N] [--runs-keygen N] [--warmup SECONDS] [--out CSV]
+sigtool bench  [--runs N] [--runs-keygen N] [--ops N] [--warmup SECONDS] [--out CSV]
 sigtool --kat FILE
 sigtool help
 ```
@@ -268,7 +271,7 @@ numbers are claimed here.
 | Correct RSA-PSS sign/verify | 20 | salt-32 randomness test, KAT verify, `rsapss` tests |
 | Robust key handling and formats | 15 | PEM/DER, DER/raw/base64 signatures, algorithm validation |
 | Negative tests and UX | 10 | `negative` suite and `cli` test fail closed |
-| Performance study and analysis | 20 | scripts and method ready in `BENCHMARKS.md`; results pending |
+| Performance study and analysis | 20 | scripts and method in `BENCHMARKS.md`; 8 MiB rerun pending |
 | Cross-platform build and documentation | 5 | Ubuntu built/tested; Windows scripted but not run here |
 | Report quality | 10 | this README carries the required discussion; no separate `REPORT.md` |
 | Bonus: formula-level implementation | +15 | `--impl formula` and `formula` test suite |

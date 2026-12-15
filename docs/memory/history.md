@@ -140,3 +140,11 @@
   optional and scripted; full chosen-prefix (+10) is marked as skip. Document
   includes the exact Windows checklist, the local-CA TLS fallback, the YAGNI
   list and the regrade (97 → 105 after TLS). No Lab 4 code changed.
+- 2026-12-12/13 — Lab 6 implemented and Ubuntu-verified with OpenSSL 4.0.2
+  (ML-DSA-44/65, ML-KEM-512/768, PQ cert, KAT 2/2, CTest 6/6). Lab 2 benchmarks
+  confirmed against the 30/100/30 × 1000/1/1 matrix; Lab 3 defaults changed to
+  30/30/100 runs but committed 100 MiB evidence still needs a rerun. Labs 5/6
+  benchmark threshold moved to 8 MiB (30 × 1000), so their committed 8 MiB rows
+  need a rerun. Lab 4 demos now build `md5_fastcoll` from the local
+  `/home/han-sui/Downloads/hashclash` checkout via `scripts/build_fastcoll.sh`
+  (no Autotools/Boost) and re-verify the PNG and certificate collisions.

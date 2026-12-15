@@ -1,19 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 demo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+lab_root="$(cd "$demo_dir/../.." && pwd)"
 in_place=0
 if [[ "${1:-}" == "--in-place" ]]; then
     in_place=1
 fi
 
-hc="${HASHCLASH_DIR:-/tmp/hashclash-static/hashclash-static-release-v1.2b}"
-if [[ ! -x "$hc/bin/md5_fastcoll" ]]; then
-    mkdir -p /tmp/hashclash-static
-    curl -L --fail -o /tmp/hashclash-static/hashclash.tar.gz \
-        https://github.com/cr-marcstevens/hashclash/releases/download/hashclash-static-release-v1.2b/hashclash-static-release-v1.2b.tar.gz
-    tar xzf /tmp/hashclash-static/hashclash.tar.gz -C /tmp/hashclash-static
-    rm -f /tmp/hashclash-static/hashclash.tar.gz
-fi
+hc="${HASHCLASH_DIR:-$HOME/Downloads/hashclash}"
+"$lab_root/scripts/build_fastcoll.sh"
 
 if [[ "$in_place" -eq 1 ]]; then
     out_dir="$demo_dir"

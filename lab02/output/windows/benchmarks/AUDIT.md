@@ -1,62 +1,30 @@
-# Windows benchmark audit - 2026-11-10
+# Windows benchmark audit - measurement 2026-12-09, audit 2026-12-12
 
 Input files:
 
 | File | Rows | Bytes | SHA-256 |
 |---|---:|---:|---|
-| `bench_windows_msvc_ctr_1048576.csv` | 1000 | 46981 | `88F7FB5F90927A975E1F07D44F26DE7CDFAD8B006BA83606AB33FF08A647A8F2` |
-| `bench_windows_msvc_ctr_104857600.csv` | 100 | 5281 | `92AE3D2E71C6869324B8AE92033D364FEE51C3EACF84B77CDEB1B3FA975E9F66` |
-| `bench_windows_msvc_ctr_1073741824.csv` | 30 | 1738 | `D0FDB6F348D8B63C424B24705CF1FEA78362D7A599F9D5B1EA9DE6E0F3E6C54A` |
+| `bench_windows_msvc_ctr_1048576.csv` | 30 | 1615 | `6AEBACB10814834EB40565305038F944C45F6889C3C49CBFFBC665599A2EEE75` |
+| `bench_windows_msvc_ctr_104857600.csv` | 100 | 5488 | `710D09BF7FA970A39DBE3CBC1D35B4934C6AEB3BC14143766D8F4E11162B5418` |
+| `bench_windows_msvc_ctr_1073741824.csv` | 30 | 1812 | `5DE2BF0F75A74A55D1CF3603382E22CAEE9233F0669F2EC9B736EDF666FBEE17` |
 
 ## Validation
 
-- Header matches `run,mode,size_bytes,encrypt_us,decrypt_us,throughput_encrypt_MBps,throughput_decrypt_MBps`.
+- Header matches `run,mode,size_bytes,ops,encrypt_us,decrypt_us,throughput_encrypt_MBps,throughput_decrypt_MBps`.
 - `run` is sequential from 0 to N-1 for every file.
-- Every row uses `mode=ctr` and one constant `size_bytes` per file.
+- Every row uses `mode=ctr` and one constant `size_bytes`/`ops` per file.
 - No zero/negative latency or throughput values.
 - No duplicate or missing rows in the recorded ranges.
 - Statistical summary: `summary.csv`; robust summary: `summary_robust.csv`.
-- Plots generated for all three sizes under `graphs/`.
+- Plots regenerated from these files for all three sizes under `graphs/`.
 
 ## Results
 
 | Size | Runs | Enc mean | Enc median | Enc CV | Dec mean | Dec median | Dec CV | Enc MiB/s | Dec MiB/s | Stability |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 1 MiB | 1000 | 153831.808 us | 145036.450 us | 11.96% | 153273.536 us | 144445.900 us | 12.13% | 6.580 | 6.605 | ok |
-| 100 MiB | 100 | 15583789.522 us | 15668296.000 us | 6.37% | 15572474.350 us | 15749530.750 us | 6.91% | 6.444 | 6.455 | ok |
-| 1 GiB | 30 | 119328113.467 us | 121040361.850 us | 8.43% | 120224194.507 us | 122959054.700 us | 8.00% | 8.644 | 8.574 | ok |
+| 1 MiB | 30 | 102720.535 us | 101360.905 us | 5.99% | 101773.084 us | 101308.655 us | 1.61% | 9.761 | 9.829 | ok |
+| 100 MiB | 100 | 10039735.787 us | 10021747.300 us | 2.34% | 10046494.051 us | 10022406.400 us | 1.81% | 9.965 | 9.957 | ok |
+| 1 GiB | 30 | 102755977.907 us | 102683081.050 us | 0.57% | 102978515.307 us | 102770009.100 us | 1.08% | 9.965 | 9.945 | ok |
 
 All three configurations are marked `ok` by `summary_robust.csv`
 (CV <= 0.25 and outlier percentage <= 5%).
-
-## Gaps and caveats
-
-1. **Run counts:** the committed files are the chosen 1000 / 100 / 30.
-   The blueprint's nominal 1000 / 500 / 50 is optional; the chosen counts
-   satisfy N >= 30 and have stable CVs. The scripts default to 100/30.
-2. **No benchmark system log:** the CSVs do not contain CPU model, power
-   plan, governor, affinity, priority, warm-up, thread count or exact command.
-   `run_benchmarks.bat` printed these to the console but did not tee them to a
-   file. Do not invent them retroactively.
-3. **Thread count is not in the CSV schema.** The 6.4–8.6 MiB/s results are
-   consistent with the 4-thread script, but the files alone cannot prove it.
-4. **Windows OpenSSL throughput is now measured** under
-   `output/windows/benchmarks/openssl/`. It is noisier than Ubuntu: 1 MiB both
-   directions (58.4%/55.7% CV), 100 MiB encrypt (28.2% CV) and 1 GiB decrypt
-   (26.2% CV) are flagged `noisy`. Use medians or order-of-magnitude ratios,
-   not the means.
-5. A stale zero-byte `bench_msvc_ctr_1073741824.csv` from an earlier failed
-   direct invocation was removed during this audit; it contained no data.
-6. Current host audit (not a run-time capture): Windows 11 Home
-   10.0.26300, Dell Vostro 3500, Intel i5-1135G7, 4 cores / 8 logical CPUs,
-   2.42 GHz. `powercfg /getactivescheme` currently reports High performance.
-   This does not prove the power plan during the recorded run.
-
-## Verdict
-
-The Windows benchmark data is internally valid and usable for the report:
-three required sizes, the chosen 1000/100/30 counts, N >= 30 at 100 MiB/1 GiB,
-zero flagged outliers, and complete summary/plot artifacts. CVs are 6.4–12.1%
-rather than the older sub-1% run, and the 1 GiB point is faster than 100 MiB;
-report those as host/affinity effects. It lacks a run-time environment log, so
-that limitation must remain visible in the report and regrade.

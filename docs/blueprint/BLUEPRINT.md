@@ -26,8 +26,8 @@
   and the self-grade rubric is filled in.
 - **Out of scope:** production key management, live targets, third-party data,
   and malicious exploitation. Lab 5 is implemented on Ubuntu (`lab05/`, with a
-  formula-level bonus path; Windows and benchmark evidence open); Lab 6 has a
-  specification but no code yet; Lab 4 is implemented on Ubuntu (TLS/Windows
+  formula-level bonus path; Windows and benchmark evidence open); Lab 6 is
+  implemented on Ubuntu but Windows remains open; Lab 4 is implemented on Ubuntu (TLS/Windows
   evidence open).
 
 ## Document map
@@ -129,11 +129,11 @@ without a requirement.
 | Milestone | Scope | Exit gate | Status |
 |---|---|---|---|
 | M1 | Lab 1 `aestool` | KAT 8 modes, `ctest`, negative tests, benchmark CSVs, report section | Done in `lab01/`; PDF/archive remains |
-| M2 | Lab 2 `aestool` | FIPS-197/SP 800-38A KAT, oracle parity, `ctest`, 1 MiB/100 MiB/1 GiB benchmarks | Core/tests/report done; Ubuntu KAT 9/9, CTest 4/4, OpenSSL cross-validation and 1000/100/30 benchmark committed. Windows KAT/unit logs valid; benchmark and OpenSSL throughput rerun 2026-11-10. Open: Windows CTest/cross-validation logs after the OpenSSL switch, Windows run-time environment log, PDF/archive (`lab02/REPORT.md`, `docs/missing/lab2.md`) |
+| M2 | Lab 2 `aestool` | FIPS-197/SP 800-38A KAT, oracle parity, `ctest`, 1 MiB/100 MiB/1 GiB benchmarks | Core/tests/report done; Ubuntu KAT 9/9, CTest 4/4, OpenSSL cross-validation and 30/100/30 benchmark (1000/1/1 ops, 2026-12-09; OpenSSL 2026-12-12) committed. Windows KAT/unit logs valid; benchmark (1000/100/30) and OpenSSL throughput rerun 2026-11-10. Open: Windows CTest/cross-validation logs after the OpenSSL switch, Windows run-time environment log, PDF/archive (`lab02/REPORT.md`, `docs/missing/lab2.md`) |
 | M3 | Lab 3 `rsatool` | OAEP + hybrid KAT, negative tests, 3072/4096 benchmarks | Done in `lab03/`: OpenSSL 4.0.2/4.0.x, KAT 2/2, CTest 5/5, CPU-pinned 4-thread benchmarks on Ubuntu and Windows MSVC, grouped-bar plots, manual OAEP and CTR+HMAC tests. Regrade 99/100 core + 13 bonus; PDF/archive remains. See `docs/missing/lab3.md`. |
 | M4 | Lab 4 `hashtool` | Hash KAT, X.509 parse/verify, both attack demos, benchmarks | Done in `lab04/`: OpenSSL EVP hashing, KAT 31/31, CTest 5/5 (GCC/Clang, OpenSSL 4.0.2), X.509 one-link verify, TLS deployment (`www.hansui.infinityfreeapp.com`, ZeroSSL, Nginx), MD5 PNG collision, own SHA-256 length extension, benchmarks/plots and an executed Jupyter analysis notebook. Windows evidence and full chosen-prefix +10 remain open. See `docs/blueprint/labs/lab4.md`. |
-| M5 | Lab 5 `sigtool` | ECDSA/RSA-PSS vectors, negative tests, benchmarks | Done in `lab05/` on Ubuntu: OpenSSL EVP ECDSA-P256 with RFC 6979, RSA-PSS-3072/salt-32, formula-level +15 path, KAT 3/3, CTest 6/6 (OpenSSL 4.0.2 and system 3.5.5). Benchmarks scripted but not run; Windows build/test/evidence and P-384/+5 remain open. No separate `REPORT.md` by scope. |
-| M6 | Lab 6 `pqtool` | ML-DSA/ML-KEM vectors, PQ certificate verify/tamper test, benchmarks | Not started |
+| M5 | Lab 5 `sigtool` | ECDSA/RSA-PSS vectors, negative tests, benchmarks | Done in `lab05/` on Ubuntu: OpenSSL EVP ECDSA-P256/P-384 with RFC 6979, RSA-PSS-3072/salt-32, formula-level +15 path, KAT 4/4, CTest 6/6 (OpenSSL 4.0.2 and system 3.5.5). Benchmarks configured 30 runs × 1000 ops through 8 MiB; the committed 8 MiB rows used the old 1-op policy, so rerun pending. Windows build/test/evidence and report prose remain open. No separate `REPORT.md` by scope. |
+| M6 | Lab 6 `pqtool` | ML-DSA/ML-KEM vectors, PQ certificate verify/tamper test, benchmarks | Done in `lab06/` on Ubuntu (OpenSSL 4.0.2): KAT 2/2, CTest 6/6, 30×1000 through 8 MiB configured (8 MiB rerun pending after the threshold fix). Windows evidence open. |
 
 Each milestone is done only when its lab doc's **definition of done** is
 satisfied and the evidence is in `output/`.
@@ -144,7 +144,7 @@ Non-blocking assumptions are recorded here so a later session can reverse them.
 
 | ID | Assumption / gap | Why it matters | Default |
 |---|---|---|---|
-| A-01 | Lab 6 code does not exist yet; Lab 5 is implemented on Ubuntu but its Windows and benchmark evidence is open; Lab 4 is implemented on Ubuntu (with TLS) but its Windows evidence is open. | Prevents treating a plan as evidence. | Build each lab from its brief; keep status tables current. |
+| A-01 | Lab 6 is implemented on Ubuntu (Windows open); Lab 5 is implemented on Ubuntu but its Windows and benchmark evidence is open; Lab 4 is implemented on Ubuntu (with TLS) but its Windows evidence is open. | Prevents treating a plan as evidence. | Build each lab from its brief; keep status tables current. |
 | A-02 | Lab 4 does not say whether hashes must be from scratch. | From-scratch SHA-2/SHA-3 is a large scope increase. | Use OpenSSL/Crypto++ implementations; document the choice. |
 | A-03 | Lab 4 demo tools may not be installed. | Blocks the controlled offline demonstrations. | Confirm tool availability before the lab; keep demonstrations to owned artifacts. |
 | A-04 | Lab 5 RFC 6979 support depends on the chosen library. | Random ECDSA nonces are a fail condition. | Resolved: OpenSSL >= 3.2 via `OSSL_SIGNATURE_PARAM_NONCE_TYPE=1`; the formula path implements HMAC-DRBG and is checked byte-for-byte against RFC 6979 A.2.5. |

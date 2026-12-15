@@ -8,12 +8,13 @@ and `bench_openssl` targets. AES-NI uses compiler intrinsics (`wmmintrin.h`)
 and is compiled per function, so the library still builds on CPUs without it.
 
 > **Status:** the code, Ubuntu KAT/CTest logs and benchmarks are current.
-> Ubuntu GCC 15.2 KAT/CTest logs and the 1000/100/30 benchmark (4 threads,
-> CPUs 0-3) were refreshed on 2026-11-05. Windows KAT/unit logs are valid; the
-> Windows benchmark and OpenSSL throughput were rerun on 2026-11-10, but the
-> CTest/cross-validation logs and `environment.txt` still predate the OpenSSL
-> switch. The scripts are console-only, so neither benchmark has an environment
-> log. No benchmark numbers are fabricated.
+> Ubuntu GCC 15.2 KAT/CTest logs were refreshed on 2026-11-05; the benchmark
+> (30/100/30 runs, 1000/1/1 ops, 4 threads, CPUs 0-3) was rerun on 2026-12-09
+> and records `bench_environment.txt`. Windows KAT/unit logs are valid; the
+> Windows benchmark was rerun on 2026-12-09, but the CTest/cross-validation
+> logs and `test_results/environment.txt` still predate the OpenSSL switch.
+> The Windows benchmark environment log exists but its OS/CPU/power-plan
+> fields are unresolved placeholders. No benchmark numbers are fabricated.
 
 ---
 
@@ -96,10 +97,15 @@ ctest -C Release --output-on-failure
 import library and DLL are found by CMake, and `bin` is added to `PATH` for
 CTest. Override `OPENSSL_ROOT_DIR` if your install differs.
 
+> **Linking note:** `aes_core` is built as a static library (`aes_core.lib` /
+> `libaes_core.a`). If `find_package(OpenSSL)` picks up an incompatible
+> OpenSSL (e.g. from Conda), pass `OPENSSL_ROOT_DIR=/path/to/openssl` (Linux) or
+> `set OPENSSL_ROOT_DIR=C:\path\to\openssl` (Windows).
+
 Windows evidence: MSVC, MinGW GCC and MinGW Clang each passed `9/9` KAT and
-`4/4` CTest in the pre-OpenSSL run. The MSVC benchmark and OpenSSL throughput
-were rerun on 2026-11-10; the CTest/cross-validation logs still need a rerun
-after the oracle switch. See `output/windows/test_results/`.
+`4/4` CTest in the pre-OpenSSL run. The MSVC benchmark was rerun on 2026-12-09;
+the CTest/cross-validation logs still need a rerun after the oracle switch.
+See `output/windows/test_results/`.
 
 ---
 
@@ -157,10 +163,8 @@ AES. The fast path reuses the existing 128-bit key schedule and encrypts four
 counter blocks per iteration. To compare both implementations single-threaded:
 
 ```bash
-THREADS=1 RUNS_1MB=1000 RUNS_100MB=20 RUNS_1GB=3 IMPL=soft \
-  OUT_DIR=output/ubuntu/benchmarks/aesni/1t/soft scripts/run_benchmarks.sh gcc
-THREADS=1 RUNS_1MB=1000 RUNS_100MB=20 RUNS_1GB=3 IMPL=ni \
-  OUT_DIR=output/ubuntu/benchmarks/aesni/1t/ni scripts/run_benchmarks.sh gcc
+THREADS=1 IMPL=soft OUT_DIR=output/ubuntu/benchmarks/aesni/1t/soft scripts/run_benchmarks.sh gcc
+THREADS=1 IMPL=ni   OUT_DIR=output/ubuntu/benchmarks/aesni/1t/ni   scripts/run_benchmarks.sh gcc
 python3 scripts/plot_aesni.py
 ```
 
@@ -228,14 +232,15 @@ security analysis and self-grade.
 |---|---|
 | Windows MSVC / MinGW GCC / MinGW Clang KAT | 9/9 logged; valid (oracle-independent) |
 | Windows MSVC / MinGW GCC / MinGW Clang CTest + cross-validation | pre-OpenSSL logs; rerun with OpenSSL |
-| Windows MSVC benchmark | 1000/100/30 rows (2026-11-10), summary + comparison plots, `AUDIT.md`; no run-time env log |
+| Windows MSVC benchmark | 30/100/30 rows (2026-12-09), summary + comparison plots, `AUDIT.md`; env log has unresolved OS/CPU/power fields |
 | Ubuntu test/KAT logs | committed, 9/9 KAT and 4/4 CTest on GCC 15.2 (2026-11-05) |
-| Ubuntu benchmark CSV | 1000/100/30 on GCC 15.2 with 4 threads and CPUs 0-3; no environment log; 1 MiB CV 14.4% |
-| OpenSSL throughput comparison | Ubuntu data under `output/ubuntu/benchmarks/openssl/`; Windows data under `output/windows/benchmarks/openssl/` (partly noisy) |
+| Ubuntu benchmark CSV | 30/100/30 runs (1000/1/1 ops) on GCC 15.2, 4 threads, CPUs 0-3, `bench_environment.txt`; 1 MiB CV 16.2% |
+| OpenSSL throughput comparison | Ubuntu data (2026-12-12) under `output/ubuntu/benchmarks/openssl/`; Windows data under `output/windows/benchmarks/openssl/` is stale (pre-`--ops`) and partly noisy |
 | Plots | Summary + own-vs-OpenSSL comparison per platform; Windows-vs-Ubuntu comparison under `output/compare/` |
 | AES-NI (bonus C) | Ubuntu GCC 15.2, 1 thread, `--impl soft` vs `--impl ni` under `output/ubuntu/benchmarks/aesni/`; no Windows AES-NI run |
 | PDF/archive | not generated; identity fields filled; academic-integrity statement in `REPORT.md` Appendix A |
 
-The Ubuntu run uses CPU pinning, 4 threads and the new time-based warm-up;
-cite the 1 MiB point with its 14.4% CV caveat. The Windows matrix uses the
-chosen 1000/100/30 counts; the blueprint's nominal 500/50 is optional.
+The Ubuntu run uses CPU pinning, 4 threads and the time-based warm-up; cite the
+1 MiB point with its 16.2%/22.5% CV caveat. Ubuntu uses 30/100/30 runs and
+Windows 30/100/30; all points have N >= 30. The blueprint's nominal
+1000/500/50 is optional.

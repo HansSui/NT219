@@ -6,14 +6,14 @@
 **MSSV:** 25522012  
 **Lớp:** NT219.R11.ANTT  
 **Ngày hoàn thành:** 10/11/2026  
-**Ngày cập nhật:** 15/11/2026
+**Ngày cập nhật:** 14/12/2026
 
 > Báo cáo giữ nguyên các số liệu đã đo và truy vết chúng về mã nguồn, nhật ký,
 > CSV hoặc đồ thị trong kho lưu trữ. Những giới hạn của bằng chứng hiện có được
-> nêu rõ thay vì suy diễn kết quả chưa được đo. Cụ thể: Windows không có
-> run-time environment log; log MinGW GCC ngày 09/11/2026 có trước khi bổ sung
-> OAEP thủ công và CTR+HMAC; benchmark Windows và Ubuntu là hai host khác nhau,
-> không phải thí nghiệm có kiểm soát.
+> nêu rõ thay vì suy diễn kết quả chưa được đo. Cụ thể: benchmark Windows và
+> Ubuntu là hai host khác nhau, không phải thí nghiệm có kiểm soát; Windows
+> chưa chạy smoke test `bench_ctrhmac`; lần đo 100 MiB chỉ chạy 30 lần thay vì
+> 100 lần theo quy định.
 
 ---
 
@@ -56,22 +56,27 @@ Kết quả chính:
   thực trước khi ghi plaintext.
 - **Định dạng khóa:** PEM (PKCS#8/SPKI) và DER (PKCS#1/SPKI), metadata JSON;
   từ chối khóa dưới 3072 bit.
-- **Kiểm thử:** KAT 2/2; `ctest` 5/5 trên Ubuntu GCC, Ubuntu Clang, Windows
-  MSVC và Windows MinGW GCC. Bộ test OAEP 36 assertion/9 case, hybrid
-  36/6, negative 20/5 trên MSVC; log MinGW GCC cũ hơn có 24/7, 27/5, 20/5.
-- **Hiệu năng Ubuntu:** RSA-3072 keygen 180.157 ms, RSA-4096 606.081 ms;
-  hybrid 1 MiB mã hóa 1.817 ms và giải mã 1.674 ms mỗi thao tác dưới 4 luồng.
-- **Hiệu năng Windows:** RSA-3072 keygen 369.274 ms, RSA-4096 1081.614 ms;
-  hybrid 1 MiB mã hóa 2.805 ms và giải mã 4.579 ms mỗi thao tác dưới 4 luồng.
-- **So sánh:** RSA giải mã chậm hơn mã hóa khoảng 21–27 lần; RSA-4096 chậm
-  hơn 3072 khoảng 1.7–3.4 lần; ở 100 MiB chi phí AES-GCM chiếm ưu thế, còn ở
+- **Kiểm thử:** KAT 2/2; `ctest` 6/6 trên Ubuntu GCC (thêm smoke test
+  `bench_ctrhmac`), 5/5 trên Windows MSVC, MinGW GCC và MinGW Clang; log
+  Ubuntu Clang 5/5 được tạo trước smoke test mới. Bộ test OAEP 36 assertion/9
+  case, hybrid 36/6, negative 20/5 trên cả ba toolchain Windows.
+- **Hiệu năng Ubuntu:** RSA-3072 keygen 219.575 ms, RSA-4096 623.975 ms;
+  hybrid 1 MiB mã hóa 1.732 ms và giải mã 1.561 ms mỗi thao tác dưới 4 luồng
+  (30 × 1.000 phép).
+- **Hiệu năng Windows:** RSA-3072 keygen 359.302 ms, RSA-4096 999.056 ms;
+  hybrid 1 MiB mã hóa 2.226 ms và giải mã 3.352 ms mỗi thao tác dưới 4 luồng.
+- **So sánh:** RSA giải mã chậm hơn mã hóa khoảng 21–29 lần; RSA-4096 chậm
+  hơn 3072 khoảng 1.5–2.8 lần; ở 100 MiB chi phí AES-GCM chiếm ưu thế, còn ở
   1 KiB chi phí bọc/giải bọc khóa RSA chiếm ưu thế.
+- **Bonus CTR+HMAC (Ubuntu, 1 luồng):** AES-256-GCM nhanh hơn
+  AES-256-CTR+HMAC khoảng 5.5× khi mã hóa và 7.5× khi giải mã ở 1 MiB; khoảng
+  1.8×/3.1× ở 100 MiB. Khi tag sai, thời gian giải mã không phụ thuộc vị trí
+  byte bị sửa (chênh lệch ≤ 0.003 ms giữa first/mid/last).
 
 Điểm chưa hoàn thiện: khóa riêng chưa được mã hóa bằng mật khẩu; CLI đọc toàn
 bộ payload vào bộ nhớ; chưa có thư viện mật mã thứ hai để so sánh byte-for-byte;
-Windows thiếu run-time log; MinGW Clang chưa chạy lại; CTR+HMAC chưa được
-benchmark và chưa có nghiên cứu timing khi xác thực thất bại; chưa có
-PDF/archive nộp bài.
+Windows chưa chạy test `bench_ctrhmac`; 100 MiB mới chạy 30 lần; chưa có PDF/archive nộp
+bài.
 
 ---
 
@@ -109,23 +114,23 @@ Theo đề bài và mục tiêu học phần, Lab 3 hướng tới các năng l�
 | Sai nhãn/khóa bị từ chối | OAEP label và private key được kiểm tra | `test_oaep.cpp`, `cli_test.*` | Đạt |
 | Không tạo output khi lỗi | Ghi output sau khi giải mã/xác thực thành công | `src/main.cpp` | Đạt |
 | Lỗi không rò rỉ nguyên nhân | `decrypt` chỉ báo `error: decryption failed` | `src/main.cpp` | Đạt |
-| Unit test Catch2 | 3 binary test + KAT + CLI | `tests/`, `ctest` 5/5 | Đạt |
+| Unit test Catch2 | 3 binary test + KAT + CLI | `tests/`, `ctest` 6/6 | Đạt |
 | KAT | 2 vector OAEP-SHA256 độc lập | `kat/oaep_vectors.json` | Đạt |
-| Benchmark RSA 3072/4096 | keygen/encrypt/decrypt, 1000 lần | `summary_gcc.csv`, `summary_msvc.csv` | Đạt |
+| Benchmark RSA 3072/4096 | keygen/encrypt/decrypt, 30 × 1.000 phép | `summary_gcc.csv`, `summary_msvc.csv` | Đạt |
 | Benchmark hybrid 1 KiB/1 MiB/100 MiB | AES-GCM + hybrid encrypt/decrypt | CSV/summary | Đạt |
 | Phân tích latency/throughput | §6 | Báo cáo này | Đạt |
 | Bonus: OAEP thủ công | MGF1/XOR/validate, tương tác OpenSSL | `rsa::oaepEncryptManual`, test | Đạt |
 | Bonus: phân tích bảo mật lai | §7.2–7.10 | Báo cáo này | Đạt |
-| Bonus tùy chọn: CTR+HMAC | Encrypt-then-MAC, so sánh GCM | `hybrid::aesCtrHmac*`, test | Đạt một phần; chưa benchmark |
+| Bonus tùy chọn: CTR+HMAC | Encrypt-then-MAC, so sánh GCM, đo throughput và timing khi tag sai | `hybrid::aesCtrHmac*`, `bench --cases ctrhmac` | Đạt |
 
 ### 2.3 Phạm vi và giới hạn của báo cáo
 
 - Bắt buộc: RSA-OAEP SHA-256, hybrid AES-256-GCM, PEM/DER/metadata, kiểm thử
   âm, benchmark.
 - Bonus: OAEP thủ công, phân tích bảo mật lai, so sánh CTR+HMAC ở mức thư
-  viện.
+  viện và benchmark (throughput + timing khi tag sai).
 - Không làm: streaming envelope, mã hóa private key bằng mật khẩu, ECDHE/ML-KEM
-  trong code, benchmark CTR+HMAC.
+  trong code, fuzz tự động.
 - OpenSSL là thư viện primitive duy nhất; không có implementation thứ hai để
   so sánh byte-for-byte. OpenSSL CLI chỉ dùng trong test để kiểm tra định dạng
   và tương tác OAEP.
@@ -334,13 +339,14 @@ AAD và ciphertext. Khi giải mã, tag được tính lại và so sánh bằng
 | IV/nonce | Nonce 12 byte; tái sử dụng rất nghiêm trọng | Khối đếm 16 byte; tái sử dụng rất nghiêm trọng |
 | AAD | Được hỗ trợ trực tiếp | Được đưa tường minh vào dữ liệu MAC |
 | Kiểm tra lỗi | Thư viện kiểm tra tag | So sánh HMAC constant-time |
-| Hiệu năng trong bài | Có benchmark | Chưa benchmark |
+| Hiệu năng trong bài | Có benchmark | Có benchmark |
 
 GCM là chế độ mặc định vì xác thực trực tiếp header dưới dạng AAD, dùng một
 primitive đã được kiểm thử rộng rãi và thường nhanh hơn. CTR+HMAC cần hai khóa,
-tag lớn hơn và hai lượt xử lý. Phần so sánh đã được cài đặt và kiểm thử nhưng
-không mở thành chế độ CLI, chưa có nghiên cứu phương sai thời gian khi tag sai,
-nên báo cáo không đưa ra kết luận timing.
+tag lớn hơn và hai lượt xử lý. Phần so sánh đã được cài đặt, kiểm thử và đo
+riêng bằng `rsatool bench --cases ctrhmac`; kết quả ở §6.11, bao gồm cả phương
+sai thời gian khi tag sai. CTR+HMAC không mở thành chế độ CLI của envelope vì
+mục tiêu của lab là GCM.
 
 ### 3.10 Những quyết định thiết kế đáng chú ý
 
@@ -379,10 +385,11 @@ Kết quả:
 
 | Nền tảng | Tệp | Kết quả |
 |---|---|---|
-| Ubuntu GCC 15.2 (05/11/2026) | `output/ubuntu/test_results/kat_gcc.txt` | 2 passed, 0 failed |
+| Ubuntu GCC 15.2 (14/12/2026) | `output/ubuntu/test_results/kat_2026-12-14.txt` | 2 passed, 0 failed |
 | Ubuntu Clang 21.1.8 | `output/ubuntu/test_results/kat_clang.txt` | 2 passed, 0 failed |
 | Windows MSVC 19.51 (10/11/2026) | `output/windows/test_results/kat_msvc.txt` | 2 passed, 0 failed |
 | Windows MinGW GCC 16.2.0 (09/11/2026) | `output/windows/test_results/kat_mingw_gcc.txt` | 2 passed, 0 failed |
+| Windows MinGW GCC/Clang (09/12/2026) | `output/windows/test_results/kat_gcc.txt`, `kat_clang.txt` | 2 passed, 0 failed |
 
 Lệnh:
 
@@ -420,17 +427,17 @@ Lệnh:
 
 Kết quả:
 
-| Bộ test | Ubuntu | Windows MSVC | Windows MinGW GCC |
+| Bộ test | Ubuntu | Windows MSVC | Windows MinGW GCC/Clang |
 |---|---|---|---|
-| `test_oaep` | Passed (ctest) | 36 assertion/9 case | 24 assertion/7 case (log cũ) |
-| `test_hybrid` | Passed (ctest) | 36 assertion/6 case | 27 assertion/5 case (log cũ) |
-| `test_negative` | Passed (ctest) | 20 assertion/5 case | 20 assertion/5 case (log cũ) |
-| `ctest` tổng | 5/5 | 5/5 | 5/5 |
+| `test_oaep` | Passed (ctest) | 36 assertion/9 case | 36 assertion/9 case |
+| `test_hybrid` | Passed (ctest) | 36 assertion/6 case | 36 assertion/6 case |
+| `test_negative` | Passed (ctest) | 20 assertion/5 case | 20 assertion/5 case |
+| `ctest` tổng | 6/6 | 5/5 | 5/5 |
 
-Log Ubuntu chỉ lưu tổng `ctest` 5/5, không lưu số assertion từng binary; các
-con số assertion lấy từ log MSVC 10/11/2026. Log MinGW GCC 09/11/2026 có ít
-case hơn vì được tạo trước khi bổ sung OAEP thủ công và CTR+HMAC. Không dùng
-log MinGW cũ để tuyên bố các bonus đã được kiểm thử trên MinGW.
+Log Ubuntu chỉ lưu tổng `ctest` 6/6, không lưu số assertion từng binary; các
+con số assertion lấy từ log MSVC 10/12/2026, và log MinGW GCC/Clang 09/12/2026
+khớp cùng số assertion. Cả ba toolchain Windows chạy 5 test, chưa có test thứ
+sáu là smoke test CLI `bench --cases ctrhmac`.
 
 ### 4.3 Kiểm thử âm và các trường hợp biên
 
@@ -472,27 +479,30 @@ các trường hợp sửa envelope. Đây là hành vi fail-closed ở mức t�
 11. Nếu có OpenSSL CLI: kiểm tra PEM public/private và giải mã ciphertext
     OAEP do OpenSSL tạo.
 
-Kết quả Windows MSVC: `cli_test.cmake: all Lab 3 cases passed` (10/11/2026).
-Ubuntu: `ctest` 5/5, trong đó test `cli` chạy script trên.
+Kết quả Windows MSVC: `cli_test.cmake: all Lab 3 cases passed` (10/12/2026).
+Ubuntu: `ctest` 6/6, trong đó test `cli` chạy script trên và test
+`bench_ctrhmac` chạy smoke suite của bonus.
 
 ### 4.5 Bằng chứng Ubuntu và Windows
 
-**Ubuntu 26.04.1 LTS, GCC 15.2.0, OpenSSL 4.0.2 (05/11/2026):**
+**Ubuntu 26.04.1 LTS, GCC 15.2.0, OpenSSL 4.0.2 (13–14/12/2026):**
 
-- KAT 2/2.
-- `ctest` 5/5: oaep, hybrid, negative, kat, cli.
-- Clang 21.1.8 cũng build và `ctest` 5/5.
+- KAT 2/2 (`kat_2026-12-14.txt`; log cũ `kat_gcc.txt` ngày 10/11 cũng 2/2).
+- `ctest` 6/6: oaep, hybrid, negative, kat, cli, bench_ctrhmac.
+- Clang 21.1.8 cũng build và `ctest` 5/5; log Clang được tạo trước khi thêm
+  smoke test `bench_ctrhmac` nên chưa có test thứ sáu.
 - Benchmark log ghi rõ `threads=4, affinity=0-3, warmup=1.0s`.
 
 **Windows:**
 
-- MSVC 19.51: `ctest` 5/5 và KAT 2/2 ngày 10/11/2026; log có số assertion
-  đầy đủ.
-- MinGW GCC 16.2.0: `ctest` 5/5 và KAT 2/2 ngày 09/11/2026; log cũ hơn, chưa
-  có OAEP thủ công/CTR+HMAC.
-- MinGW Clang: chưa chạy lại cho Lab 3; không có log trong `output/windows/`.
-- Không có run-time environment log cho benchmark Windows; CSV có cột
-  `threads=4` nhưng không có affinity/power plan.
+- MSVC 19.51: `ctest` 5/5 ngày 10/12/2026, KAT 2/2 ngày 10/11/2026; log có
+  số assertion đầy đủ.
+- MinGW GCC 16.2.0: `ctest` 5/5 và KAT 2/2 ngày 09/12/2026.
+- MinGW Clang: `ctest` 5/5 và KAT 2/2 ngày 09/12/2026.
+- Cả ba toolchain Windows đều chạy 5 test, chưa có test thứ sáu
+  `bench_ctrhmac` (suite này chỉ có trong log Ubuntu).
+- Benchmark Windows có `bench_environment.txt` ngày 11/12/2026: affinity mask
+  `F`, power plan High performance, priority high, 4 thread.
 
 Lệnh tái lập Ubuntu:
 
@@ -524,9 +534,9 @@ scripts/build_linux.sh gcc
   toàn bộ không gian; OpenSSL CLI chỉ kiểm tra một số trường hợp.
 - KAT chỉ có 2 vector; không phủ hết các tổ hợp label/độ dài.
 - Chưa có fuzz test tự động cho parser envelope; các ca âm là hữu hạn.
-- Log MinGW GCC cũ hơn code hiện tại; MinGW Clang chưa chạy lại.
-- Chưa có timing study cho đường OAEP thủ công hoặc CTR+HMAC khi xác thực
-  thất bại.
+- Log Windows (MSVC, MinGW GCC, MinGW Clang) chưa có test thứ sáu
+  `bench_ctrhmac`; đây là smoke test riêng của Linux.
+- Chưa có timing study cho đường OAEP thủ công.
 - Chưa có kiểm thử với khóa RSA 8192 bit hoặc modulus không chuẩn; ngoài phạm
   vi yêu cầu.
 
@@ -540,7 +550,7 @@ scripts/build_linux.sh gcc
 các thao tác độc lập và ghi một dòng CSV cho mỗi thao tác:
 
 ```csv
-case,bits,size_bytes,threads,run,elapsed_ms,mbps
+case,bits,size_bytes,threads,run,ops,elapsed_ms,mbps
 ```
 
 - `rsa_keygen`: sinh khóa 3072/4096, mỗi mẫu một lần.
@@ -549,8 +559,10 @@ case,bits,size_bytes,threads,run,elapsed_ms,mbps
 - `hybrid_encrypt`/`hybrid_decrypt`: envelope RSA-3072 + AES-256-GCM trên
   1 KiB/1 MiB/100 MiB.
 
-Mỗi case có warm-up 1 giây mỗi worker trước khi đo. Số lần:
-RSA 1000; AES/hybrid 1 KiB và 1 MiB 1000; 100 MiB 100. `elapsed_ms` là thời
+Mỗi case có warm-up 1 giây mỗi worker trước khi đo; mỗi dòng CSV là mean của
+`ops` thao tác trong một lần chạy. Số lần đã đo: 30 lần × 1.000 phép cho RSA
+và AES/hybrid 1 KiB/1 MiB; 30 lần × 1 phép cho 100 MiB. Lần đo 100 MiB chỉ
+chạy 30 lần (quy định 100 lần) và được nêu rõ ở §6.3. `elapsed_ms` là thời
 gian một thao tác dưới 4-way concurrency, không phải tổng thời gian của cả
 4 worker. Vì vậy throughput aggregate = per-op MB/s × 4.
 
@@ -579,31 +591,33 @@ con số tuyệt đối với Lab 2.
 
 ### 5.3 Ma trận đo
 
-| Case | Bits | Kích thước | Runs | Ghi chú |
+| Case | Bits | Kích thước | Runs × ops | Ghi chú |
 |---|---:|---:|---:|---|
-| `rsa_keygen` | 3072, 4096 | — | 1000 | Prime search, SD lớn |
-| `rsa_encrypt` | 3072, 4096 | 32 B | 1000 | Public exponent |
-| `rsa_decrypt` | 3072, 4096 | 32 B | 1000 | Private exponent/CRT |
-| `aes_gcm` | 256 | 1 KiB, 1 MiB | 1000 | Mã hóa |
-| `aes_gcm` | 256 | 100 MiB | 100 | Mã hóa |
-| `aes_gcm_decrypt` | 256 | 1 KiB, 1 MiB | 1000 | Giải mã |
-| `aes_gcm_decrypt` | 256 | 100 MiB | 100 | Giải mã |
-| `hybrid_encrypt` | 3072 | 1 KiB, 1 MiB | 1000 | RSA wrap + AES-GCM |
-| `hybrid_encrypt` | 3072 | 100 MiB | 100 | RSA wrap + AES-GCM |
-| `hybrid_decrypt` | 3072 | 1 KiB, 1 MiB | 1000 | AES-GCM + RSA unwrap |
-| `hybrid_decrypt` | 3072 | 100 MiB | 100 | AES-GCM + RSA unwrap |
+| `rsa_keygen` | 3072, 4096 | — | 30 × 1.000 | Mỗi dòng là mean của 1.000 lần sinh khoá |
+| `rsa_encrypt` | 3072, 4096 | 32 B | 30 × 1.000 | Public exponent |
+| `rsa_decrypt` | 3072, 4096 | 32 B | 30 × 1.000 | Private exponent/CRT |
+| `aes_gcm` | 256 | 1 KiB, 1 MiB | 30 × 1.000 | Mã hóa |
+| `aes_gcm` | 256 | 100 MiB | 30 × 1 | Mã hóa (quy định: 100 × 1) |
+| `aes_gcm_decrypt` | 256 | 1 KiB, 1 MiB | 30 × 1.000 | Giải mã |
+| `aes_gcm_decrypt` | 256 | 100 MiB | 30 × 1 | Giải mã (quy định: 100 × 1) |
+| `hybrid_encrypt` | 3072 | 1 KiB, 1 MiB | 30 × 1.000 | RSA wrap + AES-GCM |
+| `hybrid_encrypt` | 3072 | 100 MiB | 30 × 1 | RSA wrap + AES-GCM |
+| `hybrid_decrypt` | 3072 | 1 KiB, 1 MiB | 30 × 1.000 | AES-GCM + RSA unwrap |
+| `hybrid_decrypt` | 3072 | 100 MiB | 30 × 1 | AES-GCM + RSA unwrap |
 
-Không có case CTR+HMAC trong ma trận; đây là bonus tùy chọn, chỉ được unit
-test.
+Bộ bonus CTR+HMAC chạy riêng `rsatool bench --cases ctrhmac` (script
+`scripts/bench_ctrhmac.sh`): 1 luồng, affinity CPU 0, warm-up 1 s, 30 lần ×
+1000 ops cho 1 KiB/1 MiB và 30 lần × 1 op cho 100 MiB. Suite gồm encrypt/
+decrypt của cả GCM và CTR+HMAC ở ba kích thước, cộng bốn case 1 MiB so sánh
+tag hợp lệ với tag bị sửa một bit ở byte đầu/giữa/cuối.
 
 ### 5.4 Môi trường đo
 
-**Ubuntu (07/11/2026):**
+**Ubuntu (08/12/2026):**
 
 | Thành phần | Giá trị |
 |---|---|
-| Host | `han-sui-Vostro-3500` |
-| OS | Ubuntu 26.04 LTS, kernel 7.0.0-42-generic x86_64 |
+| OS | Ubuntu 26.04 LTS, kernel 7.0.0-44-generic x86_64 |
 | CPU | 11th Gen Intel Core i5-1135G7 @ 2.40 GHz, 4 cores / 8 threads |
 | Compiler | GCC 15.2.0, `-O3 -Wall -Wextra` |
 | OpenSSL | 4.0.2 (`libcrypto.so.4`, custom prefix) |
@@ -611,29 +625,32 @@ test.
 | Affinity | `taskset -c 0-3` |
 | Threads | 4 worker |
 | Warm-up | 1 giây mỗi worker |
-| Runs | RSA 1000; AES/hybrid ≤1 MiB 1000; 100 MiB 100 |
-| Log | `output/ubuntu/benchmarks/bench_gcc.log` |
+| Runs × ops | RSA 30 × 1.000; AES/hybrid ≤1 MiB 30 × 1.000; 100 MiB 30 × 1 |
+| Log | `output/ubuntu/benchmarks/bench_environment.txt` (+ `bench_gcc.log`) |
 
-**Windows (10/11/2026):**
+**Windows (11/12/2026):**
 
 | Thành phần | Giá trị |
 |---|---|
-| OS | Windows 11 host; không có Lab 3 run-time log |
-| Compiler | MSVC 19.51 (`build/windows-msvc`) |
-| OpenSSL | 4.0.x (host install; không có version log cho Lab 3) |
-| Threads | 4 (từ cột `threads` trong CSV) |
-| Affinity / power | Script mặc định CPU 0-3, High performance; không được ghi log |
-| Runs | Cùng ma trận 1000/1000/100 |
-| Log | Không có; CSV/summary/plots là bằng chứng |
+| OS | Windows 10.0.26300 (theo `bench_environment.txt`) |
+| Compiler | MSVC (`build/windows-msvc`) |
+| OpenSSL | 4.0.x (host install; không có version log chi tiết) |
+| Threads | 4 |
+| Affinity / power | Affinity mask `F`, power plan High performance, priority high |
+| Runs × ops | RSA 30 × 1.000; AES/hybrid ≤1 MiB 30 × 1.000; 100 MiB 30 × 1 |
+| Log | `output/windows/benchmarks/bench_environment.txt` |
 
-Hai host không phải cùng một máy được kiểm soát. Ubuntu có log affinity/warmup;
-Windows chỉ có CSV. Vì vậy mọi so sánh Windows/Ubuntu là quan sát.
+Hai host không phải cùng một máy được kiểm soát. Cả hai có log môi trường
+benchmark; Windows vẫn thiếu log build/CTest mới. Vì vậy mọi so sánh
+Windows/Ubuntu là quan sát.
 
 ### 5.5 Các yếu tố gây nhiễu
 
-1. **Keygen vốn ngẫu nhiên:** thời gian tìm số nguyên tố dao động lớn; SD
-   117.5 ms trên mean 180.2 ms (Ubuntu 3072) và 413.8 ms trên mean 606.1 ms
-   (4096). Không nên dùng mean keygen để so sánh compiler.
+1. **Keygen vốn ngẫu nhiên:** thời gian tìm số nguyên tố dao động giữa các
+   lần sinh khoá; vì mỗi dòng là mean của 1.000 lần sinh khoá, SD của dòng
+   chỉ còn 13.1 ms trên mean 219.6 ms (Ubuntu 3072) và 34.9 ms trên mean
+   624.0 ms (4096). Sai số của một lần sinh khoá riêng lẻ lớn hơn nhiều, nên
+   không dùng mean keygen để so sánh compiler.
 2. **Timer resolution ở 1 KiB:** 0.002 ms là quá nhỏ so với độ phân giải
    `high_resolution_clock` trên một số hệ thống; CV có thể cao.
 3. **4-way concurrency:** 4 worker chia sẻ cache/băng thông; latency per-op
@@ -642,8 +659,9 @@ Windows chỉ có CSV. Vì vậy mọi so sánh Windows/Ubuntu là quan sát.
    kết quả 100 MiB phụ thuộc cấu hình RAM.
 5. **OpenSSL build:** Ubuntu dùng custom prefix 4.0.2; Windows dùng host
    install không rõ build flags. AES-NI/GCM có thể khác.
-6. **Power/affinity Windows:** không có log, nên không thể quy chênh lệch cho
-   compiler/OS.
+6. **Power/affinity Windows:** `bench_environment.txt` có affinity mask `F`,
+   priority high và 4 thread, nhưng power plan còn placeholder; không thể quy
+   chênh lệch hoàn toàn cho compiler/OS.
 7. **Thứ tự case:** các case chạy tuần tự; thermal và cache state có thể ảnh
    hưởng case sau.
 
@@ -653,7 +671,7 @@ Ubuntu:
 
 ```bash
 cd lab03
-PIN_CPU=0-3 THREADS=4 RUNS_RSA=1000 RUNS_SMALL=1000 RUNS_LARGE=100 \
+PIN_CPU=0-3 THREADS=4 RUNS_RSA=30 RUNS_SMALL=30 RUNS_LARGE=30 \
   WARMUP=1 scripts/run_benchmarks.sh gcc
 ```
 
@@ -668,8 +686,8 @@ scripts\run_benchmarks.bat msvc
 Hoặc chạy trực tiếp:
 
 ```bat
-build\windows-msvc\Release\rsatool.exe bench --runs-rsa 1000 --runs-small 1000 ^
-  --runs-large 100 --threads 4 --warmup 1 ^
+build\windows-msvc\Release\rsatool.exe bench --runs-rsa 30 --runs-small 30 ^
+  --runs-large 30 --threads 4 --warmup 1 ^
   --out output\windows\benchmarks\bench_windows_msvc_rsa_hybrid.csv --verbose
 ```
 
@@ -690,35 +708,38 @@ python3 scripts/plot_bench.py \
 
 ### 6.1 RSA trên Ubuntu
 
-Nguồn: `output/ubuntu/benchmarks/summary_gcc.csv`; 4 thread, 1000 runs.
+Nguồn: `output/ubuntu/benchmarks/summary_gcc.csv`; 4 thread (affinity 0-3),
+30 lần chạy × 1.000 phép mỗi case, warm-up 1 s.
 
 | Case | Bits | Mean (ms) | Median (ms) | SD (ms) | 95% CI (ms) |
 |---|---:|---:|---:|---:|---:|
-| keygen | 3072 | 180.157 | 155.273 | 117.502 | 7.283 |
-| keygen | 4096 | 606.081 | 512.946 | 413.817 | 25.649 |
-| encrypt | 3072 | 0.053 | 0.052 | 0.004 | 0.000 |
-| encrypt | 4096 | 0.097 | 0.091 | 0.014 | 0.001 |
-| decrypt | 3072 | 1.217 | 1.139 | 0.349 | 0.022 |
-| decrypt | 4096 | 2.659 | 2.524 | 0.473 | 0.029 |
+| keygen | 3072 | 219.575 | 222.611 | 13.149 | 4.705 |
+| keygen | 4096 | 623.975 | 633.168 | 34.924 | 12.497 |
+| encrypt | 3072 | 0.062 | 0.061 | 0.005 | 0.002 |
+| encrypt | 4096 | 0.092 | 0.092 | 0.003 | 0.001 |
+| decrypt | 3072 | 1.316 | 1.320 | 0.095 | 0.034 |
+| decrypt | 4096 | 2.632 | 2.664 | 0.193 | 0.069 |
 
-RSA-4096/3072 theo mean: keygen 3.36×, encrypt 1.83×, decrypt 2.19×. Keygen
-có SD lớn nhất vì phụ thuộc việc tìm số nguyên tố; mean và median lệch nhau
-đáng kể (180.2 vs 155.3 ms).
+RSA-4096/3072 theo mean: keygen 2.84×, encrypt 1.48×, decrypt 2.00×. SD của
+keygen chỉ 6% vì mỗi dòng là trung bình của 1.000 lần sinh khoá, nên dao động
+ngẫu nhiên của prime search đã được lấy trung bình; mean và median gần nhau
+(219,6 so với 222,6 ms).
 
 ### 6.2 RSA trên Windows MSVC
 
-Nguồn: `output/windows/benchmarks/summary_msvc.csv`.
+Nguồn: `output/windows/benchmarks/summary_msvc.csv`; 4 thread, affinity mask
+`F`, power plan High performance, 30 × 1.000 phép.
 
 | Case | Bits | Mean (ms) | Median (ms) | SD (ms) | 95% CI (ms) |
 |---|---:|---:|---:|---:|---:|
-| keygen | 3072 | 369.274 | 309.459 | 238.596 | 14.788 |
-| keygen | 4096 | 1081.614 | 901.519 | 721.901 | 44.744 |
-| encrypt | 3072 | 0.107 | 0.106 | 0.015 | 0.001 |
-| encrypt | 4096 | 0.180 | 0.177 | 0.046 | 0.003 |
-| decrypt | 3072 | 2.229 | 2.189 | 0.393 | 0.024 |
-| decrypt | 4096 | 4.710 | 4.541 | 0.658 | 0.041 |
+| keygen | 3072 | 359.302 | 367.320 | 37.061 | 13.262 |
+| keygen | 4096 | 999.056 | 1026.104 | 102.333 | 36.619 |
+| encrypt | 3072 | 0.095 | 0.097 | 0.009 | 0.003 |
+| encrypt | 4096 | 0.155 | 0.158 | 0.012 | 0.004 |
+| decrypt | 3072 | 2.038 | 2.088 | 0.249 | 0.089 |
+| decrypt | 4096 | 4.205 | 4.293 | 0.400 | 0.143 |
 
-RSA-4096/3072 theo mean: keygen 2.93×, encrypt 1.68×, decrypt 2.11×. Cùng xu
+RSA-4096/3072 theo mean: keygen 2.78×, encrypt 1.63×, decrypt 2.06×. Cùng xu
 hướng với Ubuntu; số tuyệt đối cao hơn nhưng không phải so sánh có kiểm soát.
 
 ### 6.3 AES-256-GCM
@@ -727,27 +748,31 @@ hướng với Ubuntu; số tuyệt đối cao hơn nhưng không phải so sán
 
 | Case | Size | Runs | Mean (ms) | Median (ms) | SD (ms) | 95% CI (ms) | Per-op MB/s | Aggregate MB/s |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| aes_gcm | 1 KiB | 1000 | 0.002 | 0.002 | 0.001 | 0.000 | 531.035 | 2124.142 |
-| aes_gcm | 1 MiB | 1000 | 0.369 | 0.339 | 0.189 | 0.012 | 3021.524 | 12086.095 |
-| aes_gcm | 100 MiB | 100 | 150.492 | 146.686 | 21.751 | 4.263 | 708.125 | 2832.500 |
-| aes_gcm_decrypt | 1 KiB | 1000 | 0.002 | 0.002 | 0.001 | 0.000 | 613.850 | 2455.399 |
-| aes_gcm_decrypt | 1 MiB | 1000 | 0.196 | 0.187 | 0.021 | 0.001 | 5395.621 | 21582.485 |
-| aes_gcm_decrypt | 100 MiB | 100 | 81.777 | 80.274 | 5.129 | 1.005 | 1287.031 | 5148.125 |
+| aes_gcm | 1 KiB | 30 | 0.001 | 0.001 | 0.001 | 0.000 | 692.0 | 2767.9 |
+| aes_gcm | 1 MiB | 30 | 0.272 | 0.268 | 0.024 | 0.009 | 3877.6 | 15510.5 |
+| aes_gcm | 100 MiB | 30 | 163.662 | 158.745 | 19.849 | 7.103 | 650.1 | 2600.4 |
+| aes_gcm_decrypt | 1 KiB | 30 | 0.002 | 0.002 | 0.000 | 0.000 | 622.8 | 2491.1 |
+| aes_gcm_decrypt | 1 MiB | 30 | 0.179 | 0.179 | 0.004 | 0.002 | 5872.0 | 23488.0 |
+| aes_gcm_decrypt | 100 MiB | 30 | 90.621 | 91.535 | 8.187 | 2.930 | 1167.6 | 4670.4 |
 
 **Windows:**
 
 | Case | Size | Runs | Mean (ms) | Median (ms) | SD (ms) | 95% CI (ms) | Per-op MB/s | Aggregate MB/s |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| aes_gcm | 1 KiB | 1000 | 0.005 | 0.004 | 0.010 | 0.001 | 249.829 | 999.315 |
-| aes_gcm | 1 MiB | 1000 | 1.590 | 1.474 | 0.456 | 0.028 | 691.486 | 2765.945 |
-| aes_gcm | 100 MiB | 100 | 174.884 | 174.810 | 15.537 | 3.045 | 604.329 | 2417.314 |
-| aes_gcm_decrypt | 1 KiB | 1000 | 0.003 | 0.003 | 0.001 | 0.000 | 314.057 | 1256.227 |
-| aes_gcm_decrypt | 1 MiB | 1000 | 0.893 | 0.845 | 0.213 | 0.013 | 1226.992 | 4907.969 |
-| aes_gcm_decrypt | 100 MiB | 100 | 105.640 | 105.602 | 9.063 | 1.776 | 1001.265 | 4005.060 |
+| aes_gcm | 1 KiB | 30 | 0.004 | 0.004 | 0.001 | 0.000 | 305.6 | 1222.3 |
+| aes_gcm | 1 MiB | 30 | 1.295 | 1.327 | 0.126 | 0.045 | 820.5 | 3282.0 |
+| aes_gcm | 100 MiB | 30 | 154.731 | 159.300 | 20.902 | 7.480 | 698.9 | 2795.4 |
+| aes_gcm_decrypt | 1 KiB | 30 | 0.003 | 0.003 | 0.000 | 0.000 | 358.3 | 1433.1 |
+| aes_gcm_decrypt | 1 MiB | 30 | 0.714 | 0.730 | 0.065 | 0.023 | 1486.7 | 5946.8 |
+| aes_gcm_decrypt | 100 MiB | 30 | 89.538 | 88.225 | 14.124 | 5.054 | 1212.8 | 4851.2 |
 
-AES-GCM đạt hàng GB/s nhờ AES-NI và GCM hardware. Con số 1 MiB Ubuntu
-12.1 GB/s aggregate là throughput của 4 worker; không phải một luồng. Ở
-100 MiB, throughput giảm do memory bandwidth và tranh cache.
+AES-GCM đạt hàng GB/s nhờ AES-NI và tăng tốc GHASH. Con số 1 MiB Ubuntu
+15,5 GB/s aggregate là throughput của 4 worker, không phải một luồng. Ở
+100 MiB, throughput giảm do băng thông bộ nhớ và tranh cache.
+
+Lưu ý phương pháp: bản đo 08/12 dùng 30 lần chạy cho cả 100 MiB, trong khi quy
+định của học phần là 100 lần × 1 op ở kích thước này; bảng phản ánh đúng dữ
+liệu đã đo và cần chạy lại 100 MiB trước khi trích dẫn như số liệu cuối.
 
 ### 6.4 Chế độ lai trên Ubuntu
 
@@ -755,51 +780,53 @@ Nguồn: `summary_gcc.csv`; RSA-3072 + AES-256-GCM.
 
 | Case | Size | Runs | Mean (ms) | Median (ms) | SD (ms) | 95% CI (ms) | Per-op MB/s | Aggregate MB/s |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| hybrid_encrypt | 1 KiB | 1000 | 0.070 | 0.066 | 0.011 | 0.001 | 14.835 | 59.338 |
-| hybrid_encrypt | 1 MiB | 1000 | 1.817 | 1.728 | 0.272 | 0.017 | 586.263 | 2345.052 |
-| hybrid_encrypt | 100 MiB | 100 | 219.221 | 217.102 | 13.365 | 2.620 | 480.055 | 1920.221 |
-| hybrid_decrypt | 1 KiB | 1000 | 1.297 | 1.237 | 0.201 | 0.012 | 0.802 | 3.206 |
-| hybrid_decrypt | 1 MiB | 1000 | 1.674 | 1.578 | 0.260 | 0.016 | 637.455 | 2549.820 |
-| hybrid_decrypt | 100 MiB | 100 | 152.524 | 150.847 | 10.226 | 2.004 | 690.429 | 2761.716 |
+| hybrid_encrypt | 1 KiB | 30 | 0.064 | 0.064 | 0.002 | 0.001 | 15.9 | 63.6 |
+| hybrid_encrypt | 1 MiB | 30 | 1.732 | 1.764 | 0.136 | 0.049 | 610.4 | 2441.4 |
+| hybrid_encrypt | 100 MiB | 30 | 233.042 | 233.214 | 24.772 | 8.865 | 455.2 | 1820.9 |
+| hybrid_decrypt | 1 KiB | 30 | 1.253 | 1.269 | 0.071 | 0.025 | 0.8 | 3.3 |
+| hybrid_decrypt | 1 MiB | 30 | 1.561 | 1.583 | 0.090 | 0.032 | 674.4 | 2697.5 |
+| hybrid_decrypt | 100 MiB | 30 | 146.449 | 148.020 | 7.799 | 2.791 | 718.3 | 2873.4 |
 
 ### 6.5 Chế độ lai trên Windows MSVC
 
 | Case | Size | Runs | Mean (ms) | Median (ms) | SD (ms) | 95% CI (ms) | Per-op MB/s | Aggregate MB/s |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| hybrid_encrypt | 1 KiB | 1000 | 0.161 | 0.159 | 0.063 | 0.004 | 6.500 | 25.999 |
-| hybrid_encrypt | 1 MiB | 1000 | 2.805 | 2.701 | 0.504 | 0.031 | 383.780 | 1535.120 |
-| hybrid_encrypt | 100 MiB | 100 | 248.051 | 248.589 | 8.298 | 1.626 | 423.197 | 1692.790 |
-| hybrid_decrypt | 1 KiB | 1000 | 2.419 | 2.326 | 0.396 | 0.025 | 0.430 | 1.720 |
-| hybrid_decrypt | 1 MiB | 1000 | 4.579 | 3.688 | 2.403 | 0.149 | 258.377 | 1033.506 |
-| hybrid_decrypt | 100 MiB | 100 | 161.401 | 161.691 | 6.079 | 1.191 | 650.593 | 2602.374 |
+| hybrid_encrypt | 1 KiB | 30 | 0.129 | 0.129 | 0.003 | 0.001 | 8.0 | 31.8 |
+| hybrid_encrypt | 1 MiB | 30 | 2.226 | 2.329 | 0.256 | 0.092 | 480.1 | 1920.3 |
+| hybrid_encrypt | 100 MiB | 30 | 201.759 | 203.726 | 18.486 | 6.615 | 525.4 | 2101.8 |
+| hybrid_decrypt | 1 KiB | 30 | 2.150 | 2.220 | 0.261 | 0.093 | 0.5 | 2.0 |
+| hybrid_decrypt | 1 MiB | 30 | 3.352 | 3.442 | 0.348 | 0.124 | 317.9 | 1271.6 |
+| hybrid_decrypt | 100 MiB | 30 | 139.671 | 144.782 | 19.217 | 6.877 | 772.0 | 3087.9 |
 
 ### 6.6 Nhận xét: RSA so với hybrid
 
-- **RSA giải mã chậm hơn mã hóa:** Ubuntu 3072: 1.217 ms so với 0.053 ms
-  (23×); 4096: 2.659 ms so với 0.097 ms (27×). Windows: 20.8× và 26.2×.
+- **RSA giải mã chậm hơn mã hóa:** Ubuntu 3072: 1.316 ms so với 0.062 ms
+  (21,2×); 4096: 2.632 ms so với 0.092 ms (28,6×). Windows: 21,5× và 27,1×.
   Nguyên nhân là phép mũ bí mật/CRT, trong khi mã hóa dùng public exponent nhỏ.
-- **RSA-4096 chậm hơn 3072:** keygen 3.36× (Ubuntu) / 2.93× (Windows),
-  encrypt 1.83× / 1.68×, decrypt 2.19× / 2.11×. Đổi 3072 → 4096 tăng giới hạn
+- **RSA-4096 chậm hơn 3072:** keygen 2,84× (Ubuntu) / 2,78× (Windows),
+  encrypt 1,48× / 1,63×, decrypt 2,00× / 2,06×. Đổi 3072 → 4096 tăng giới hạn
   trực tiếp từ 318 lên 446 byte nhưng tăng chi phí đáng kể; 3072 là lựa chọn
   hợp lý cho bài.
-- **Ở 1 KiB, hybrid bị chi phối bởi RSA:** mã hóa 0.070 ms (Ubuntu) so với AES
-  thuần 0.002 ms, khoảng 35×; giải mã 1.297 ms so với 0.002 ms, khoảng 648×.
-  Con số giải mã gần bằng RSA decrypt 1.217 ms cộng AES.
-- **Ở 1 MiB, AES bắt đầu chiếm ưu thế:** hybrid mã hóa 1.817 ms so với AES
-  0.369 ms (4.9×); giải mã 1.674 ms so với 0.196 ms (8.5×). Chênh lệch còn lại
-  là một lần RSA wrap/unwrap cộng overhead envelope.
-- **Ở 100 MiB, gần như chỉ còn AES:** hybrid mã hóa 219.221 ms so với AES
-  150.492 ms (1.46×); giải mã 152.524 ms so với 81.777 ms (1.87×). Đây là lý do
-  thực tế dùng hybrid: RSA chỉ bảo vệ khóa, dữ liệu do AES xử lý.
+- **Ở 1 KiB, hybrid bị chi phối bởi RSA:** mã hóa 0.064 ms (Ubuntu) so với AES
+  thuần 0.001 ms, khoảng 64×; giải mã 1.253 ms so với 0.002 ms, khoảng 627×.
+  Trên Windows mức tương ứng là 32× và 717×. Con số giải mã gần bằng RSA
+  decrypt 1.316 ms cộng AES.
+- **Ở 1 MiB, AES bắt đầu chiếm ưu thế:** hybrid mã hóa 1.732 ms so với AES
+  0.272 ms (6,4×); giải mã 1.561 ms so với 0.179 ms (8,7×). Trên Windows: 1,7×
+  và 4,7×. Chênh lệch còn lại là một lần RSA wrap/unwrap cộng overhead envelope.
+- **Ở 100 MiB, gần như chỉ còn AES:** hybrid mã hóa 233.042 ms so với AES
+  163.662 ms (1,42×); giải mã 146.449 ms so với 90.621 ms (1,62×). Trên Windows:
+  1,30× và 1,56×. Đây là lý do thực tế dùng hybrid: RSA chỉ bảo vệ khóa, dữ liệu
+  do AES xử lý.
 - **Aggregate không phải latency đơn luồng:** 4 worker tăng throughput nhưng
   latency per-op ở 100 MiB tăng do tranh bộ nhớ. Báo cáo dùng per-op cho phân
   tích độ trễ và aggregate cho throughput hệ thống.
 
 ### 6.7 Vì sao symmetric crypto chiếm ưu thế
 
-AES-GCM dùng AES-NI và GHASH hardware, xử lý nhiều block song song; RSA chỉ
-xử lý một số nguyên nhỏ mỗi thao tác và private operation rất tốn kém. Ở
-100 MiB, một lần RSA unwrap (khoảng 1.2 ms) không đáng kể so với 150 ms AES;
+AES-GCM dùng AES-NI và GHASH tăng tốc phần cứng, xử lý nhiều block song song;
+RSA chỉ xử lý một số nguyên nhỏ mỗi thao tác và private operation rất tốn kém.
+Ở 100 MiB, một lần RSA unwrap (khoảng 1,3 ms) không đáng kể so với 164 ms AES;
 ở 1 KiB, một lần RSA unwrap lại lớn hơn toàn bộ AES. Đây là điểm giao nhau
 (crossover) giữa hai chi phí, và là lý do envelope encryption là thiết kế
 chuẩn.
@@ -809,13 +836,14 @@ chuẩn.
 Cùng xu hướng: RSA private > public, hybrid bị RSA chi phối ở 1 KiB và AES
 chi phối ở 100 MiB. Số tuyệt đối khác:
 
-- AES-GCM 1 MiB mã hóa: 3021.5 MB/s (Ubuntu) so với 691.5 MB/s (Windows).
-- RSA-3072 keygen: 180.2 ms (Ubuntu) so với 369.3 ms (Windows).
-- Hybrid 1 MiB mã hóa: 1.817 ms (Ubuntu) so với 2.805 ms (Windows).
+- AES-GCM 1 MiB mã hóa: 3877.6 MB/s (Ubuntu) so với 820.5 MB/s (Windows).
+- RSA-3072 keygen: 219.6 ms (Ubuntu) so với 359.3 ms (Windows).
+- Hybrid 1 MiB mã hóa: 1.732 ms (Ubuntu) so với 2.226 ms (Windows).
 
-Khác OS, compiler, OpenSSL build và power plan; Windows thiếu run-time log.
-Vì vậy không kết luận “Ubuntu nhanh hơn Windows” cho mọi cấu hình. Báo cáo chỉ
-dùng dữ liệu để kiểm tra tính nhất quán của xu hướng.
+Khác OS, compiler, OpenSSL build và power plan; cả hai nền tảng đều có
+`bench_environment.txt` cho lần đo benchmark, nhưng Windows vẫn thiếu log
+build/CTest mới. Vì vậy không kết luận “Ubuntu nhanh hơn Windows” cho mọi cấu
+hình. Báo cáo chỉ dùng dữ liệu để kiểm tra tính nhất quán của xu hướng.
 
 ### 6.9 Biểu đồ
 
@@ -844,14 +872,60 @@ bày. Lệnh tạo ở §5.
 
 ### 6.10 Độ ổn định
 
-- RSA keygen có SD/mean lớn (65% ở 3072 Ubuntu; 68% ở 4096), phản ánh prime
-  search; không nên so sánh mean keygen giữa hai lần chạy mà không có khoảng
-  tin cậy.
-- AES-GCM/hybrid ở 1 KiB có thời gian rất nhỏ; CV có thể cao nhưng sai số
-  tuyệt đối nhỏ.
-- 100 MiB có SD thấp hơn tương đối; đây là điểm ổn định nhất để so sánh.
+- CV của RSA keygen là 6% (Ubuntu) và 10% (Windows) vì mỗi dòng đã là mean
+  của 1.000 lần sinh khoá; dao động prime search nằm trong SD của từng phép.
+- CV của các case còn lại nằm trong 2–25%, trừ AES-GCM 1 KiB Ubuntu (100% do
+  giá trị mean 0,001 ms bị làm tròn ở độ phân giải ms).
+- 100 MiB không còn là điểm ổn định nhất: CV 5–16% vì chỉ 30 lần chạy và mỗi
+  lần đọc/ghi 100 MiB. 1 MiB có CV 2–12%.
 - Không có outlier được đánh dấu riêng trong summary Lab 3; báo cáo dùng
   mean/median/SD/CI như CSV cung cấp, không thêm ngưỡng outlier tự tạo.
+
+### 6.11 Bonus: so sánh GCM và CTR+HMAC
+
+Nguồn: `output/ubuntu/benchmarks/summary_ctrhmac_gcc.csv` (30 lần mỗi case,
+1 luồng, warm-up 1 s). Đây là phép đo riêng, không trộn với bảng 4 luồng ở
+§6.3–6.4.
+
+| Case (1 luồng) | 1 KiB (MB/s) | 1 MiB (MB/s) | 100 MiB (MB/s) |
+|---|---:|---:|---:|
+| AES-256-GCM encrypt | 1427.1 ± 14.1 | 7153.5 ± 25.5 | 1273.6 ± 6.6 |
+| AES-256-CTR+HMAC encrypt | 492.4 ± 6.5 | 1302.0 ± 2.6 | 708.1 ± 4.5 |
+| AES-256-GCM decrypt | 1577.6 ± 15.5 | 10000.4 ± 59.5 | 2209.9 ± 12.1 |
+| AES-256-CTR+HMAC decrypt | 485.7 ± 5.6 | 1324.7 ± 2.4 | 712.4 ± 2.9 |
+
+Tỉ lệ GCM / CTR+HMAC: 2.90× và 3.25× ở 1 KiB, 5.49× và 7.55× ở 1 MiB,
+1.80× và 3.10× ở 100 MiB (encrypt và decrypt). GCM thắng nhờ một lượt xử lý
+và tăng tốc phần cứng cho cả AES lẫn GHASH; CTR+HMAC phải chạy hai lượt và
+HMAC-SHA256 mở rộng tuần tự theo từng khối. Ở 1 KiB overhead khởi tạo chiếm
+tỉ lệ lớn; ở 100 MiB khoảng cách hẹp hơn vì cả hai bị giới hạn bởi băng thông
+bộ nhớ.
+
+Phương sai thời gian khi xác thực thất bại (payload 1 MiB, tag bị sửa một bit):
+
+| Đường giải mã | Tag hợp lệ (ms) | Sửa byte đầu (ms) | Sửa byte giữa (ms) | Sửa byte cuối (ms) |
+|---|---:|---:|---:|---:|
+| AES-256-GCM | 0.106 ± 0.001 | 0.123 ± 0.001 | 0.125 ± 0.001 | 0.125 ± 0.001 |
+| AES-256-CTR+HMAC | 0.798 ± 0.003 | 0.665 ± 0.003 | 0.662 ± 0.003 | 0.662 ± 0.002 |
+
+Hai quan sát:
+
+1. **Không phụ thuộc vị trí byte:** chênh lệch giữa first/mid/last chỉ
+   0.002 ms (GCM) và 0.003 ms (CTR+HMAC), cùng bậc với 95% CI. Kết quả khớp
+   với việc so sánh tag constant-time (`CRYPTO_memcmp` cho HMAC, đường GCM
+   của OpenSSL). Không có xu hướng “càng nhiều byte đúng càng chậm”.
+2. **Chênh lệch hợp lệ vs không hợp lệ là hiệu ứng mức thao tác:** CTR+HMAC
+   nhanh hơn khoảng 0.13 ms (17%) khi tag sai vì bỏ qua bước giải mã CTR;
+   GCM chậm hơn khoảng 0.017–0.019 ms khi tag sai. Cả hai chỉ tiết lộ tag có
+   hợp lệ hay không — thông tin mà API vốn đã trả về qua thành công/thất bại —
+   không tiết lộ nội dung tag hay bản rõ. Báo cáo không suy diễn thêm về tấn
+   công từ xa vì phép đo là cục bộ, 1 luồng, không có nhiễu mạng.
+
+![Hình 6.7 — Bonus: throughput GCM/CTR+HMAC (trái) và latency giải mã khi tag đúng/sai (phải)](output/ubuntu/benchmarks/graph/ctrhmac_bonus.png)
+
+Đồ thị sinh bằng `python3 scripts/plot_ctrhmac.py` từ
+`summary_ctrhmac_gcc.csv`; hai panel dùng chung dữ liệu với hai bảng trên,
+không chỉnh tay.
 
 ---
 
@@ -973,13 +1047,15 @@ giác an toàn sai.
 | AAD | Hỗ trợ trực tiếp | Phải đưa vào MAC |
 | Rủi ro nonce | Tái sử dụng nonce phá cả confidentiality và authenticity | Tái sử dụng counter phá confidentiality; HMAC vẫn có thể phát hiện sửa nếu MAC đúng |
 | Constant-time | Thư viện đã kiểm thử | `CRYPTO_memcmp` |
-| Hiệu năng | Có hardware acceleration | Chậm hơn, hai lượt |
-| Trạng thái trong bài | Mặc định, có benchmark | Bonus, unit test, chưa benchmark |
+| Hiệu năng | Có hardware acceleration | Chậm hơn, hai lượt; đo được 5.5×/7.5× ở 1 MiB (§6.11) |
+| Trạng thái trong bài | Mặc định, có benchmark | Bonus, unit test + benchmark + timing (§6.11) |
 
 GCM được chọn vì đơn giản, nhanh và đã được kiểm thử rộng rãi. CTR+HMAC là
 phương án dễ hiểu hơn về mặt cấu trúc, nhưng cần quản lý hai khóa và có bề
 mặt triển khai lớn hơn. Báo cáo không kết luận cái nào “an toàn hơn” tuyệt
-đối; cả hai đều phụ thuộc triển khai và cách dùng nonce.
+đối; cả hai đều phụ thuộc triển khai và cách dùng nonce. Phép đo timing ở
+§6.11 cho thấy thời gian giải mã không phụ thuộc byte tag bị sửa, nên không
+tạo thêm oracle ngoài thông tin tag đúng/sai.
 
 ### 7.9 Kịch bản sử dụng sai
 
@@ -1027,23 +1103,20 @@ Rubric từ `docs/blueprint/labs/lab3.md`: 100 điểm core + 15 điểm bonus.
 | Envelope lai đúng | 20 | 20 | Tự chuyển mode, AES-256-GCM, IV 96 bit, khóa bọc, giải mã có xác thực |
 | Quản lý và định dạng khóa | 15 | 15 | PEM + DER + metadata cho 3072/4096; từ chối khóa yếu |
 | Kiểm thử âm và xử lý lỗi an toàn | 15 | 15 | Các ca âm, không tạo output khi lỗi, thông báo giải mã chung |
-| Nghiên cứu hiệu năng | 15 | 15 | Hai nền tảng, 4 luồng, 1000/100 lần đo, CI, CSV, đồ thị |
-| Build và tài liệu đa nền tảng | 5 | 5 | Linux GCC/Clang, Windows MSVC/MinGW GCC; MinGW Clang chưa chạy lại |
+| Nghiên cứu hiệu năng | 15 | 15 | Hai nền tảng, 4 luồng, 30 lần × 1.000 phép (100 MiB: 30 × 1), CI, CSV, đồ thị |
+| Build và tài liệu đa nền tảng | 5 | 5 | Linux GCC/Clang, Windows MSVC/MinGW GCC/MinGW Clang, đều có log 5/5 + KAT 2/2 |
 | Chất lượng báo cáo | 10 | 9 | Báo cáo Markdown đầy đủ; PDF/DOCX và archive chưa có |
 | **Tổng phần chính** | **100** | **99** | |
 | Bonus: OAEP thủ công | +5 | 5 | MGF1/XOR, giải mã thủ công, tương tác hai chiều, biên và fail-closed |
-| Bonus: phân tích bảo mật lai | +10 | 8 | Phân tích TLS/envelope/forward secrecy và CTR+HMAC; chưa có timing study |
-| **Tổng cộng** | **115** | **112** | 99 phần chính + 13 bonus |
+| Bonus: phân tích bảo mật lai | +10 | 10 | Phân tích TLS/envelope/forward secrecy, so sánh CTR+HMAC, benchmark và timing khi tag sai |
+| **Tổng cộng** | **115** | **114** | 99 phần chính + 15 bonus |
 
 Lý do trừ điểm:
 
 - **Report −1:** chưa xuất PDF/DOCX và chưa có archive nộp bài.
-- **Bonus phân tích −2:** phân tích đã bao phủ TLS/forward secrecy/PQC và
-  CTR+HMAC, nhưng chưa có đo timing khi xác thực thất bại; bonus yêu cầu
-  “deeper hybrid study”, báo cáo chỉ ở mức định tính cho phần timing.
-- **Cross-platform 5/5:** MSVC và MinGW GCC có log; MinGW Clang chưa chạy lại
-  nhưng không phải yêu cầu bắt buộc của rubric. Nếu giảng viên yêu cầu đủ ba
-  toolchain Windows, điểm này có thể bị trừ.
+- **Cross-platform 5/5:** MSVC, MinGW GCC và MinGW Clang đều có log `ctest`
+  5/5 + KAT 2/2. Cả ba chưa chạy test thứ sáu `bench_ctrhmac`; đây là smoke
+  test Linux, không phải yêu cầu bắt buộc của rubric.
 
 ### 8.2 Checklist nộp bài
 
@@ -1070,9 +1143,9 @@ Lý do trừ điểm:
 | Yêu cầu | Trạng thái |
 |---|---|
 | CMake, build ngoài source | Đạt |
-| Ubuntu LTS | Đạt; GCC 15.2 + Clang 21.1.8, ctest 5/5 |
+| Ubuntu LTS | Đạt; GCC 15.2 `ctest` 6/6, Clang 21.1.8 `ctest` 5/5 (log trước smoke test mới) |
 | Windows MSVC | Đạt; ctest 5/5, KAT 2/2 |
-| Windows MinGW64 | Đạt; GCC 16.2.0, ctest 5/5 (log cũ); Clang chưa chạy lại |
+| Windows MinGW64 | Đạt; GCC 16.2.0 và Clang, ctest 5/5 + KAT 2/2 (09/12/2026) |
 | README dependency/version | Đạt; OpenSSL 4.0.x |
 | README cài đặt Windows/Linux | Đạt |
 | README build commands | Đạt |
@@ -1087,7 +1160,7 @@ Lý do trừ điểm:
 | Hybrid AES-256-GCM | Đạt |
 | KAT JSON + PASS/FAIL | Đạt |
 | Negative tests | Đạt |
-| Catch2/ctest | Đạt; 5/5 |
+| Catch2/ctest | Đạt; 6/6 |
 | Benchmark RSA + hybrid | Đạt |
 | Thống kê mean/median/SD/CI95 | Đạt |
 | So sánh Windows/Linux | Đạt; có cảnh báo |
@@ -1139,10 +1212,11 @@ minh họa cấu trúc OAEP và phương án encrypt-then-MAC mà không thay đ
 CLI mặc định.
 
 Điểm mạnh: thiết kế envelope rõ ràng, kiểm thử âm phủ các đường sửa đổi, KAT
-độc lập, benchmark đủ RSA và hybrid, phân tích bảo mật có chiều sâu. Điểm yếu:
-private key không mã hóa, không streaming, thiếu oracle thứ hai, Windows thiếu
-log, CTR+HMAC chưa benchmark. Các điểm yếu này được nêu rõ và có hướng khắc
-phục.
+độc lập, benchmark đủ RSA và hybrid, phân tích bảo mật có chiều sâu, bonus
+CTR+HMAC có cả throughput và timing. Điểm yếu: private key không mã hóa,
+không streaming, thiếu oracle thứ hai, log môi trường Windows chưa resolve hết
+trường và thiếu test `bench_ctrhmac`, report chưa
+xuất PDF. Các điểm yếu này được nêu rõ và có hướng khắc phục.
 
 ### 9.4 Việc còn lại
 
@@ -1152,9 +1226,8 @@ phục.
    byte-for-byte.
 4. **Windows run-time log** cho benchmark.
 5. **MinGW Clang** chạy lại và lưu log.
-6. **Benchmark + timing study** cho CTR+HMAC khi tag sai.
-7. **Fuzz parser** envelope/CLI.
-8. **PDF/archive** nộp bài.
+6. **Fuzz parser** envelope/CLI.
+7. **PDF/archive** nộp bài.
 
 ---
 
@@ -1207,21 +1280,28 @@ Các tỉ lệ dùng mean, không phải median; với keygen/1 KiB nên đọc 
 | Đường dẫn | Nội dung |
 |---|---|
 | `kat/oaep_vectors.json` | 2 vector OAEP-SHA256 độc lập |
-| `output/ubuntu/test_results/kat_gcc.txt` | KAT 2/2 |
+| `output/ubuntu/test_results/kat_2026-12-14.txt` | KAT 2/2 (14/12/2026) |
+| `output/ubuntu/test_results/kat_gcc.txt` | KAT 2/2 (10/11/2026) |
 | `output/ubuntu/test_results/kat_clang.txt` | KAT 2/2 |
-| `output/ubuntu/test_results/ctest_gcc.txt` | CTest 5/5 |
-| `output/ubuntu/test_results/ctest_clang.txt` | CTest 5/5 |
+| `output/ubuntu/test_results/ctest_gcc.txt` | CTest 6/6 |
+| `output/ubuntu/test_results/ctest_clang.txt` | CTest 5/5 (log trước smoke test mới) |
 | `output/ubuntu/test_results/environment.txt` | Môi trường Ubuntu, OpenSSL 4.0.2 |
 | `output/ubuntu/test_results/build_gcc.log` | Build GCC |
 | `output/ubuntu/test_results/build_clang.log` | Build Clang |
-| `output/windows/test_results/ctest_msvc.txt` | CTest 5/5 + assertion counts |
+| `output/windows/test_results/ctest_msvc.txt` | CTest 5/5 + assertion counts (10/12/2026) |
 | `output/windows/test_results/kat_msvc.txt` | KAT 2/2 |
-| `output/windows/test_results/ctest_mingw_gcc.txt` | CTest 5/5 (log cũ) |
-| `output/windows/test_results/kat_mingw_gcc.txt` | KAT 2/2 (log cũ) |
+| `output/windows/test_results/ctest_mingw_gcc.txt` | CTest 5/5 (09/12/2026, không gồm `bench_ctrhmac`) |
+| `output/windows/test_results/kat_mingw_gcc.txt` | KAT 2/2 |
+| `output/windows/test_results/ctest_mingw_clang.txt` | CTest 5/5 (09/12/2026) |
+| `output/windows/test_results/kat_mingw_clang.txt` | KAT 2/2 (09/12/2026) |
+| `output/windows/benchmarks/bench_environment.txt` | Môi trường benchmark Windows (vài trường placeholder) |
 | `output/ubuntu/benchmarks/bench_gcc.log` | Log benchmark Ubuntu |
 | `output/ubuntu/benchmarks/bench_ubuntu_gcc_rsa_hybrid.csv` | CSV per-run Ubuntu |
 | `output/ubuntu/benchmarks/summary_gcc.csv` | Thống kê Ubuntu |
-| `output/ubuntu/benchmarks/graph/*.png` | 3 biểu đồ Ubuntu |
+| `output/ubuntu/benchmarks/bench_ctrhmac_ubuntu_gcc.csv` | CSV per-run bonus GCM vs CTR+HMAC |
+| `output/ubuntu/benchmarks/summary_ctrhmac_gcc.csv` | Thống kê + timing tag sai |
+| `output/ubuntu/benchmarks/bench_ctrhmac_environment.txt` | Môi trường đo bonus |
+| `output/ubuntu/benchmarks/graph/*.png` | 4 biểu đồ Ubuntu (gồm `ctrhmac_bonus.png`) |
 | `output/windows/benchmarks/bench_windows_msvc_rsa_hybrid.csv` | CSV per-run Windows |
 | `output/windows/benchmarks/summary_msvc.csv` | Thống kê Windows |
 | `output/windows/benchmarks/graph/*.png` | 3 biểu đồ Windows |

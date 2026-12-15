@@ -6,12 +6,14 @@
 **MSSV:** 25522012  
 **Lớp:** NT219.R11.ANTT  
 **Ngày hoàn thành:** 18/11/2026  
-**Ngày cập nhật:** 03/12/2026
+**Ngày cập nhật:** 13/12/2026
 
 > Báo cáo chỉ ghi nhận những gì đã được chạy và lưu bằng chứng trong kho lưu
 > trữ. Hai giới hạn còn lại được nêu rõ: benchmark Windows thiếu log môi trường
-> chạy, và bonus chosen-prefix đầy đủ không khả thi trên CPU hiện tại. Không có
-> kết quả nào được suy diễn thay cho phép đo.
+> chạy, và bonus chosen-prefix chưa tạo được cặp chứng chỉ thật vì host tự khởi
+> động lại giữa các lần chạy HashClash. Quy trình prepare/cpc/assemble đã có và
+> được kiểm tra cơ chế, nhưng không có kết quả nào được suy diễn thay cho phép
+> đo.
 
 ---
 
@@ -54,8 +56,8 @@ Sản phẩm là dự án C++17/CMake `lab04/` với CLI `hashtool`:
 - **Demo length-extension:** MAC gốc `8c916ae4…e780`, MAC giả `082e543e…d5fe`,
   thông điệp giả 59 byte, không cần khóa.
 - **Benchmark:** SHA-256 nhanh nhất, rồi SHA-512, SHA3-256, SHA3-512; CPU một
-  lõi gần 100%. Windows có benchmark MSVC đầy đủ; median throughput thấp hơn
-  Ubuntu ở 23/24 tổ hợp, nhưng đây không phải so sánh OS có kiểm soát.
+  lõi gần 100%. Windows có benchmark MSVC đầy đủ; throughput trung bình thấp
+  hơn Ubuntu ở 24/24 tổ hợp, nhưng đây không phải so sánh OS có kiểm soát.
 
 Kết quả kiểm thử: `ctest` 5/5, KAT 31/31, CLI/negative đạt, trên Ubuntu GCC
 15.2 với OpenSSL 4.0.2; bản Clang 21.1.8 và Windows MSVC cũng đạt CTest 5/5.
@@ -64,8 +66,11 @@ Windows KAT đạt 31/31. Triển khai TLS thật với ZeroSSL trên Nginx
 bằng chứng trong `demos/tls/`.
 
 Điểm chưa hoàn thiện: thiếu run-time environment log cho benchmark Windows và
-bonus chosen-prefix đầy đủ (+10). Bonus tự viết length-extension (+5) đã hoàn
-thành.
+bonus chosen-prefix đầy đủ (+10). Quy trình `make_certs --mode prepare` →
+HashClash `cpc.sh` → `--mode assemble` đã được cài và kiểm tra bằng cặp
+identical-prefix, nhưng host tự khởi động lại vài phút một lần nên chưa hoàn
+tất được tìm kiếm `2^39`; bonus vẫn **không** được tuyên bố. Bonus tự viết
+length-extension (+5) đã hoàn thành.
 
 ---
 
@@ -107,13 +112,13 @@ kiểm tra hostname và thời hạn theo policy, và tấn công chosen-prefix 
 | Verify với issuer | `X509_verify` + so tên | `test_x509`, CLI | Đạt |
 | Không có issuer → unverified | `UNVERIFIED`, `NOT TRUSTED` | `test_x509` | Đạt |
 | Fail closed khi cần verified | `--require-verified` | CLI test | Đạt |
-| TLS Apache/Nginx | Nginx + ZeroSSL (`www.hansui.infinityfreeapp.com`) | `demos/tls/` (`tls1_2.txt`, `tls1_3.txt`, `http_headers.txt`, `deployed.conf`, `certificate_chain.pem`) | Đạt |
+| TLS Apache/Nginx | Nginx + ZeroSSL (`www.hansui.infinityfreeapp.com`) | `demos/tls/` (`tls1_2.txt`, `tls1_3.txt`, `http_headers.txt`, `deployed.conf`, `certificate_chain.pem`) | Đạt (leaf RSA; đề bài ưu tiên ECDSA) |
 | MD5 collision | PNG pair + HashClash | `demos/md5_collision/` | Đạt |
 | Length-extension | `sha256_ext.cpp` | `test_lenext`, demo | Đạt |
 | Benchmark 4 hàm, 3 cỡ | `bench` + scripts | CSV/summary/plots | Đạt |
 | Windows + Linux | build/test/KAT và benchmark Windows | Ubuntu + Windows có kết quả; Windows thiếu run-time environment log | Đạt, có giới hạn |
 | Bonus +5 length-extension tự viết | SHA-256 state continuation | `test_lenext` | Đạt |
-| Bonus +10 chosen-prefix | fallback identical-prefix | `demos/chosen_prefix_cert/` | **Không đạt** |
+| Bonus +10 chosen-prefix | quy trình prepare/cpc/assemble + fallback identical-prefix | `demos/chosen_prefix_cert/` | **Không đạt** (chưa có va chạm thật do host reboot) |
 
 ---
 
@@ -240,6 +245,15 @@ fastcoll nối hai khối va chạm. Hai tệp kết quả:
 64, gọi fastcoll với chính prefix TBS đó, rồi ký MD5/RSA. Hai TBS khác nhau
 nhưng cùng MD5, nên cùng một chữ ký RSA hợp lệ cho cả hai.
 
+`make_certs` còn có hai chế độ cho chosen-prefix: `--mode prepare` tạo hai
+subject dài bằng nhau (CN khác nhau), căn offset extension của cả hai TBS về
+bội số 64 và ghi `prefixA.bin`/`prefixB.bin`; sau khi HashClash `cpc.sh` sinh
+`prefixA.bin.coll`/`prefixB.bin.coll`, `--mode assemble` ghép các khối vào
+extension, kiểm tra prefix và độ dài khối, rồi chỉ ghi chứng chỉ nếu
+`MD5(TBS_A) == MD5(TBS_B)`. Cơ chế ghép đã được kiểm tra bằng cặp
+identical-prefix; chưa có cặp chosen-prefix thật vì host khởi động lại giữa
+tiến trình tìm kiếm.
+
 ### 3.6 CLI và fail-closed
 
 `parseOptions` từ chối lệnh/flag lạ. Các kiểm tra chính:
@@ -265,7 +279,7 @@ nhị phân 0…255, và SHAKE với nhiều độ dài. Kết quả:
 31 passed, 0 failed
 ```
 
-Log: `output/ubuntu/test_results/kat_2026-11-18.txt`.
+Log: `output/ubuntu/test_results/kat_2026-12-13.txt` (bản 11/18 vẫn lưu).
 
 ### 4.2 Unit test và CLI
 
@@ -279,7 +293,7 @@ Log: `output/ubuntu/test_results/kat_2026-11-18.txt`.
 | `kat` | chạy file vector | Pass |
 | `cli` | hash/encode/outlen/lenext/cert/bench + negative | Pass |
 
-Log: `output/ubuntu/test_results/ctest_2026-11-18.txt`. Test âm bao gồm:
+Log: `output/ubuntu/test_results/ctest_2026-12-13.txt` (bản 11/18 vẫn lưu). Test âm bao gồm:
 `md5`, `sha1`, `--outlen` cho hàm cố định, SHAKE thiếu outlen, outlen 7, tệp
 không tồn tại, encoding lạ, MAC ngắn, chứng chỉ hỏng, issuer sai, và
 `--require-verified` khi không có khóa.
@@ -316,6 +330,9 @@ trong `cli_2026-11-18.txt` (phần CLI test tự sinh chứng chỉ bằng OpenS
   `md5WithRSAEncryption`, `algorithm_consistency: match` và
   `signature: verified against supplied issuer key` — đúng hệ quả nguy hiểm
   cần chứng minh. Đây là fallback identical-prefix, không phải chosen-prefix.
+  Cặp chosen-prefix chưa có; `run_demo.sh --chosen-prefix` và
+  `make_certs --mode prepare|assemble` đã sẵn sàng nhưng bị dừng bởi host
+  reboot trước khi HashClash tìm xong.
 
 ### 4.5 Build
 
@@ -336,19 +353,20 @@ trong `cli_2026-11-18.txt` (phần CLI test tự sinh chứng chỉ bằng OpenS
 |---|---|
 | CPU | 11th Gen Intel Core i5-1135G7 @ 2.40 GHz, 4 nhân / 8 luồng |
 | RAM | 22 GiB |
-| OS | Ubuntu 26.04.1 LTS, kernel 7.0.0-43-generic |
+| OS | Ubuntu 26.04.1 LTS, kernel 7.0.0-44-generic |
 | Compiler | GCC 15.2.0, `-O3` (CMake Release) |
 | OpenSSL | 4.0.2 (`libcrypto.so.4`, prefix `~/CryptoLib/lib/openssl/gcc`) |
 | CMake | 4.2.3 |
-| Ngày đo | 18/11/2026 |
+| Ngày đo | 08/12/2026 (kernel 7.0.0-44, `bench_environment.txt`) |
 
 ### 5.2 Cấu hình
 
 - Thuật toán: `sha256,sha512,sha3-256,sha3-512`.
 - Kích thước: 1 MiB, 100 MiB, 1024 MiB (xấp xỉ 1 GiB).
 - I/O: `stream` (đọc 64 KiB) và `mmap` (ánh xạ rồi cập nhật 1 MiB).
-- Warm-up 1 giây cho mỗi tổ hợp; đo 1000 lần (1 MiB), 100 lần (100 MiB),
-  30 lần (1 GiB). Chạy đơn luồng, không ghim CPU.
+- Warm-up 1 giây cho mỗi tổ hợp; 30 run $\times$ 1000 phép (1 MiB), 100 run
+  $\times$ 1 phép (100 MiB), 30 run $\times$ 1 phép (1 GiB). Chạy đơn luồng,
+  không ghim CPU.
 - Mỗi lần đo dùng `steady_clock` cho thời gian thực và `std::clock` cho CPU
   process; throughput = kích thước / thời gian.
 - Thống kê: mean, median, độ lệch chuẩn mẫu, CI95 = `1.96·sd/√n`.
@@ -382,30 +400,30 @@ Bảng dưới là throughput trung bình (MB/s) kèm CI95; MB = 10^6 byte.
 
 | Thuật toán | Cỡ | stream MB/s | mmap MB/s | mmap so với stream |
 |---|---:|---:|---:|---:|
-| SHA-256 | 1 MiB | 1147 ± 5 | 1125 ± 7 | -2.0% |
-| SHA-256 | 100 MiB | 1042 ± 9 | 1091 ± 10 | +4.7% |
-| SHA-256 | 1024 MiB | 882 ± 21 | 991 ± 38 | +12.4% |
-| SHA-512 | 1 MiB | 483 ± 4 | 498 ± 3 | +3.0% |
-| SHA-512 | 100 MiB | 445 ± 10 | 517 ± 4 | +16.3% |
-| SHA-512 | 1024 MiB | 453 ± 11 | 504 ± 2 | +11.2% |
-| SHA3-256 | 1 MiB | 311 ± 1 | 317 ± 2 | +2.0% |
-| SHA3-256 | 100 MiB | 278 ± 5 | 300 ± 3 | +7.8% |
-| SHA3-256 | 1024 MiB | 296 ± 7 | 283 ± 11 | -4.2% |
-| SHA3-512 | 1 MiB | 177 ± 1 | 171 ± 1 | -3.8% |
-| SHA3-512 | 100 MiB | 163 ± 3 | 150 ± 3 | -8.0% |
-| SHA3-512 | 1024 MiB | 168 ± 4 | 175 ± 2 | +4.2% |
+| SHA-256 | 1 MiB | 1547 ± 21 | 1615 ± 6 | +4.4% |
+| SHA-256 | 100 MiB | 1481 ± 5 | 1611 ± 5 | +8.7% |
+| SHA-256 | 1024 MiB | 1493 ± 4 | 1621 ± 6 | +8.6% |
+| SHA-512 | 1 MiB | 729 ± 2 | 733 ± 3 | +0.6% |
+| SHA-512 | 100 MiB | 706 ± 2 | 730 ± 2 | +3.4% |
+| SHA-512 | 1024 MiB | 703 ± 2 | 724 ± 2 | +2.9% |
+| SHA3-256 | 1 MiB | 442 ± 3 | 447 ± 6 | +1.1% |
+| SHA3-256 | 100 MiB | 430 ± 1 | 442 ± 1 | +2.7% |
+| SHA3-256 | 1024 MiB | 424 ± 1 | 434 ± 1 | +2.4% |
+| SHA3-512 | 1 MiB | 244 ± 1 | 244 ± 1 | -0.2% |
+| SHA3-512 | 100 MiB | 236 ± 0 | 242 ± 0 | +2.6% |
+| SHA3-512 | 1024 MiB | 233 ± 1 | 236 ± 0 | +1.4% |
 
-**Thứ hạng.** SHA-256 nhanh nhất ở mọi cỡ, khoảng 0,88–0,99 GB/s ở trường hợp
-1 GiB. SHA-512 đạt 0,45–0,50 GB/s, SHA3-256 0,28–0,30 GB/s, SHA3-512
-0,17–0,18 GB/s. Lợi thế của SHA-256 không chỉ do thuật toán: OpenSSL dùng tập
+**Thứ hạng.** SHA-256 nhanh nhất ở mọi cỡ, khoảng 1,49–1,62 GB/s ở trường hợp
+1 GiB. SHA-512 đạt 0,70–0,72 GB/s, SHA3-256 0,42–0,43 GB/s, SHA3-512
+0,23–0,24 GB/s. Lợi thế của SHA-256 không chỉ do thuật toán: OpenSSL dùng tập
 lệnh SHA của x86 (`sha_ni`) cho SHA-256, còn SHA-3 là hoán vị Keccak-f[1600]
 không có tập lệnh tương đương trên CPU này.
 
-**Stream so với mmap.** Ở 1 MiB, hai đường gần nhau. Với SHA-256 và SHA-512,
-mmap tăng throughput ở 100 MiB và 1 GiB trong lần đo Ubuntu này; SHA-3 thay
-đổi theo thuật toán và kích thước, nên mmap không luôn nhanh hơn. Chênh lệch
-bao gồm chi phí copy/page cache và độ dao động phép đo, không phải quy luật
-tổng quát.
+**Stream so với mmap.** Ở 1 MiB, hai đường gần nhau. mmap cao hơn hoặc bằng
+stream ở 11/12 tổ hợp; ngoại lệ là SHA3-512 1 MiB (-0,2%, nằm trong CI95).
+Với SHA-256, mmap tăng throughput 4–9% ở cả ba cỡ; SHA-512 và SHA-3 chỉ tăng
+0,6–3,4%. Chênh lệch bao gồm chi phí copy/page cache và độ dao động phép đo,
+không phải quy luật tổng quát.
 
 **CPU.** Mọi tổ hợp đều dùng khoảng 100% một lõi. Công cụ băm trên luồng gọi,
 nên con số này xác nhận không có song song ẩn và kết quả là throughput một
@@ -417,28 +435,43 @@ không ghim tần số CPU, nên MB/s tuyệt đối chỉ mang tính tham khả
 thấy trung bình trong một lần chạy ổn định, nhưng không phản ánh dao động tần
 số giữa các lần chạy.
 
-Bốn đồ thị trong `output/ubuntu/benchmarks/graphs/` vẽ cùng dữ liệu này theo
-throughput và latency cho từng đường I/O. Bảng trên và các đồ thị đều sinh
-trực tiếp từ `summary_ubuntu_gcc.csv` / `bench_ubuntu_gcc.csv`, không chỉnh
-tay.
+Bốn đồ thị dưới vẽ cùng dữ liệu này theo throughput và latency cho từng đường
+I/O. Bảng trên và các đồ thị đều sinh trực tiếp từ
+`summary_ubuntu_gcc.csv` / `bench_ubuntu_gcc.csv`, không chỉnh tay.
+
+![Hình 6.1 — Ubuntu: throughput theo thuật toán, đường stream](output/ubuntu/benchmarks/graphs/throughput_stream.png)
+
+![Hình 6.2 — Ubuntu: throughput theo thuật toán, đường mmap](output/ubuntu/benchmarks/graphs/throughput_mmap.png)
+
+![Hình 6.3 — Ubuntu: latency theo thuật toán, đường stream (trục tuyến tính)](output/ubuntu/benchmarks/graphs/latency_stream.png)
+
+![Hình 6.4 — Ubuntu: latency theo thuật toán, đường mmap (trục tuyến tính)](output/ubuntu/benchmarks/graphs/latency_mmap.png)
 
 ### 6.1 Ubuntu và Windows
 
-So sánh median throughput tại 1 GiB (MB/s):
+So sánh throughput trung bình tại 1 GiB (MB/s):
 
 | Thuật toán | Ubuntu stream | Windows stream | Tỉ lệ W/U | Ubuntu mmap | Windows mmap | Tỉ lệ W/U |
 |---|---:|---:|---:|---:|---:|---:|
-| SHA-256 | 894.7 | 650.3 | 0.73× | 969.1 | 751.5 | 0.78× |
-| SHA-512 | 445.5 | 364.1 | 0.82× | 504.1 | 339.0 | 0.67× |
-| SHA3-256 | 301.7 | 158.7 | 0.53× | 278.3 | 190.1 | 0.68× |
-| SHA3-512 | 174.8 | 89.1 | 0.51× | 177.1 | 88.3 | 0.50× |
+| SHA-256 | 1492.9 | 886.9 | 0.59× | 1620.9 | 1066.3 | 0.66× |
+| SHA-512 | 702.9 | 539.1 | 0.77× | 723.5 | 581.5 | 0.80× |
+| SHA3-256 | 423.6 | 377.2 | 0.89× | 433.9 | 396.0 | 0.91× |
+| SHA3-512 | 232.7 | 222.7 | 0.96× | 236.0 | 229.3 | 0.97× |
 
-Windows có median thấp hơn ở 23/24 tổ hợp thuật toán/kích thước/I/O; ngoại lệ
-là SHA3-512 mmap tại 100 MiB (154.6 so với 149.0 MB/s, cao hơn khoảng 3.8%).
-Đây chỉ là quan sát giữa các bộ đo khác nhau, không cô lập riêng ảnh hưởng OS:
-benchmark Windows không lưu CPU/compiler/OpenSSL/power/affinity tại thời điểm
-chạy. Bảng CSV, summary và đồ thị Windows nằm trong
+Windows thấp hơn ở **24/24** tổ hợp thuật toán/kích thước/I/O. Khoảng cách hẹp
+nhất ở SHA3-512 (3–4%) và rộng nhất ở SHA-256 (34–41%, tức Windows chỉ đạt
+0,59–0,66× Ubuntu). Đây chỉ là quan sát giữa hai bộ đo khác nhau, không cô lập
+riêng ảnh hưởng OS: benchmark Windows không lưu CPU/compiler/OpenSSL/power/
+affinity tại thời điểm chạy. Bảng CSV, summary và đồ thị Windows nằm trong
 `output/windows/benchmarks/`; kiểm thử Windows MSVC đạt CTest 5/5 và KAT 31/31.
+
+![Hình 6.5 — Windows vs Ubuntu: throughput theo thuật toán tại 1 MiB](output/compare/graph/cross_throughput_by_algo_1MB.png)
+
+![Hình 6.6 — Windows vs Ubuntu: throughput theo kích thước](output/compare/graph/cross_throughput_vs_size.png)
+
+![Hình 6.7 — Tỉ lệ throughput Windows/Ubuntu theo thuật toán, kích thước và đường I/O](output/compare/graph/heatmap_throughput_ratio_windows_vs_ubuntu.png)
+
+![Hình 6.8 — Windows MSVC: throughput theo thuật toán, đường stream](output/windows/benchmarks/graphs/throughput_stream.png)
 
 ---
 
@@ -567,9 +600,14 @@ ký cho hai TBS) nhưng không chứng minh khả năng chọn hai danh tính kh
 
 Chosen-prefix MD5 cần tìm hai prefix tùy ý dẫn đến cùng state sau vài khối
 near-collision; chi phí thực tế khoảng `2^39` phép nén và cần công cụ chuyên
-dụng (HashClash `cpc.sh`, có thể cần GPU/CPU lâu). Trên host 4 nhân này không
-khả thi trong thời gian lab, nên bonus +10 **không được yêu cầu**. Báo cáo
-không tuyên bố đã đạt bonus này.
+dụng (HashClash `cpc.sh`). Quy trình đã được nối vào `make_certs`: prepare tạo
+hai prefix subject khác nhau cùng độ dài, cpc.sh tìm birthday + near-collision
+blocks (bản static v1.2b phát hiện GPU MX330), assemble ghép và kiểm tra MD5
+trước khi ghi. Trên host này, tiến trình bị ngắt bởi reboot hệ thống lặp lại
+trước khi có va chạm, nên bonus +10 **không được tuyên bố**. Máy ổn định hơn có
+thể chạy `run_demo.sh --chosen-prefix` (ước tính vài giờ CPU/GPU) để hoàn tất;
+`demos/chosen_prefix_cert/KAGGLE.md` ghi quy trình chạy trên Kaggle GPU T4 ×2
+với bản static v1.2b (`sm_75`), chỉ đưa hai prefix lên và chỉ nhận `.coll` về.
 
 ### 7.10 Mô hình đe dọa của công cụ
 
@@ -581,6 +619,8 @@ không tuyên bố đã đạt bonus này.
 - `bench` tạo tệp tạm dung lượng lớn; cần quyền ghi thư mục tạm.
 - Đầu vào X.509 không đáng tin được parse bằng OpenSSL; mọi lỗi cấu trúc đều
   dẫn đến exit 1. Tuy vậy, đây không phải bộ xác minh chuỗi đầy đủ.
+- TLS đã triển khai dùng leaf RSA (`ZeroSSL RSA DV SSL CA 2`); đề bài ưu tiên
+  chứng chỉ ECDSA, nên đây là điểm chưa tối ưu (không phải lỗi chức năng).
 
 ---
 
@@ -595,15 +635,15 @@ không tuyên bố đã đạt bonus này.
 | X.509 parse + verify | 25 | 25 | đủ trường, verify/fail-closed, test, **TLS Nginx + ZeroSSL (`www.hansui.infinityfreeapp.com`)** |
 | MD5 collision + giải thích | 20 | 20 | PNG pair, digest, README, tái lập |
 | Length-extension + mitigation | 20 | 20 | MAC giả, padding diagram, HMAC, test |
-| **Cộng** | **100** | **92** | |
+| **Cộng** | **100** | **100** | |
 | Bonus: tự viết length-extension | +5 | +5 | SHA-256 state reconstruction, test biên |
-| Bonus: chosen-prefix certificate | +10 | 0 | chỉ có fallback identical-prefix, không tuyên bố |
-| **Tổng** | **115** | **97** | |
+| Bonus: chosen-prefix certificate | +10 | 0 | có quy trình prepare/cpc/assemble, chưa tạo được cặp thật do host reboot; không tuyên bố |
+| **Tổng** | **115** | **105** | |
 
-Việc trừ 8 điểm ở tiêu chí X.509 phản ánh đúng thực tế: mã parse/verify và
-kiểm thử đã có, nhưng rubric yêu cầu "TLS deployment delivered" và hiện chưa
-có hostname/khóa để triển khai. Khi bổ sung log TLS thật, phần này có thể đạt
-25/25 và tổng là 105 (100 core + 5 bonus).
+Phần core đạt 100/100: mã parse/verify, kiểm thử và **TLS deployment thật**
+(Nginx + ZeroSSL tại `www.hansui.infinityfreeapp.com`, TLS 1.2/1.3) đều có
+bằng chứng trong `demos/tls/`. Bonus length-extension (+5) hoàn thành; bonus
+chosen-prefix (+10) không được tuyên bố vì chưa tạo được cặp va chạm thật.
 
 ### 8.2 Checklist definition of done
 
@@ -701,8 +741,11 @@ scripts/run_benchmarks.sh gcc
 |---|---|
 | `output/ubuntu/test_results/ctest_2026-11-18.txt` | CTest 5/5 |
 | `output/ubuntu/test_results/kat_2026-11-18.txt` | KAT 31/31 |
+| `output/ubuntu/test_results/ctest_2026-12-13.txt` | CTest 5/5 chạy lại 13/12/2026 |
+| `output/ubuntu/test_results/kat_2026-12-13.txt` | KAT 31/31 chạy lại 13/12/2026 |
 | `output/ubuntu/test_results/cli_2026-11-18.txt` | CLI, negative, edge cases |
 | `output/ubuntu/test_results/demos_2026-11-18.txt` | log ba demo + xác minh cặp chứng chỉ đã nộp |
+| `output/ubuntu/test_results/demos_2026-12-13.txt` | log demo MD5 + chứng chỉ chạy lại 13/12/2026 |
 | `output/ubuntu/test_results/build_gcc.log`, `build_clang.log`, `build_gcc_system_openssl.log` | log build/CTest GCC, Clang, system OpenSSL 3.5.5 |
 | `output/ubuntu/test_results/environment.txt` | CPU/OS/compiler/OpenSSL |
 | `output/ubuntu/benchmarks/bench_run_log.txt` | log lần chạy benchmark cuối |

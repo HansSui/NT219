@@ -17,7 +17,7 @@ endif()
 find_package(Threads REQUIRED)
 message(STATUS "OpenSSL: ${OPENSSL_VERSION}")
 
-add_library(rsacore STATIC
+add_library(rsacore
     src/rsa.cpp
     src/hybrid.cpp
 )
@@ -64,6 +64,10 @@ if(BUILD_TESTING)
         add_test(NAME cli COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_test.sh"
                  $<TARGET_FILE:rsatool>)
     endif()
+
+    add_test(NAME bench_ctrhmac COMMAND rsatool bench --cases ctrhmac
+             --runs-small 1 --runs-large 1 --ops-small 1 --ops-large 1 --warmup 0
+             --out "${CMAKE_CURRENT_BINARY_DIR}/bench_ctrhmac_smoke.csv")
 endif()
 
 install(TARGETS rsatool rsacore RUNTIME DESTINATION bin LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)

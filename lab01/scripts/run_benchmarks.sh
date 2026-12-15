@@ -15,8 +15,13 @@ else
     compiler="${COMPILER_NAME:-custom}"
 fi
 if [[ ! -x "$tool" ]]; then
-    echo "missing executable: $tool (build it first)" >&2
-    exit 1
+    if [[ "$compiler" == "gcc" || "$compiler" == "clang" ]]; then
+        echo "missing executable: $tool (building)"
+        "$root/scripts/build_linux.sh" "$compiler"
+    else
+        echo "missing executable: $tool (build it first)" >&2
+        exit 1
+    fi
 fi
 
 runs="${RUNS:-50}"

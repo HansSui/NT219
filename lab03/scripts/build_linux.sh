@@ -10,25 +10,59 @@ case "$compiler" in
     *)     echo "usage: $0 [gcc|clang]" >&2; exit 1 ;;
 esac
 
-# Lab 3 requires OpenSSL 4.0.x or newer. Use OPENSSL_ROOT_DIR when set,
-# otherwise auto-detect the local 4.0.x install if present.
+# Lab 3 requires OpenSSL 4.0.x or newer. Prefer the global install and only
+# fall back to a course prefix when the global OpenSSL is too old.
+need="4.0.0"
+version_ge() { [[ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1)" == "$1" ]]; }
+global_ok=0
+
+if [[ -n "${OPENSSL_ROOT_DIR:-}" ]] &&
+   ! grep -Eq 'OPENSSL_VERSION_STR "([4-9]\.)' \
+        "$OPENSSL_ROOT_DIR/include/openssl/opensslv.h" 2>/dev/null; then
+    echo "ignoring OPENSSL_ROOT_DIR=$OPENSSL_ROOT_DIR (lab needs OpenSSL >= 4.0)" >&2
+    unset OPENSSL_ROOT_DIR
+fi
 if [[ -z "${OPENSSL_ROOT_DIR:-}" ]]; then
-    for candidate in "$HOME/CryptoLib/lib/openssl/gcc" /usr/local /opt/openssl; do
-        if [[ -f "$candidate/include/openssl/evp.h" ]] &&
-           grep -Eq 'OPENSSL_VERSION_STR "4\.0\.[0-9]+"' "$candidate/include/openssl/opensslv.h"; then
+    global_ver="$(pkg-config --modversion openssl 2>/dev/null || true)"
+    if [[ -z "$global_ver" ]] && command -v openssl >/dev/null 2>&1; then
+        global_ver="$(openssl version | awk '{print $2}')"
+    fi
+    if [[ -n "$global_ver" ]] && version_ge "$need" "$global_ver"; then
+        global_ok=1
+        echo "using global OpenSSL $global_ver"
+    fi
+fi
+if [[ -z "${OPENSSL_ROOT_DIR:-}" && "$global_ok" -eq 0 ]]; then
+    for candidate in /usr/local /opt/openssl "$HOME/CryptoLib/lib/openssl/gcc"; do
+        hdr="$candidate/include/openssl/opensslv.h"
+        [[ -f "$hdr" ]] || continue
+        ver="$(sed -n 's/.*OPENSSL_VERSION_STR "\([0-9.]*\)".*/\1/p' "$hdr" | head -n1)"
+        if [[ -n "$ver" ]] && version_ge "$need" "$ver"; then
             OPENSSL_ROOT_DIR="$candidate"
             break
         fi
     done
 fi
-if [[ -z "${OPENSSL_ROOT_DIR:-}" ]]; then
-    echo "OpenSSL 4.0.x not found; set OPENSSL_ROOT_DIR=/path/to/openssl" >&2
+if [[ -z "${OPENSSL_ROOT_DIR:-}" && "$global_ok" -eq 0 ]]; then
+    echo "OpenSSL $need not found; install it globally or set OPENSSL_ROOT_DIR" >&2
     exit 1
 fi
 
 build="$root/build/ubuntu-$compiler"
-args=(-S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$cxx"
-      -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR")
+# A stale cache keeps the old OpenSSL libraries; drop it when they moved.
+if [[ -f "$build/CMakeCache.txt" ]]; then
+    cached="$(sed -n 's/^OPENSSL_CRYPTO_LIBRARY:FILEPATH=//p' "$build/CMakeCache.txt" | head -n1)"
+    want="${OPENSSL_ROOT_DIR:-}"
+    if [[ -n "$cached" ]] &&
+       { [[ -n "$want" && "$cached" != "$want/"* ]] ||
+         [[ -z "$want" && "$cached" == "$HOME"/* ]]; }; then
+        rm -f "$build/CMakeCache.txt"
+    fi
+fi
+args=(-S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$cxx")
+if [[ -n "${OPENSSL_ROOT_DIR:-}" ]]; then
+    args+=(-DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR")
+fi
 cmake "${args[@]}"
 cmake --build "$build" -j "${JOBS:-$(nproc)}"
 (cd "$build" && ctest --output-on-failure)

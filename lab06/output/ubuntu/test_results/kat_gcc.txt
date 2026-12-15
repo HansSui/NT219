@@ -1,0 +1,3 @@
+PASS ML-DSA-44 deterministic FIPS 204 regression (OpenSSL 4.0.2)
+PASS ML-KEM-512 deterministic FIPS 203 regression (OpenSSL 4.0.2)
+2/2 KAT vectors passed

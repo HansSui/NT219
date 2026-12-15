@@ -1,12 +1,13 @@
 # Lab 5 — Benchmark method and matrix
 
-No benchmark results are committed yet. The scripts are ready; run them on the
-target machine and commit the generated CSV, summary and plots under
-`output/<platform>/benchmarks/`.
+Ubuntu results are committed under `output/ubuntu/benchmarks/`; the Windows
+scripts exist but were not run here. The report prose is intentionally left for
+later.
 
 ## What is measured
 
-`sigtool bench` times one operation per sample with `std::chrono::steady_clock`:
+`sigtool bench` times `--ops` operations per sample with
+`std::chrono::steady_clock` and reports the per-operation time:
 
 | Algorithm | Operations | Message sizes |
 |---|---|---|
@@ -14,7 +15,7 @@ target machine and commit the generated CSV, summary and plots under
 | ECDSA-P384/SHA-384 | keygen, sign, verify | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
 | RSA-PSS-3072/SHA-256/salt-32 | keygen, sign, verify | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
 
-Key generation is measured separately at a smaller repeat count. Sign and
+Key generation is measured separately at 30 runs of one operation. Sign and
 verify use one freshly generated key per algorithm and a fixed message of each
 size. All measurements use the EVP implementation (the default); the formula
 path is not benchmarked because it is a correctness/bonus path, not a
@@ -23,11 +24,12 @@ production implementation.
 The raw CSV schema is:
 
 ```
-algo,operation,size_bytes,run,elapsed_ms,ops_per_sec
+algo,operation,size_bytes,run,ops,elapsed_ms,ops_per_sec
 ```
 
-Each row is one timed operation, so the summary can compute mean, median,
-standard deviation and a 95% confidence interval.
+Each row is one run containing `ops` operations; `elapsed_ms` is the average
+per operation in that run. The summary computes mean, median, standard
+deviation and a 95% confidence interval across runs.
 
 ## Protocol
 
@@ -37,17 +39,21 @@ Defaults chosen by `scripts/run_benchmarks.sh`:
 - Single-threaded; the harness has no worker pool.
 - CPU affinity `PIN_CPU=0` by default (disable with `PIN_CPU=none`).
 - 1.0 s warm-up per case (`WARMUP`).
-- 1000 sign and verify operations per size (`RUNS`).
-- 50 key-generation operations (`RUNS_KEYGEN`).
+- 30 runs per case (`RUNS`), 30 keygen runs (`RUNS_KEYGEN`).
+- 1000 operations per run for every benchmarked size (≤ 8 MiB; `OPS`); sizes
+  above 8 MiB use 1 operation per run. Key generation uses 1 operation per run.
 
-The course protocol asks for roughly 1000 operations per block and a 1–2 s
-warm-up; the keygen count is lower because 3072-bit RSA key generation is
-expensive. Report the actual counts with the results.
+This matches the Lab 2/Lab 6 operation-count rule. The actual counts are
+recorded in `output/ubuntu/benchmarks/bench_environment.txt` and the `ops`
+column of the CSV.
+
+The committed 2026-12-12 8 MiB rows were measured before this threshold change
+(they used 1 op/run). Rerun `scripts/run_benchmarks.sh` before quoting them.
 
 ```bash
 cd lab05
 scripts/run_benchmarks.sh gcc
-# or: RUNS=1000 RUNS_KEYGEN=50 WARMUP=1.0 PIN_CPU=0 scripts/run_benchmarks.sh gcc
+# or: RUNS=30 RUNS_KEYGEN=30 OPS=1000 WARMUP=1.0 PIN_CPU=0 scripts/run_benchmarks.sh gcc
 ```
 
 Outputs:
@@ -55,6 +61,7 @@ Outputs:
 ```
 output/ubuntu/benchmarks/bench_ubuntu_gcc_signatures.csv
 output/ubuntu/benchmarks/summary_gcc.csv
+output/ubuntu/benchmarks/bench_environment.txt
 output/ubuntu/benchmarks/graph/sign_latency.png
 output/ubuntu/benchmarks/graph/verify_latency.png
 output/ubuntu/benchmarks/graph/keygen_latency.png
@@ -72,7 +79,7 @@ scripts\run_benchmarks.bat msvc
 writes one row per group with:
 
 ```
-runs, elapsed_{mean,median,sd,ci95}_ms, ops_{mean,median,sd,ci95}
+runs, ops, elapsed_{mean,median,sd,ci95}_ms, ops_{mean,median,sd,ci95}
 ```
 
 `scripts/plot_bench.py` reads the raw CSV and writes:

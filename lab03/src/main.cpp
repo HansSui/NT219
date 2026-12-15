@@ -35,9 +35,10 @@ struct Options {
     std::string encode;
     std::string decode;
     std::string katPath;
+    std::string cases = "default";
     int bits = 3072;
-    int runsRsa = 1000;
-    int runsSmall = 1000;
+    int runsRsa = 30;
+    int runsSmall = 30;
     int runsLarge = 100;
     int opsRsa = 1000;
     int opsSmall = 1000;
@@ -61,7 +62,8 @@ Usage:
                   [--label STRING] [--encode hex|base64|raw] [--verbose]
   rsatool decrypt --in FILE | --text STRING --priv KEY --out FILE
                   [--label STRING] [--decode hex|base64|raw] [--verbose]
-  rsatool bench   [--runs-rsa N] [--runs-small N] [--runs-large N]
+  rsatool bench   [--cases default|ctrhmac]
+                  [--runs-rsa N] [--runs-small N] [--runs-large N]
                   [--ops-rsa N] [--ops-small N] [--ops-large N]
                   [--threads N] [--warmup SECONDS] [--out CSV] [--verbose]
                   [--runs N  (sets all three run counts)]
@@ -145,10 +147,15 @@ Options parseOptions(int argc, char** argv) {
         else if (arg == "--threads") options.threads = parseInt(value("--threads"), "--threads");
         else if (arg == "--warmup") options.warmup = parseDouble(value("--warmup"), "--warmup");
         else if (arg == "--kat") options.katPath = value("--kat");
+        else if (arg == "--cases") options.cases = value("--cases");
         else if (arg == "--verbose") options.verbose = true;
         else if (arg == "--help" || arg == "-h") options.command = "help";
         else throw std::runtime_error("unknown option: " + arg);
     }
+    if (options.cases != "default" && options.cases != "ctrhmac")
+        throw std::runtime_error("--cases must be default or ctrhmac");
+    if (options.command != "bench" && options.cases != "default")
+        throw std::runtime_error("--cases is only valid with bench");
     return options;
 }
 
@@ -356,6 +363,80 @@ void commandBench(const Options& options) {
                                       << " size=" << size << " threads=" << threads
                                       << " runs=" << runs << " ops=" << ops << " done\n";
     };
+
+    if (options.cases == "ctrhmac") {
+        const std::string gcmKey = randomBytes(32);
+        const std::string gcmIv = randomBytes(12);
+        const std::string macKey = randomBytes(64);
+        const std::string macIv = randomBytes(16);
+        for (std::size_t size : {static_cast<std::size_t>(1024),
+                                 static_cast<std::size_t>(1048576),
+                                 static_cast<std::size_t>(104857600)}) {
+            const int runs = size >= static_cast<std::size_t>(104857600)
+                ? options.runsLarge : options.runsSmall;
+            const int ops = size >= static_cast<std::size_t>(104857600)
+                ? options.opsLarge : options.opsSmall;
+            const std::string data(size, 'x');
+            std::string gcmTag;
+            measure("aes_gcm", 256, size, runs, ops, [&](int) {
+                std::string tag;
+                (void)hybrid::aesGcmEncrypt(gcmKey, gcmIv, "", data, tag);
+            });
+            const std::string gcmCiphertext = hybrid::aesGcmEncrypt(gcmKey, gcmIv, "", data, gcmTag);
+            measure("aes_gcm_decrypt", 256, size, runs, ops, [&](int) {
+                (void)hybrid::aesGcmDecrypt(gcmKey, gcmIv, "", gcmCiphertext, gcmTag);
+            });
+            std::string macTag;
+            const std::string macCiphertext = hybrid::aesCtrHmacEncrypt(macKey, macIv, "", data, macTag);
+            measure("aes_ctr_hmac_encrypt", 256, size, runs, ops, [&](int) {
+                std::string tag;
+                (void)hybrid::aesCtrHmacEncrypt(macKey, macIv, "", data, tag);
+            });
+            measure("aes_ctr_hmac_decrypt", 256, size, runs, ops, [&](int) {
+                (void)hybrid::aesCtrHmacDecrypt(macKey, macIv, "", macCiphertext, macTag);
+            });
+        }
+        // Failure-path study: same 1 MiB payload; valid tag vs a one-bit flip at
+        // the first, middle and last tag byte.
+        const std::size_t timingSize = 1048576;
+        const std::string timingData(timingSize, 'x');
+        std::string gcmTag, macTag;
+        const std::string gcmCiphertext = hybrid::aesGcmEncrypt(gcmKey, gcmIv, "", timingData, gcmTag);
+        const std::string macCiphertext = hybrid::aesCtrHmacEncrypt(macKey, macIv, "", timingData, macTag);
+        auto flip = [](const std::string& tag, std::size_t position) {
+            std::string copy = tag;
+            copy[position] ^= 1;
+            return copy;
+        };
+        measure("aes_gcm_decrypt_valid", 256, timingSize, options.runsSmall, options.opsSmall, [&](int) {
+            (void)hybrid::aesGcmDecrypt(gcmKey, gcmIv, "", gcmCiphertext, gcmTag);
+        });
+        for (const char* where : {"first", "mid", "last"}) {
+            const std::size_t position = std::string(where) == "first" ? 0
+                : std::string(where) == "mid" ? gcmTag.size() / 2 : gcmTag.size() - 1;
+            const std::string bad = flip(gcmTag, position);
+            measure(std::string("aes_gcm_decrypt_bad_tag_") + where, 256, timingSize,
+                    options.runsSmall, options.opsSmall, [&](int) {
+                try { (void)hybrid::aesGcmDecrypt(gcmKey, gcmIv, "", gcmCiphertext, bad); }
+                catch (const std::exception&) {}
+            });
+        }
+        measure("aes_ctr_hmac_decrypt_valid", 256, timingSize, options.runsSmall, options.opsSmall, [&](int) {
+            (void)hybrid::aesCtrHmacDecrypt(macKey, macIv, "", macCiphertext, macTag);
+        });
+        for (const char* where : {"first", "mid", "last"}) {
+            const std::size_t position = std::string(where) == "first" ? 0
+                : std::string(where) == "mid" ? macTag.size() / 2 : macTag.size() - 1;
+            const std::string bad = flip(macTag, position);
+            measure(std::string("aes_ctr_hmac_decrypt_bad_tag_") + where, 256, timingSize,
+                    options.runsSmall, options.opsSmall, [&](int) {
+                try { (void)hybrid::aesCtrHmacDecrypt(macKey, macIv, "", macCiphertext, bad); }
+                catch (const std::exception&) {}
+            });
+        }
+        writeCsv(options, rows);
+        return;
+    }
 
     for (int bits : {3072, 4096}) {
         measure("rsa_keygen", bits, 0, options.runsRsa, options.opsRsa,

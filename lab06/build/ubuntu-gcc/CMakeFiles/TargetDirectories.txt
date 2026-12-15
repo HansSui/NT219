@@ -1,0 +1,13 @@
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/pqcore.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/pqtool.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/test_mldsa.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/test_mlkem.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/test_pqcert.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/test_negative.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/test.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/edit_cache.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/rebuild_cache.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/list_install_components.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/install.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/install/local.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/install/strip.dir

@@ -18,9 +18,10 @@ incomplete, **Missing** = not present, **Not verified** = no evidence here.
 The Lab 3 implementation meets the functional brief: RSA-3072/4096 OAEP with
 SHA-256 and an optional label, PEM/DER/metadata key output, automatic
 AES-256-GCM hybrid envelope, fail-closed negative tests, and a complete
-benchmark matrix. The 2026-11-10 regrade is **99/100 core** plus **13/15
-optional bonus** (manual OAEP +5, hybrid analysis 8/10). The unscored gaps are
-submission work (PDF/archive) and a MinGW Clang rerun, not a broken RSA or
+benchmark matrix. The 2026-12-13 update is **99/100 core** plus **15/15
+optional bonus** (manual OAEP +5, hybrid analysis 10/10 with the CTR+HMAC
+throughput and tag-failure timing study). The unscored gaps are submission work
+(PDF/archive) and Windows' missing `bench_ctrhmac` test, not a broken RSA or
 envelope path.
 
 Two real documentation defects were fixed in this pass: the report/benchmark
@@ -32,11 +33,11 @@ hybrid-vs-AES comparison.
 
 | Check | Ubuntu | Windows |
 |---|---|---|
-| Build and `ctest` | Pass, 5/5 (GCC 15.2; committed Clang log also 5/5) | Pass, 5/5 (MSVC 2026-11-10; MinGW GCC 2026-11-09) |
-| CLI KAT | `2 passed, 0 failed` (GCC and Clang logs) | `2 passed, 0 failed` (MSVC + MinGW GCC) |
-| Unit/negative tests | OAEP 36/9; hybrid 36/6; negative 20/5 (current GCC run; committed ctest log has no counts) | MSVC OAEP 36/9; hybrid 36/6; negative 20/5; MinGW GCC 24/7, 27/5, 20/5 (predates the two new tests) |
+| Build and `ctest` | Pass, 6/6 (GCC 15.2; committed Clang log 5/5 predates the new smoke test) | Pass, 5/5 (MSVC 2026-12-10; MinGW GCC and Clang 2026-12-09) |
+| CLI KAT | `2 passed, 0 failed` (GCC and Clang logs) | `2 passed, 0 failed` (MSVC + MinGW GCC + MinGW Clang) |
+| Unit/negative tests | OAEP 36/9; hybrid 36/6; negative 20/5 (current GCC run; committed ctest log has no counts) | MSVC and MinGW GCC/Clang: OAEP 36/9; hybrid 36/6; negative 20/5 |
 | CLI negative suite | Pass (label, wrong key, tampered payload/header, malformed input) | Pass (`cli_test.cmake`) |
-| Benchmark data | 18-case CSV, summary, 3 plots (1000/1000/100, 4 threads) | 18-case CSV, summary, 3 plots |
+| Benchmark data | 18-case CSV, summary, 3 plots (30 × 1000 ops; 100 MiB 30 × 1; 4 threads) | 18-case CSV, summary, 3 plots |
 | Docs vs evidence | Tables now match `summary_gcc.csv` | N/A |
 
 Ubuntu commands used:
@@ -58,7 +59,7 @@ scripts/build_linux.sh gcc
 | L3-04 | Report/BENCHMARKS tables disagreed with the committed CSV | Report quality | Fixed 2026-11-09 | N/A | Closed |
 | L3-05 | Line plots obscured the required comparisons | Performance plots | Fixed 2026-11-09 | N/A | Closed |
 | L3-06 | Manual OAEP padding bonus not implemented | Bonus +5 | Fixed 2026-11-10 | Fixed 2026-11-10 | Closed |
-| L3-07 | Hybrid security analysis is partial | Bonus +10 | Partial (8/10) | N/A | Optional |
+| L3-07 | Hybrid security analysis is partial | Bonus +10 | Fixed 2026-12-13 (10/10) | N/A | Closed |
 
 ### L3-01 - Windows build, tests and KAT (fixed 2026-11-10)
 
@@ -68,12 +69,13 @@ OpenSSL 4.0.x or newer. It now saves the CTest log and a KAT log under
 
 Committed Windows evidence:
 
-- `ctest_msvc.txt`: 5/5 passed (MSVC 19.51, 2026-11-10), OAEP 36/9, hybrid
+- `ctest_msvc.txt`: 5/5 passed (MSVC 19.51, 2026-12-10), OAEP 36/9, hybrid
   36/6, negative 20/5, KAT 2/2, CLI all passed.
 - `kat_msvc.txt`: `2 passed, 0 failed`.
-- `ctest_mingw_gcc.txt` and `kat_mingw_gcc.txt`: 5/5 and 2/2 (MinGW GCC,
-  2026-11-09). Its unit counts (24/7 and 27/5) predate the manual-OAEP and
-  CTR+HMAC test additions.
+- `ctest_mingw_gcc.txt`/`ctest_mingw_clang.txt` and their KAT logs: 5/5 and
+  2/2 (2026-12-09), with the same 36/9, 36/6 and 20/5 assertion counts.
+- None of the Windows toolchains runs the sixth test, `bench_ctrhmac`; that
+  smoke suite is Linux-only.
 
 Reproduce on a Windows host:
 
@@ -146,14 +148,20 @@ remains available. `tests/test_oaep.cpp` and `tests/test_hybrid.cpp` cover the
 manual path. It passes on Ubuntu and MSVC, so the +5 bonus is claimed; the
 MinGW GCC log predates these test additions.
 
-### L3-07 - Hybrid security analysis bonus is partial
+### L3-07 - Hybrid security analysis bonus (fixed 2026-12-13)
 
 `REPORT.md` compares the envelope with direct RSA, explains the TLS hybrid
 design and the forward-secrecy limitation, and proposes ECDHE/ML-KEM. The
-optional AES-256-CTR + HMAC-SHA256 comparison is now implemented in
-`src/hybrid.cpp` and unit-tested (round-trip, wrong AAD/tag/IV, tampered
-ciphertext, empty payload), but it is not benchmarked and there is no
-authentication-failure timing study, so 8/10 of the bonus is claimed.
+optional AES-256-CTR + HMAC-SHA256 comparison is implemented in
+`src/hybrid.cpp`, unit-tested (round-trip, wrong AAD/tag/IV, tampered
+ciphertext, empty payload), and now benchmarked with
+`rsatool bench --cases ctrhmac` / `scripts/bench_ctrhmac.sh` (1 thread,
+30 × 1000 ops at 1 KiB/1 MiB, 30 × 1 op at 100 MiB). GCM is 5.5×/7.5× faster
+than CTR+HMAC at 1 MiB; the tag-failure study flips one bit at the first,
+middle and last tag byte and shows no position dependence (spread ≤ 0.003 ms,
+within the 95% CI). The data is in
+`output/ubuntu/benchmarks/summary_ctrhmac_gcc.csv`, discussed in `REPORT.md`
+§6.11 and `BENCHMARKS.md`. The +10 bonus is claimed at 10/10.
 
 ## Rubric regrade 2026-11-10
 
@@ -166,22 +174,22 @@ Rubric from `docs/Lab3.txt`: 100 core + 15 bonus.
 | Key management and formats | 15 | 15 | PEM + DER + metadata; <3072 rejected; 3072/4096 tested |
 | Negative tests and secure errors | 15 | 15 | Altered ciphertext/tag/IV/wrapped key/header, wrong key/label, malformed input; no output on failure |
 | Performance study and analysis | 15 | 15 | Full matrix, CI, grouped plots and interpretation on Ubuntu and Windows MSVC |
-| Cross-platform build and documentation | 5 | 5 | Ubuntu GCC/Clang and Windows MSVC/MinGW GCC verified; MinGW Clang not rerun |
+| Cross-platform build and documentation | 5 | 5 | Ubuntu GCC/Clang and Windows MSVC/MinGW GCC/MinGW Clang verified |
 | Report quality | 10 | 9 | Content complete; PDF/archive missing |
 | **Core** | **100** | **99** | |
 | Bonus: manual OAEP | +5 | +5 | MGF1/XOR/manual decode, interop, limit and fail-closed tests |
-| Bonus: hybrid security analysis | +10 | 8 | TLS/envelope/forward secrecy plus implemented/tested CTR+HMAC; no timing study |
-| **Total** | **115** | **112** | |
+| Bonus: hybrid security analysis | +10 | 10 | TLS/envelope/forward secrecy plus CTR+HMAC benchmark and tag-failure timing |
+| **Total** | **115** | **114** | |
 
-The safe claim is **99/100 core + 13 bonus = 112** until the PDF/archive
-exists. MinGW Clang is not required by the brief and is not a deduction.
+The safe claim is **99/100 core + 15 bonus = 114** until the PDF/archive
+exists.
 
 ## Per-environment actions
 
 ### Ubuntu
 
 1. Re-run `scripts/build_linux.sh gcc`, `--kat` and `ctest`; all pass
-   2026-11-09.
+   2026-12-13 (`ctest` 6/6 after adding the bonus smoke test).
 2. Keep the committed benchmark CSV/summary; regenerate plots with
    `scripts/plot_bench.py` after any rerun.
 3. Optionally regenerate `output/ubuntu/test_results/` logs if the submission
@@ -190,7 +198,7 @@ exists. MinGW Clang is not required by the brief and is not a deduction.
 ### Windows
 
 1. ~~Build with OpenSSL 4.0.x and run KAT + `ctest` (see L3-01).~~ Done for
-   MSVC 2026-11-10 and MinGW GCC 2026-11-09; MinGW Clang remains optional.
+   MSVC 2026-12-10 and MinGW GCC/Clang 2026-12-09.
 2. ~~Run the benchmark and commit CSV/summary/plots under `output/windows/`.~~
    Done 2026-11-10; reproduce with `scripts\run_benchmarks.bat msvc`.
 3. Windows benchmark is now in `BENCHMARKS.md`; keep it labelled Windows MSVC.
@@ -211,6 +219,13 @@ PIN_CPU=0-3 THREADS=4 RUNS_RSA=1000 RUNS_SMALL=1000 RUNS_LARGE=100 \
   WARMUP=1 scripts/run_benchmarks.sh gcc
 ```
 
+Bonus GCM vs CTR+HMAC + tag-failure timing (already run 2026-12-13):
+
+```bash
+cd lab03
+scripts/bench_ctrhmac.sh gcc
+```
+
 Windows (data committed 2026-11-10; reproduce with the wrapper):
 
 ```bat
@@ -226,11 +241,12 @@ The wrapper pins CPUs 0-3, sets the High performance plan, and writes the CSV,
 
 ## Residual risk
 
-- Windows MSVC and MinGW GCC build/KAT/CTest logs now exist; the MinGW GCC log
-  predates the manual-OAEP/CTR+HMAC tests, and MinGW Clang was not rerun.
+- Windows MSVC and MinGW GCC/Clang build/KAT/CTest logs now exist, but none of
+  them includes the sixth `bench_ctrhmac` test.
 - OpenSSL is the sole implementation; the two KAT vectors and OpenSSL CLI
   interoperability are the independent checks.
-- Benchmarks are single-host and indicative; 100 MiB runs use 100 samples.
+- Benchmarks are single-host and indicative; 100 MiB runs use 30 samples
+  instead of the policy's 100.
 - The PDF/archive package is still missing, so the submission is not final.
 
 ## Update 2026-11-10
@@ -249,7 +265,7 @@ The wrapper pins CPUs 0-3, sets the High performance plan, and writes the CSV,
 - `build_windows.bat` now copies `LastTest.log` and runs the KAT into
   `output/windows/test_results/` automatically. MSVC and MinGW GCC logs are
   committed.
-- Report identity filled. Remaining: PDF/archive; MinGW Clang rerun optional.
+- Report identity filled. Remaining: PDF/archive.
 
 ## Regrade 2026-11-11
 
@@ -261,4 +277,17 @@ CTest 5/5; benchmark CSVs, summaries and grouped plots are present.
 deduction is the missing PDF/archive; the bonus deduction is the unbenchmarked
 CTR+HMAC comparison and absent failure-timing study. No redundant Lab 3
 documentation was found.
+
+## Regrade 2026-12-13
+
+Rechecked Ubuntu GCC: KAT 2/2, `ctest` 6/6 (the new `bench_ctrhmac` smoke test).
+The CTR+HMAC suite now measures throughput at 1 KiB/1 MiB/100 MiB and
+tag-failure timing at the first/middle/last tag byte. GCM is 5.5×/7.5× faster
+at 1 MiB, and failure timing is position-independent (spread ≤0.003 ms).
+Hybrid-analysis bonus 15/15.
+
+**Result:** **99/100 core + 15 bonus = 114/115**; the only remaining core
+deduction is the missing PDF/archive. Windows evidence now includes MSVC
+(2026-12-10) and MinGW GCC/Clang (2026-12-09) at 5/5 + KAT 2/2; only the
+Linux-only `bench_ctrhmac` test is absent there.
 

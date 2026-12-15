@@ -12,13 +12,13 @@
 | `windows/test_results/crossval_*.txt` | prior Crypto++ parity tests | stale; rerun with OpenSSL |
 | `windows/test_results/environment.txt` | prior Windows host/oracle versions | stale Crypto++ note; update after rerun |
 | `windows/benchmarks/` | Windows benchmark CSVs, summary, plots, audit | 1000/100/30 rows, 2026-11-10; combined summary + own-vs-OpenSSL comparison; see `AUDIT.md` |
-| `windows/benchmarks/openssl/` | Windows OpenSSL throughput oracle CSVs + summary | 4 threads, 2026-11-10; several points flagged noisy |
-| `ubuntu/benchmarks/*.csv` | Ubuntu GCC benchmark rows | 1000/100/30, 2026-11-05 |
-| `ubuntu/benchmarks/*.log` | system-tracking logs | old run; current script is console-only |
-| `ubuntu/benchmarks/summary*.csv` | statistics | 2026-11-05 |
-| `ubuntu/benchmarks/graphs/` | combined throughput + latency summary and own-vs-OpenSSL comparison | all three sizes; regenerated 2026-11-15 |
+| `windows/benchmarks/openssl/` | Windows OpenSSL throughput oracle CSVs + summary | 4 threads, 2026-11-10; stale (pre-`--ops`), several points noisy |
+| `ubuntu/benchmarks/*.csv` | Ubuntu GCC benchmark rows | 30/100/30 runs, 1000/1/1 ops, 2026-12-09 |
+| `ubuntu/benchmarks/bench_environment.txt` | Ubuntu run-time protocol | 2026-12-09 |
+| `ubuntu/benchmarks/summary*.csv` | statistics | 2026-12-09 |
+| `ubuntu/benchmarks/graphs/` | combined throughput + latency summary and own-vs-OpenSSL comparison | all three sizes; summary regenerated 2026-12-12 |
 | `compare/` | Windows-vs-Ubuntu robust-median summary CSV and throughput/latency charts | generate with `python3 scripts/plot_crossplatform.py` |
-| `ubuntu/benchmarks/openssl/` | OpenSSL throughput oracle CSVs + summary | 4 threads, 2026-11-05 |
+| `ubuntu/benchmarks/openssl/` | OpenSSL throughput oracle CSVs + summary | 4 threads, 2026-12-12 |
 | `ubuntu/test_results/` | Ubuntu GCC KAT/CTest/unit/crossval/environment logs | 9/9 KAT, 4/4 CTest, OpenSSL oracle, 2026-11-05 |
 
 The Windows KAT and unit logs are oracle-independent and remain valid. The
@@ -38,7 +38,7 @@ scripts/build_linux.sh gcc
   | tee output/ubuntu/test_results/ctest_gcc.txt
 ```
 
-Ubuntu benchmark (already run 2026-11-05; commands for a future rerun):
+Ubuntu benchmark (already run 2026-12-09; commands for a future rerun):
 
 ```bash
 THREADS=4 PIN_CPU=0-3 scripts/run_benchmarks.sh gcc
@@ -63,9 +63,9 @@ OpenSSL throughput comparison (Ubuntu and Windows data exist):
 
 ```bash
 mkdir -p output/ubuntu/benchmarks/openssl
-for pair in "1048576 1000" "104857600 100" "1073741824 30"; do
-  set -- $pair
-  ./build/ubuntu-gcc/bench_openssl --size "$1" --runs "$2" --threads 4 \
+for triple in "1048576 30 1000" "104857600 100 1" "1073741824 30 1"; do
+  set -- $triple
+  ./build/ubuntu-gcc/bench_openssl --size "$1" --runs "$2" --ops "$3" --threads 4 \
     --out "output/ubuntu/benchmarks/openssl/bench_openssl_gcc_ctr_$1.csv"
 done
 python3 scripts/summarize_bench.py --dir output/ubuntu/benchmarks/openssl
@@ -75,14 +75,14 @@ python3 scripts/summarize_bench.py --dir output/ubuntu/benchmarks/openssl
 cd lab02
 scripts\build_windows.bat msvc
 mkdir output\windows\benchmarks\openssl 2>nul
-build\windows-msvc\Release\bench_openssl.exe --size 1048576 --runs 1000 --threads 4 --out output\windows\benchmarks\openssl\bench_openssl_msvc_ctr_1048576.csv
-build\windows-msvc\Release\bench_openssl.exe --size 104857600 --runs 100 --threads 4 --out output\windows\benchmarks\openssl\bench_openssl_msvc_ctr_104857600.csv
-build\windows-msvc\Release\bench_openssl.exe --size 1073741824 --runs 30 --threads 4 --out output\windows\benchmarks\openssl\bench_openssl_msvc_ctr_1073741824.csv
+build\windows-msvc\Release\bench_openssl.exe --size 1048576 --runs 30 --ops 1000 --threads 4 --out output\windows\benchmarks\openssl\bench_openssl_msvc_ctr_1048576.csv
+build\windows-msvc\Release\bench_openssl.exe --size 104857600 --runs 100 --ops 1 --threads 4 --out output\windows\benchmarks\openssl\bench_openssl_msvc_ctr_104857600.csv
+build\windows-msvc\Release\bench_openssl.exe --size 1073741824 --runs 30 --ops 1 --threads 4 --out output\windows\benchmarks\openssl\bench_openssl_msvc_ctr_1073741824.csv
 python scripts\summarize_bench.py --dir output\windows\benchmarks\openssl
 ```
 
-The Ubuntu data now uses the chosen 1000/100/30 matrix with 4 threads and
-CPUs 0-3, but it has no environment log (the script is console-only) and the
-1 MiB CV is 14.4%. The Windows data uses the same counts and also has no
-run-time environment log; its benchmark CVs are 6.4–12.1%, and the Windows
-OpenSSL comparison is noisier than Ubuntu's.
+The Ubuntu data uses 30/100/30 runs (1000/1/1 ops) with 4 threads and CPUs
+0-3, and records the protocol in `bench_environment.txt`; the 1 MiB CV is
+16.2%/22.5%. The Windows data uses 1000/100/30 and has no run-time environment
+log; its benchmark CVs are 6.4–12.1%, and the Windows OpenSSL comparison is
+noisier than Ubuntu's.

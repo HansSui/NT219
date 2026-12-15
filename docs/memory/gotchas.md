@@ -1,6 +1,6 @@
 # Gotchas
 
-Last updated: 2026-12-03
+Last updated: 2026-12-13
 
 - RSA-OAEP plaintext limit is `k - 2*hLen - 2` bytes (318 at 3072 bits, 446 at
   4096). Off-by-one here breaks the automatic hybrid switch.
@@ -21,7 +21,9 @@ Last updated: 2026-12-03
 - Lab 1 Crypto++ is static `/MT` on MSVC. Lab 3 links OpenSSL, so the Crypto++
   CRT workaround does not apply.
 - Benchmarking 100 MiB × 1000 operations is ~100 GiB; cap block repetitions by
-  size and record the block size in the CSV.
+  size and record the block size in the CSV. Current rule: 30 runs × 1000 ops
+  up to 8 MiB, 100 MiB = 100 × 1, 1 GiB = 30 × 1. Lab 3's committed 100 MiB
+  evidence still shows 30 runs; rerun before quoting.
 - Lab 2 AES-NI: `aeskeygenassist` needs a compile-time round constant; a runtime
   loop / register array segfaults. Expand keys with unrolled calls, or reuse the
   existing schedule. `AES` zeroes its raw key and round keys, so the fast path
@@ -41,6 +43,13 @@ Last updated: 2026-12-03
 - This shell's `OPENSSL_CONF` points at a missing file. Prefix OpenSSL CLI
   commands with `OPENSSL_CONF=/etc/ssl/openssl.cnf`; `hashtool` does not read
   that variable.
+- This shell also sets `OPENSSL_ROOT_DIR=/home/han-sui/ENTER` (3.6.4). The build
+  scripts ignore a root below the lab minimum: Lab 3 rejects it and uses the
+  course 4.0.x prefix, Labs 4–6 accept it. Check `ldd` for `libcrypto.so.4`.
+- Lab 4 demos use the local HashClash checkout at `~/Downloads/hashclash`
+  (`HASHCLASH_DIR` overrides). `lab04/scripts/build_fastcoll.sh` builds
+  `bin/md5_fastcoll` from its `src/md5fastcoll` sources with a small driver
+  because the checkout has no Autotools/Boost build here. No download fallback.
 - Lab 4 certificate verification is one link only. `signature verified` in
   `hashtool` never means the chain, root, revocation or hostname were checked.
 - Lab 5 deterministic ECDSA needs OpenSSL >= 3.2 and the right digest set in

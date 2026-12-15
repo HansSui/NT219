@@ -6,7 +6,7 @@
 **MSSV:** 25522012  
 **Lớp:** NT219.R11.ANTT  
 **Ngày hoàn thành:** 21/10/2026  
-**Ngày cập nhật:** 15/11/2026  
+**Ngày cập nhật:** 13/12/2026  
 
 > Báo cáo này được viết bằng tiếng Việt. Toàn bộ số liệu hiệu năng lấy từ các tệp CSV
 > trong `output/ubuntu/benchmarks/` và `output/windows/benchmarks/`; không có số liệu
@@ -59,26 +59,28 @@ Kết quả chính:
   Tất cả đều từ chối đúng cách hoặc tạo đầu ra bị hỏng có kiểm soát đối với chế độ
   không có xác thực. AEAD không tạo tệp plaintext khi tag sai. Tranh chấp nonce với
   8 tiến trình cho đúng 1 thành công và 1 tệp output.
-- **Dữ liệu hiệu năng:** 96 tệp CSV, tương ứng 96.000 cặp phép đo (192.000 phép
-  mã hoá/giải mã), gồm 48 tệp Ubuntu (GCC) và 48 tệp Windows (MSVC), mỗi cấu
-  hình 1.000 lần chạy. Clang được build và kiểm thử nhưng không đưa vào ma trận
-  hiệu năng.
-- **Windows và Ubuntu:** Windows chậm hơn trong 46/48 tổ hợp mode × kích thước ở cả
-  mã hoá và giải mã. Tỷ lệ trung vị là 0,595 lần (mã hoá) và 0,413 lần (giải mã) so
+- **Dữ liệu hiệu năng:** 96 tệp CSV, gồm 48 tệp Ubuntu (GCC) và 48 tệp Windows
+  (MSVC). Mỗi cấu hình có 50 lần chạy, mỗi lần là trung bình của 1.000 phép đo, tức
+  4.800 dòng dữ liệu cấp run và khoảng 9,6 triệu lượt mã hoá/giải mã. Clang được
+  build và kiểm thử nhưng không đưa vào ma trận hiệu năng.
+- **Windows và Ubuntu:** Windows chậm hơn ở **48/48** tổ hợp mode × kích thước, cả
+  mã hoá và giải mã. Tỷ lệ trung vị là 0,544 lần (mã hoá) và 0,463 lần (giải mã) so
   với Ubuntu. Tuy nhiên đây là so sánh quan sát, không phải thí nghiệm có kiểm soát:
   khác biệt bao gồm cả hệ điều hành, compiler, cách build Crypto++ và môi trường chạy.
-- **So sánh chế độ:** Ở 1 MB, trên Ubuntu GCC, CTR đạt 1.168 MB/s mã hoá so với CBC
-  594 MB/s; nhưng CBC giải mã đạt 3.996 MB/s nhờ song song hoá, cao hơn nhiều so với
-  CTR 1.648 MB/s. AEAD chậm hơn non-AEAD: trung bình nhóm AEAD đạt 620 MB/s mã hoá
-  và 1.016 MB/s giải mã ở 1 MB, so với 764 MB/s và 2.024 MB/s của nhóm non-AEAD.
+- **So sánh chế độ:** Ở 1 MB, trên Ubuntu GCC, CTR đạt 2.878,8 MB/s mã hoá so với CBC
+  885,4 MB/s; nhưng CBC giải mã đạt 2.960,9 MB/s nhờ song song hoá, cao hơn CTR
+  2.796,9 MB/s. AEAD chậm hơn non-AEAD: trung bình nhóm AEAD đạt 657,2 MB/s mã hoá
+  và 1.196,1 MB/s giải mã ở 1 MB, so với 1.463,2 MB/s và 2.041,2 MB/s của nhóm
+  non-AEAD.
 - **Chi phí xác thực:** GCM nhanh hơn CCM trong bản build này. Tại 1 MB trên Ubuntu
-  GCC, GCM mất thêm 54,8% thời gian mã hoá và 19,1% thời gian giải mã so với CTR;
-  CCM mất thêm 125,9% và 130,0%. Trên Windows MSVC, mức tăng tương ứng của GCM là
-  81,1% và 55,5%; của CCM là 195,1% và 199,4%.
+  GCC, GCM mất thêm 264,2% thời gian mã hoá và 67,9% thời gian giải mã so với CTR;
+  CCM mất thêm 471,0% và 285,4%. Trên Windows MSVC, mức tăng tương ứng của GCM là
+  92,5% và 59,3%; của CCM là 144,9% và 144,4%.
 - **Hạn chế lớn nhất:** hai bộ dữ liệu Ubuntu và Windows không được thu trong cùng một
-  phiên có kiểm soát; không có CPU pinning, không cố định governor trên Windows, và
-  không có baseline tắt hardware acceleration. Vì vậy không thể quy toàn bộ chênh
-  lệch cho hệ điều hành.
+  phiên. Lần đo Ubuntu có pin CPU 0-3, governor `performance`, 4 thread; phía Windows
+  không ghi nhận power plan hay affinity, và không có baseline tắt hardware
+  acceleration ở cả hai nền tảng. Vì vậy không thể quy toàn bộ chênh lệch cho hệ
+  điều hành.
 
 ---
 
@@ -641,13 +643,14 @@ Lệnh `aestool bench` thực hiện:
 2. Sinh IV gốc; mỗi lần chạy tạo IV dẫn xuất từ bộ đếm để tránh tái sử dụng nonce.
 3. Chạy một phép mã hoá + giải mã tự kiểm tra.
 4. Warm-up ít nhất 1 giây (mặc định).
-5. Chạy `--runs` lần (mặc định 30; bộ dữ liệu dùng 1.000).
+5. Chạy `--runs` lần (mặc định 30; bộ dữ liệu dùng 50); mỗi lần lặp `--ops` phép
+   mã hoá (mặc định 1.000) và ghi lại thời gian **trung bình mỗi phép**.
 6. Mỗi lần đo:
    - Bắt đầu `steady_clock`.
-   - Gọi `aes::encrypt`.
-   - Dừng `steady_clock` → `encrypt_us`.
-   - Gọi `aes::decrypt`.
-   - Dừng `steady_clock` → `decrypt_us`.
+   - Gọi `aes::encrypt` `ops` lần với IV mới mỗi lần.
+   - Dừng `steady_clock` → `encrypt_us` (đã chia cho `ops`).
+   - Gọi `aes::decrypt` `ops` lần.
+   - Dừng `steady_clock` → `decrypt_us` (đã chia cho `ops`).
 7. Ghi một dòng CSV cho mỗi lần chạy.
 
 Vùng thời gian chỉ bao gồm lời gọi Crypto++ trong bộ nhớ. Nó **không** bao gồm
@@ -669,16 +672,17 @@ Với mẫu `x1, ..., xn`:
 
 ### 5.3 Ma trận đo
 
-| Nền tảng | Compiler | Mode | Kích thước | Runs/CSV | Số CSV |
-|---|---|---|---:|---:|---:|
-| Ubuntu | GCC | 8 | 6 | 1.000 | 48 |
-| Windows | MSVC | 8 | 6 | 1.000 | 48 |
-| **Tổng** |  |  |  |  | **96** |
+| Nền tảng | Compiler | Mode | Kích thước | Runs/CSV | Ops/run | Số CSV |
+|---|---|---|---:|---:|---:|---:|
+| Ubuntu | GCC | 8 | 6 | 50 | 1.000 | 48 |
+| Windows | MSVC | 8 | 6 | 50 | 1.000 | 48 |
+| **Tổng** |  |  |  |  |  | **96** |
 
 Kích thước: 1 KB (1.024 B), 4 KB (4.096 B), 16 KB (16.384 B), 256 KB (262.144 B),
-1 MB (1.048.576 B), 8 MB (8.388.608 B). Tổng số cặp phép đo là 96.000; mỗi cặp gồm
-một mã hoá và một giải mã. Clang chỉ được dùng cho kiểm thử đúng đắn, không có
-CSV hiệu năng trong báo cáo.
+1 MB (1.048.576 B), 8 MB (8.388.608 B). Mỗi CSV có 50 dòng, mỗi dòng là trung bình
+của 1.000 phép đo, nên toàn bộ ma trận là 4.800 dòng và khoảng 9,6 triệu lượt
+mã hoá/giải mã. Clang chỉ được dùng cho kiểm thử đúng đắn, không có CSV hiệu năng
+trong báo cáo.
 
 ### 5.4 Môi trường đo
 
@@ -686,12 +690,12 @@ CSV hiệu năng trong báo cáo.
 |---|---|---|
 | CPU | Intel Core i5-1135G7, 4 nhân / 8 luồng | Intel Core i5-1135G7, 4 nhân / 8 luồng |
 | RAM | Không ghi trong log benchmark | 24.881.960 KiB khả dụng (~23,7 GiB) |
-| OS | Linux 7.0.0-38-generic (theo báo cáo lần chạy Ubuntu) | Windows 11 Home, 10.0.26300 |
+| OS | Linux 7.0.0-44-generic (`bench_environment.txt`) | Windows 11 Home, 10.0.26300 |
 | Compiler | GCC 15.2 (Clang 21.1.8 chỉ dùng cho test) | MSVC 19.51.36260.0 (VS 18/2026, x64) |
 | CMake | Không ghi trong log | 4.3.1 (VS bundled); tối thiểu dự án 3.16 |
 | Crypto++ | 8.9.0 | 8.9.0 (CRYPTOPP_VERSION 890) |
 | Build | Release | Release, `/O2 /Ob2`, static CRT `/MT` |
-| Governor / power | `powersave` (theo báo cáo Ubuntu) | Không ghi nhận |
+| Governor / power | `performance`, pin CPU 0-3, 4 thread | Không ghi nhận |
 | Host | Host riêng của lần chạy Ubuntu | Host Windows của lần chạy hiện tại |
 
 Hai bộ dữ liệu không được thu trong cùng một phiên có kiểm soát. Vì vậy, mọi so sánh
@@ -704,8 +708,9 @@ Windows/Ubuntu dưới đây là **quan sát**, không phải thí nghiệm nhâ
 2. **Cách build Crypto++.** Bản Ubuntu thường được build từ package với các cờ tối ưu
    và có thể bật AES-NI/PCLMUL; bản Windows dùng `cryptlib.lib` tĩnh với cờ build
    không được ghi lại. Đây là giả thuyết chính cho khoảng cách lớn ở giải mã.
-3. **Governor và tần số CPU.** Ubuntu dùng `powersave`, không pin CPU; Windows không
-   ghi nhận power plan. DVFS làm thay đổi latency theo thời gian.
+3. **Governor và tần số CPU.** Lần đo Ubuntu dùng governor `performance` và pin
+   CPU 0-3 (ghi trong `bench_environment.txt`); Windows không ghi nhận power plan
+   hay affinity. DVFS vẫn có thể làm thay đổi latency theo thời gian.
 4. **Scheduler và background load.** Cả hai host đều không được cô lập; Windows có
    thể có antivirus, indexing, update.
 5. **Bộ nhớ đệm.** 1 KB và 16 KB nằm trong cache; 1 MB và 8 MB bị giới hạn bởi băng
@@ -740,9 +745,10 @@ python scripts/plot_crossplatform.py
 ```
 
 `scripts/run_benchmarks.sh` ghi `bench_environment.txt` cạnh CSV (CPU, governor,
-`PIN_CPUS`, số runs). Trên Windows, tệp cùng tên được tạo bởi lệnh `powercfg`
-trong khối lệnh trên. Các số liệu hiện tại trong báo cáo vẫn là lần chạy chưa
-kiểm soát; sau khi chạy lại cần cập nhật bảng và kết luận.
+`PIN_CPUS`, số runs và ops). Trên Windows, tệp cùng tên được tạo bởi lệnh
+`powercfg` trong khối lệnh trên. Bộ dữ liệu đang dùng có `runs: 50`, `ops: 1000`,
+`pin_cpus: 0-3`, `threads: 4`, governor `performance`; chạy lại với tham số khác
+thì phải cập nhật bảng và kết luận.
 
 ---
 
@@ -755,20 +761,19 @@ sáu kích thước, để tránh việc kích thước 8 MB chi phối toàn b�
 
 | Mode | Ubuntu GCC enc | Ubuntu GCC dec | Windows MSVC enc | Windows MSVC dec | MSVC/GCC enc | MSVC/GCC dec |
 |---|---:|---:|---:|---:|---:|---:|
-| ECB | 1.569,7 | 3.308,7 | 928,5 | 1.022,0 | 0,592 | 0,309 |
-| CBC | 726,7 | 2.826,3 | 407,8 | 602,5 | 0,561 | 0,213 |
-| OFB | 743,1 | 801,8 | 437,1 | 436,9 | 0,588 | 0,545 |
-| CFB | 593,4 | 1.053,4 | 451,2 | 591,5 | 0,760 | 0,561 |
-| CTR | 1.285,1 | 1.506,1 | 622,6 | 623,5 | 0,484 | 0,414 |
-| XTS | 755,2 | 823,3 | 551,5 | 550,5 | 0,730 | 0,669 |
-| CCM | 559,8 | 620,9 | 262,2 | 240,7 | 0,468 | 0,388 |
-| GCM | 897,6 | 1.098,3 | 408,9 | 393,0 | 0,456 | 0,358 |
+| ECB | 2.152,2 | 2.445,2 | 402,9 | 457,2 | 0,187 | 0,187 |
+| CBC | 832,1 | 2.346,4 | 492,1 | 825,3 | 0,591 | 0,352 |
+| OFB | 857,8 | 872,2 | 468,4 | 472,1 | 0,546 | 0,541 |
+| CFB | 852,1 | 1.606,3 | 550,1 | 833,3 | 0,646 | 0,519 |
+| CTR | 2.239,5 | 2.240,0 | 714,4 | 723,8 | 0,319 | 0,323 |
+| XTS | 897,2 | 991,4 | 492,1 | 518,1 | 0,548 | 0,523 |
+| CCM | 566,1 | 646,5 | 351,3 | 327,1 | 0,621 | 0,506 |
+| GCM | 1.028,3 | 1.359,6 | 555,1 | 555,8 | 0,540 | 0,409 |
 
 Quan sát:
 
-- Windows MSVC thấp hơn Ubuntu GCC ở cả tám mode. Khoảng cách nhỏ nhất là XTS
-  (0,73 lần mã hoá, 0,67 lần giải mã) và lớn nhất là CBC giải mã (0,21 lần) và ECB
-  giải mã (0,31 lần).
+- Windows MSVC thấp hơn Ubuntu GCC ở cả tám mode. Khoảng cách hẹp nhất là XTS
+  (0,55 lần mã hoá, 0,52 lần giải mã); rộng nhất là ECB (0,19 lần ở cả hai chiều).
 - GCM/CCM có thông lượng tuyệt đối thấp hơn đáng kể so với CTR; phần lớn chi phí
   nằm ở xác thực, không phải ở kích thước tag.
 
@@ -780,24 +785,24 @@ hơn.
 
 | Mode | 1 KB enc | 16 KB enc | 1 MB enc | 8 MB enc | 1 KB dec | 16 KB dec | 1 MB dec | 8 MB dec |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| ECB | 0,562 | 0,420 | 0,831 | 0,965 | 0,555 | 0,418 | 0,237 | 0,285 |
-| CBC | 0,396 | 0,455 | 0,859 | 0,962 | 0,284 | 0,183 | 0,250 | 0,331 |
-| OFB | 0,676 | 0,406 | 0,617 | 0,929 | 0,672 | 0,408 | 0,522 | 0,754 |
-| CFB | 0,383 | 0,532 | 1,245 | 0,967 | 0,300 | 0,317 | 1,109 | 0,653 |
-| CTR | 0,294 | 0,231 | 0,998 | 0,778 | 0,295 | 0,233 | 0,718 | 0,523 |
-| XTS | 0,701 | 0,600 | 0,479 | 0,763 | 0,713 | 0,598 | 0,398 | 0,608 |
-| CCM | 0,312 | 0,344 | 0,691 | 0,729 | 0,280 | 0,331 | 0,505 | 0,514 |
-| GCM | 0,267 | 0,233 | 0,783 | 0,648 | 0,259 | 0,223 | 0,515 | 0,418 |
+| ECB | 0,219 | 0,130 | 0,178 | 0,380 | 0,218 | 0,131 | 0,200 | 0,359 |
+| CBC | 0,668 | 0,597 | 0,507 | 0,501 | 0,536 | 0,318 | 0,289 | 0,339 |
+| OFB | 0,516 | 0,557 | 0,529 | 0,548 | 0,532 | 0,550 | 0,527 | 0,521 |
+| CFB | 0,682 | 0,685 | 0,587 | 0,564 | 0,599 | 0,565 | 0,420 | 0,464 |
+| CTR | 0,388 | 0,279 | 0,292 | 0,363 | 0,396 | 0,283 | 0,299 | 0,393 |
+| XTS | 0,663 | 0,562 | 0,505 | 0,492 | 0,620 | 0,492 | 0,491 | 0,494 |
+| CCM | 0,609 | 0,450 | 0,676 | 0,717 | 0,549 | 0,454 | 0,474 | 0,484 |
+| GCM | 0,510 | 0,335 | 0,540 | 0,678 | 0,503 | 0,386 | 0,314 | 0,398 |
 
 Tổng hợp 48 tổ hợp mode × kích thước:
 
-- Mã hoá: trung vị 0,595; nhỏ nhất 0,231; lớn nhất 1,269; Windows chậm hơn ở
-  **46/48** tổ hợp.
-- Giải mã: trung vị 0,413; nhỏ nhất 0,183; lớn nhất 1,113; Windows chậm hơn ở
-  **46/48** tổ hợp.
-- Hai ngoại lệ nơi Windows nhanh hơn là CFB 1 MB (1,245 mã hoá; 1,109 giải mã) và
-  XTS 256 KB (1,269 mã hoá; 1,113 giải mã). Cả hai đều là ngoại lệ cục bộ, không
-  đủ để đảo ngược xu hướng chung; có thể do nhiễu hoặc do đặc điểm cache của phép đo.
+- Mã hoá: trung vị 0,544; nhỏ nhất 0,130 (ECB 16 KB); lớn nhất 0,816 (GCM 256 KB);
+  Windows chậm hơn ở **48/48** tổ hợp.
+- Giải mã: trung vị 0,463; nhỏ nhất 0,110 (ECB 16 KB); lớn nhất 0,620 (XTS 1 KB);
+  Windows cũng chậm hơn ở **48/48** tổ hợp.
+- Lần đo này không còn tổ hợp nào Windows nhanh hơn, khác với bản số liệu cũ
+  (46/48). Các tỷ lệ gần 1 nhất là GCM 256 KB (0,82 mã hoá) và CCM 8 MB (0,72);
+  không có ngoại lệ nào đủ lớn để đảo ngược xu hướng.
 
 **Diễn giải thận trọng.** Không thể nói "Windows chậm hơn Linux X lần" như một kết
 luận về hệ điều hành, vì:
@@ -808,9 +813,11 @@ luận về hệ điều hành, vì:
 - Hai bộ dữ liệu không được thu trong cùng một phiên có kiểm soát.
 
 Điều có thể nói chắc chắn: **trong cấu hình được đo**, Windows MSVC cho thông lượng
-thấp hơn đáng kể, đặc biệt ở giải mã CBC/ECB. Một giả thuyết có cơ sở là bản
-Crypto++/MSVC không sử dụng cùng mức tối ưu AES-NI/PCLMUL như bản Ubuntu, nhưng báo
-cáo không có thí nghiệm tách biệt để chứng minh.
+thấp hơn đáng kể, đặc biệt ở mã hoá ECB (0,13–0,38 lần) và giải mã CBC (0,29–0,54
+lần). Một giả thuyết có cơ sở là bản Crypto++/MSVC không sử dụng cùng mức tối ưu
+AES-NI/PCLMUL như bản Ubuntu, nhưng báo cáo không có thí nghiệm tách biệt để chứng
+minh. XTS gần như bằng nhau giữa hai nền tảng (0,49–0,66) vì cả hai đều bị chi phối
+bởi phép nhân trường hữu hạn trong XTS.
 
 ![Hình 6.1 — Thông lượng theo mode tại 1 MB, Windows và Ubuntu](output/compare/graph/cross_throughput_by_mode_1MB.png)
 
@@ -839,38 +846,38 @@ Lưu ý: nhóm block bị "thổi phồng" bởi ECB. ECB nhanh nhưng không an
 
 | Kích thước | Nhóm | Ubuntu enc | Ubuntu dec | Windows enc | Windows dec | Win/Linux enc | Win/Linux dec |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 16 KB | block | 2.663,8 | 4.217,0 | 1.139,2 | 1.297,5 | 0,43 | 0,31 |
-| 16 KB | stream | 1.714,2 | 2.064,9 | 553,4 | 599,1 | 0,32 | 0,29 |
-| 16 KB | xts | 1.155,4 | 1.158,6 | 692,8 | 692,5 | 0,60 | 0,60 |
-| 16 KB | aead | 1.545,2 | 1.478,9 | 408,0 | 375,6 | 0,26 | 0,25 |
-| 16 KB | non-aead | 1.937,6 | 2.631,2 | 771,9 | 847,5 | 0,40 | 0,32 |
-| 1 MB | block | 735,6 | 3.889,4 | 618,3 | 944,6 | 0,84 | 0,24 |
-| 1 MB | stream | 781,6 | 1.146,7 | 739,1 | 912,1 | 0,95 | 0,80 |
-| 1 MB | xts | 767,4 | 923,3 | 367,6 | 367,1 | 0,48 | 0,40 |
-| 1 MB | aead | 619,8 | 1.016,4 | 462,3 | 520,0 | 0,75 | 0,51 |
-| 1 MB | non-aead | 763,9 | 2.023,7 | 636,9 | 832,1 | 0,83 | 0,41 |
-| 8 MB | block | 670,2 | 3.059,1 | 645,9 | 933,3 | 0,96 | 0,31 |
-| 8 MB | stream | 719,6 | 1.087,3 | 624,8 | 670,3 | 0,87 | 0,62 |
-| 8 MB | xts | 696,3 | 868,3 | 531,3 | 527,6 | 0,76 | 0,61 |
-| 8 MB | aead | 549,9 | 897,3 | 374,0 | 404,6 | 0,68 | 0,45 |
-| 8 MB | non-aead | 699,3 | 1.708,1 | 616,3 | 734,2 | 0,88 | 0,43 |
+| 16 KB | block | 2.553,0 | 4.151,2 | 577,0 | 906,3 | 0,23 | 0,22 |
+| 16 KB | stream | 1.888,4 | 2.283,4 | 760,1 | 944,7 | 0,40 | 0,41 |
+| 16 KB | xts | 1.176,8 | 1.490,4 | 661,0 | 733,5 | 0,56 | 0,49 |
+| 16 KB | aead | 1.556,4 | 1.438,4 | 569,5 | 582,8 | 0,37 | 0,41 |
+| 16 KB | non-aead | 1.991,3 | 2.773,8 | 682,5 | 896,7 | 0,34 | 0,32 |
+| 1 MB | block | 1.483,3 | 2.783,7 | 409,7 | 687,8 | 0,28 | 0,25 |
+| 1 MB | stream | 1.590,3 | 1.880,0 | 631,6 | 710,7 | 0,40 | 0,38 |
+| 1 MB | xts | 1.041,7 | 1.039,6 | 526,6 | 510,3 | 0,51 | 0,49 |
+| 1 MB | aead | 657,2 | 1.196,1 | 389,4 | 433,4 | 0,59 | 0,36 |
+| 1 MB | non-aead | 1.463,2 | 2.041,2 | 540,1 | 669,7 | 0,37 | 0,33 |
+| 8 MB | block | 988,7 | 1.734,2 | 420,9 | 604,4 | 0,43 | 0,35 |
+| 8 MB | stream | 1.217,3 | 1.387,7 | 551,9 | 617,8 | 0,45 | 0,45 |
+| 8 MB | xts | 959,8 | 964,5 | 472,0 | 476,7 | 0,49 | 0,49 |
+| 8 MB | aead | 554,7 | 997,0 | 385,2 | 426,0 | 0,69 | 0,43 |
+| 8 MB | non-aead | 1.098,2 | 1.432,7 | 494,9 | 589,8 | 0,45 | 0,41 |
 
 Phân tích:
 
 - **Mã hoá:** ở 1 MB và 8 MB, nhóm stream nhanh hơn CBC đáng kể. Trên Ubuntu GCC,
-  CTR đạt 1.168 MB/s ở 1 MB và 967 MB/s ở 8 MB, trong khi CBC chỉ 594 MB/s và
-  545 MB/s. CBC mã hoá tuần tự vì mỗi khối phụ thuộc khối trước; CTR có thể song song
-  hoá. OFB/CFB cũng bị giới hạn bởi chuỗi phản hồi nên gần CBC hơn CTR.
+  CTR đạt 2.878,8 MB/s ở 1 MB và 1.945,7 MB/s ở 8 MB, trong khi CBC chỉ 885,4 MB/s
+  và 746,3 MB/s. CBC mã hoá tuần tự vì mỗi khối phụ thuộc khối trước; CTR có thể song
+  song hoá. OFB/CFB cũng bị giới hạn bởi chuỗi phản hồi nên gần CBC hơn CTR.
 - **Giải mã:** CBC giải mã nhanh hơn nhiều so với mã hoá vì các khối có thể giải mã
   song song khi đã biết IV và ciphertext. Trên Ubuntu GCC ở 1 MB, CBC giải mã đạt
-  3.996 MB/s, CTR 1.648 MB/s, OFB 841 MB/s. Đây là lý do nhóm block có thông lượng
-  giải mã cao dù mã hoá không cao.
-- **ECB tại 16 KB:** ECB đạt 4.645 MB/s mã hoá trên Ubuntu GCC, cao hơn nhiều so với
-  1 MB (1.044 MB/s). Nguyên nhân là 16 KB nằm gọn trong cache; 1 MB/8 MB bị giới hạn
+  2.960,9 MB/s, CTR 2.796,9 MB/s, OFB 950,1 MB/s. Đây là lý do nhóm block có thông
+  lượng giải mã cao dù mã hoá không cao.
+- **ECB tại 16 KB:** ECB đạt 4.056,6 MB/s mã hoá trên Ubuntu GCC, cao hơn nhiều so với
+  1 MB (2.081,2 MB/s). Nguyên nhân là 16 KB nằm gọn trong cache; 1 MB/8 MB bị giới hạn
   bởi bộ nhớ. Đây là hiệu ứng cache, không phải "ECB nhanh hơn" theo nghĩa thuật toán.
 - **Windows:** xu hướng stream/block tương tự nhưng khoảng cách hẹp hơn ở 1 MB
-  (stream 0,95 lần block) và rộng hơn ở giải mã (0,80 lần). Điều này phù hợp với
-  giả thuyết khác biệt code generation/đường tối ưu của thư viện.
+  (stream 0,40 lần block mã hoá) và rộng hơn ở 8 MB giải mã (0,45 lần). Điều này phù
+  hợp với giả thuyết khác biệt code generation/đường tối ưu của thư viện.
 
 ![Hình 6.7 — Stream và block trên Ubuntu](output/ubuntu/benchmarks/graph/comparison_stream_vs_block.png)
 
@@ -880,23 +887,23 @@ AEAD luôn chậm hơn non-AEAD trong bộ dữ liệu này:
 
 | Kích thước | AEAD enc | Non-AEAD enc | AEAD dec | Non-AEAD dec | Chênh lệch enc | Chênh lệch dec |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 KB | 503,5 | 647,1 | 398,2 | 719,1 | −22,2% | −44,6% |
-| 16 KB | 1.545,2 | 1.937,6 | 1.478,9 | 2.631,2 | −20,3% | −43,8% |
-| 1 MB | 619,8 | 763,9 | 1.016,4 | 2.023,7 | −18,9% | −49,8% |
-| 8 MB | 549,9 | 699,3 | 897,3 | 1.708,1 | −21,4% | −47,5% |
+| 1 KB | 493,5 | 603,5 | 394,5 | 706,8 | −18,2% | −44,2% |
+| 16 KB | 1.556,4 | 1.991,3 | 1.438,4 | 2.773,8 | −21,8% | −48,1% |
+| 1 MB | 657,2 | 1.463,2 | 1.196,1 | 2.041,2 | −55,1% | −41,4% |
+| 8 MB | 554,7 | 1.098,2 | 997,0 | 1.432,7 | −49,5% | −30,4% |
 
 Diễn giải:
 
-- Mã hoá AEAD mất khoảng 19–22% thông lượng so với nhóm non-AEAD. Một phần là chi
-  phí GHASH/CBC-MAC; một phần là do GCM/CCM phải xử lý AAD và tag.
-- Giải mã AEAD mất khoảng 44–50% thông lượng. Ngoài chi phí xác thực, đường giải mã
+- Mã hoá AEAD mất khoảng 18–55% thông lượng so với nhóm non-AEAD. Mức mất tăng theo
+  kích thước vì chi phí GHASH/CBC-MAC trên mỗi byte không được cache che như ở 1 KB.
+- Giải mã AEAD mất khoảng 30–48% thông lượng. Ngoài chi phí xác thực, đường giải mã
   AEAD phải kiểm tra tag trước khi trả plaintext, nên không thể tối ưu "giải mã rồi
   mới kiểm tra".
 - Nhóm non-AEAD bị chi phối bởi CBC/ECB giải mã rất nhanh; nếu chỉ so CBC với GCM,
   khoảng cách hẹp hơn. Đây là lý do phải đọc bảng theo mode, không chỉ theo nhóm.
-- GCM nhanh hơn CCM trong bản build này. Trên Ubuntu GCC ở 1 MB, GCM đạt 736 MB/s
-  mã hoá và 1.341 MB/s giải mã; CCM đạt 498 MB/s và 685 MB/s. Trên Windows MSVC,
-  GCM đạt 579 MB/s và 693 MB/s; CCM đạt 346 MB/s và 347 MB/s.
+- GCM nhanh hơn CCM trong bản build này. Trên Ubuntu GCC ở 1 MB, GCM đạt 808,2 MB/s
+  mã hoá và 1.671,0 MB/s giải mã; CCM đạt 506,3 MB/s và 721,2 MB/s. Trên Windows
+  MSVC, GCM đạt 436,7 MB/s và 525,4 MB/s; CCM đạt 342,1 MB/s và 341,5 MB/s.
 - Kết quả này **không** có nghĩa GCM luôn nhanh hơn CCM trên mọi nền tảng. CCM là
   CBC-MAC + CTR, có thể nhanh hơn nếu thư viện tối ưu CBC-MAC tốt; GCM phụ thuộc
   mạnh vào PCLMUL/GHASH. Đây là đặc điểm implementation-specific.
@@ -910,18 +917,18 @@ lệch thời gian; "throughput loss" là phần trăm thông lượng bị mấ
 
 | Nền tảng | Mode | Kích thước | Enc overhead (µs) | Enc % | Dec overhead (µs) | Dec % | Enc loss | Dec loss |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Ubuntu GCC | GCM | 16 KB | 1,483 | +23,6% | 2,034 | +32,6% | 19,6% | 24,6% |
-| Ubuntu GCC | CCM | 16 KB | 12,890 | +205,4% | 13,190 | +211,3% | 68,9% | 69,7% |
-| Ubuntu GCC | GCM | 1 MB | 513,324 | +54,8% | 127,468 | +19,1% | 37,0% | 18,6% |
-| Ubuntu GCC | CCM | 1 MB | 1.177,994 | +125,9% | 868,598 | +130,0% | 57,3% | 58,5% |
-| Ubuntu GCC | GCM | 8 MB | 4.624,923 | +52,1% | 1.467,908 | +23,8% | 35,0% | 20,1% |
-| Ubuntu GCC | CCM | 8 MB | 11.419,854 | +128,6% | 8.383,153 | +135,9% | 56,4% | 58,1% |
-| Windows MSVC | GCM | 16 KB | 8,432 | +35,5% | 12,785 | +55,2% | 28,0% | 35,5% |
-| Windows MSVC | CCM | 16 KB | 32,824 | +138,2% | 36,813 | +159,0% | 59,4% | 62,1% |
-| Windows MSVC | GCM | 1 MB | 878,013 | +81,1% | 589,254 | +55,5% | 46,6% | 37,3% |
-| Windows MSVC | CCM | 1 MB | 2.112,229 | +195,1% | 2.117,423 | +199,4% | 68,1% | 68,6% |
-| Windows MSVC | GCM | 8 MB | 10.141,639 | +83,2% | 7.043,025 | +57,2% | 45,6% | 35,9% |
-| Windows MSVC | CCM | 8 MB | 16.577,371 | +136,0% | 16.818,669 | +136,5% | 59,4% | 59,1% |
+| Ubuntu GCC | GCM | 16 KB | 2,7 | +58,8% | 3,5 | +76,2% | 37,3% | 43,2% |
+| Ubuntu GCC | CCM | 16 KB | 14,8 | +324,3% | 15,4 | +333,8% | 76,6% | 77,2% |
+| Windows MSVC | GCM | 16 KB | 4,9 | +28,9% | 4,4 | +26,3% | 24,6% | 22,6% |
+| Windows MSVC | CCM | 16 KB | 27,1 | +159,9% | 28,0 | +167,7% | 62,2% | 63,5% |
+| Ubuntu GCC | GCM | 1 MB | 965,1 | +264,2% | 256,7 | +67,9% | 71,9% | 40,3% |
+| Ubuntu GCC | CCM | 1 MB | 1.720,8 | +471,0% | 1.079,2 | +285,4% | 82,4% | 74,2% |
+| Windows MSVC | GCM | 1 MB | 1.161,3 | +92,5% | 748,1 | +59,3% | 48,0% | 37,2% |
+| Windows MSVC | CCM | 1 MB | 1.818,5 | +144,9% | 1.822,9 | +144,4% | 59,3% | 59,2% |
+| Ubuntu GCC | GCM | 8 MB | 8.804,1 | +203,1% | 1.776,9 | +38,0% | 66,7% | 27,6% |
+| Ubuntu GCC | CCM | 8 MB | 13.967,7 | +322,1% | 7.662,4 | +163,8% | 76,3% | 62,5% |
+| Windows MSVC | GCM | 8 MB | 7.234,1 | +60,7% | 4.308,4 | +36,4% | 37,8% | 26,7% |
+| Windows MSVC | CCM | 8 MB | 13.527,6 | +113,6% | 13.717,9 | +116,0% | 53,2% | 53,8% |
 
 Phân tích:
 
@@ -929,11 +936,12 @@ Phân tích:
   rẻ hơn GCM; thực tế CCM đắt hơn nhiều. Điều này chứng minh chi phí AEAD chủ yếu là
   **tính toán xác thực**, không phải số byte tag.
 - Ở 1 MB, tag chỉ chiếm 0,0015% kích thước (GCM) và 0,00076% (CCM), nhưng thông
-  lượng giảm 18–69%. Đây là ví dụ rõ ràng rằng overhead bảo mật không tỉ lệ với
+  lượng giảm 37–82%. Đây là ví dụ rõ ràng rằng overhead bảo mật không tỉ lệ với
   overhead dữ liệu.
-- Trên Windows, overhead GCM tăng mạnh ở 1 MB và 8 MB (81–83% mã hoá). Điều này
-  nhất quán với giả thuyết đường GHASH/PCLMUL trên bản build MSVC chưa được tối ưu
-  bằng bản Ubuntu.
+- Trên Ubuntu, GCM ở 1 MB và 8 MB mất 67–72% thông lượng mã hoá, cao hơn hẳn mức
+  37,3% ở 16 KB; CCM còn cao hơn (76–82%). Điều này nhất quán với việc đường
+  GHASH/PCLMUL bị chi phối bởi xử lý bit (bit-sliced) thay vì dùng carry-less
+  multiply phần cứng trên host này.
 - Ở 1 KB, overhead tuyệt đối nhỏ (dưới 3 µs trên Ubuntu, dưới 7 µs trên Windows) và
   bị chi phối bởi timer/setup; các tỷ lệ phần trăm ở 1 KB kém ổn định hơn.
 
@@ -946,128 +954,131 @@ và MSVC. Bảng giải mã tương ứng nằm ở Phụ lục B.
 
 | Platform | Mode | 1 KB | 4 KB | 16 KB | 256 KB | 1 MB | 8 MB |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Ubuntu GCC | ECB | 1.131 | 2.623 | 4.645 | 1.224 | 1.044 | 850 |
-| Ubuntu GCC | CBC | 608 | 984 | 1.135 | 670 | 594 | 545 |
-| Ubuntu GCC | OFB | 557 | 894 | 1.097 | 803 | 716 | 536 |
-| Ubuntu GCC | CFB | 436 | 714 | 867 | 540 | 515 | 582 |
-| Ubuntu GCC | CTR | 601 | 1.682 | 2.770 | 1.424 | 1.168 | 967 |
-| Ubuntu GCC | XTS | 489 | 884 | 1.090 | 750 | 768 | 683 |
-| Ubuntu GCC | CCM | 420 | 737 | 860 | 550 | 498 | 422 |
-| Ubuntu GCC | GCM | 525 | 1.167 | 2.227 | 827 | 736 | 629 |
-| Windows MSVC | ECB | 617 | 983 | 1.780 | 938 | 800 | 791 |
-| Windows MSVC | CBC | 211 | 386 | 499 | 518 | 437 | 501 |
-| Windows MSVC | OFB | 369 | 426 | 434 | 448 | 425 | 537 |
-| Windows MSVC | CFB | 194 | 411 | 501 | 542 | 708 | 550 |
-| Windows MSVC | CTR | 219 | 512 | 725 | 841 | 1.084 | 787 |
-| Windows MSVC | XTS | 320 | 658 | 693 | 989 | 368 | 531 |
-| Windows MSVC | CCM | 133 | 244 | 294 | 309 | 346 | 320 |
-| Windows MSVC | GCM | 155 | 397 | 522 | 586 | 579 | 428 |
+| Ubuntu GCC | ECB | 886 | 2.412 | 4.057 | 4.472 | 2.081 | 1.231 |
+| Ubuntu GCC | CBC | 521 | 921 | 1.049 | 997 | 885 | 746 |
+| Ubuntu GCC | OFB | 519 | 905 | 1.033 | 1.034 | 954 | 832 |
+| Ubuntu GCC | CFB | 522 | 897 | 1.018 | 980 | 938 | 875 |
+| Ubuntu GCC | CTR | 750 | 2.175 | 3.614 | 3.821 | 2.879 | 1.946 |
+| Ubuntu GCC | XTS | 422 | 937 | 1.177 | 1.121 | 1.042 | 960 |
+| Ubuntu GCC | CCM | 390 | 727 | 845 | 587 | 506 | 461 |
+| Ubuntu GCC | GCM | 596 | 1.503 | 2.268 | 1.110 | 808 | 648 |
+| Windows MSVC | ECB | 194 | 439 | 528 | 549 | 371 | 468 |
+| Windows MSVC | CBC | 348 | 634 | 626 | 612 | 449 | 374 |
+| Windows MSVC | OFB | 268 | 502 | 576 | 593 | 504 | 456 |
+| Windows MSVC | CFB | 356 | 639 | 698 | 643 | 550 | 493 |
+| Windows MSVC | CTR | 291 | 706 | 1.007 | 1.083 | 840 | 707 |
+| Windows MSVC | XTS | 280 | 483 | 661 | 639 | 527 | 472 |
+| Windows MSVC | CCM | 238 | 413 | 380 | 445 | 342 | 331 |
+| Windows MSVC | GCM | 304 | 728 | 759 | 906 | 437 | 440 |
 
 Quan sát:
 
-- **Vùng 1 KB:** thông lượng thấp (133–1.131 MB/s) vì chi phí cố định (khởi tạo
+- **Vùng 1 KB:** thông lượng thấp (194–886 MB/s) vì chi phí cố định (khởi tạo
   cipher, cấp phát, gọi hàm, timer) chiếm tỷ trọng lớn. Độ trễ tuyệt đối chỉ
-  0,9–8,7 µs.
+  1,40–5,51 µs.
 - **Vùng 16 KB:** nhiều mode đạt đỉnh do dữ liệu nằm trong cache L1/L2. ECB đạt
-  4.645 MB/s trên GCC; CTR 2.770 MB/s; GCM 2.227 MB/s. Đây là "điểm ngọt" của cache,
-  không phải thông lượng bền vững.
+  4.056,6 MB/s trên GCC; CTR 3.614,4 MB/s; GCM 2.267,6 MB/s. Đây là "điểm ngọt" của
+  cache, không phải thông lượng bền vững.
 - **Vùng 256 KB–8 MB:** thông lượng giảm dần do giới hạn băng thông bộ nhớ và cache
-  miss. Ở 8 MB, GCC đạt 422–967 MB/s tuỳ mode; MSVC đạt 320–791 MB/s.
-- **Windows MSVC** có đường cong ít "đỉnh" hơn; ví dụ CBC gần như phẳng
-  386–518 MB/s từ 4 KB đến 8 MB. Điều này có thể do chi phí xử lý/tối ưu khác, không
-  chỉ do cache.
-- **XTS 1 MB trên Windows** (368 MB/s) thấp hơn 256 KB (989 MB/s) một cách bất
-  thường; đây là điểm dữ liệu cần đo lại. Trung vị và khoảng tin cậy của XTS 1 MB
-  cũng cho thấy đuôi phân phối rộng (CV = 0,50).
+  miss. Ở 8 MB, GCC đạt 461–1.946 MB/s tuỳ mode; MSVC đạt 331–707 MB/s.
+- **Windows MSVC** có đường cong ít "đỉnh" hơn; ví dụ CBC chỉ 374–634 MB/s từ 4 KB
+  đến 8 MB và đạt đỉnh ngay ở 4 KB. Điều này có thể do chi phí xử lý/tối ưu khác,
+  không chỉ do cache.
 
 ### 6.7 Thống kê chi tiết tại 1 MB
 
 Bảng dưới đây là 16 dòng tiêu biểu (8 mode × 2 cấu hình), đơn vị µs cho latency và
-MB/s cho throughput. SD và CI95 là của latency mã hoá.
+MB/s cho throughput. SD và CI95 là của latency mã hoá, tính trên 50 lần chạy
+(mỗi lần 1.000 phép mã hoá).
 
 | Platform | Mode | Enc mean | Enc median | Enc SD | Enc CI95 | Enc CV | Dec mean | Dec SD | Enc MB/s | Dec MB/s |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Ubuntu GCC | ECB | 1.016,139 | 987,026 | 122,230 | 7,576 | 0,1203 | 219,928 | 46,901 | 1.044,1 | 4.895,4 |
-| Windows MSVC | ECB | 1.396,948 | 1.290,950 | 371,514 | 23,027 | 0,2659 | 1.048,190 | 292,369 | 800,1 | 1.071,8 |
-| Ubuntu GCC | CBC | 1.780,357 | 1.739,008 | 173,293 | 10,741 | 0,0973 | 275,778 | 85,306 | 593,7 | 3.995,9 |
-| Windows MSVC | CBC | 2.546,675 | 2.296,850 | 650,111 | 40,294 | 0,2553 | 1.476,950 | 589,899 | 436,6 | 817,3 |
-| Ubuntu GCC | OFB | 1.475,806 | 1.448,101 | 139,737 | 8,661 | 0,0947 | 1.255,666 | 109,298 | 716,0 | 840,7 |
-| Windows MSVC | OFB | 2.685,182 | 2.727,300 | 707,925 | 43,878 | 0,2636 | 2.681,710 | 687,779 | 425,3 | 424,3 |
-| Ubuntu GCC | CFB | 2.064,800 | 1.995,172 | 274,001 | 16,983 | 0,1327 | 1.159,477 | 306,040 | 515,0 | 954,9 |
-| Windows MSVC | CFB | 1.514,319 | 1.496,700 | 234,743 | 14,550 | 0,1550 | 913,395 | 222,941 | 707,8 | 1.206,6 |
-| Ubuntu GCC | CTR | 936,036 | 838,179 | 246,167 | 15,258 | 0,2630 | 668,107 | 200,333 | 1.167,6 | 1.647,9 |
-| Windows MSVC | CTR | 1.082,557 | 970,000 | 402,458 | 24,945 | 0,3718 | 1.061,913 | 399,685 | 1.084,1 | 1.105,3 |
-| Ubuntu GCC | XTS | 1.370,177 | 1.345,105 | 92,990 | 5,764 | 0,0679 | 1.143,189 | 94,607 | 768,3 | 922,1 |
-| Windows MSVC | XTS | 2.993,076 | 2.790,200 | 1.497,586 | 92,821 | 0,5003 | 2.981,663 | 985,020 | 367,6 | 367,1 |
-| Ubuntu GCC | CCM | 2.114,030 | 2.073,604 | 150,128 | 9,305 | 0,0710 | 1.536,704 | 96,206 | 498,2 | 684,6 |
-| Windows MSVC | CCM | 3.194,786 | 3.036,400 | 735,969 | 45,616 | 0,2304 | 3.179,337 | 728,764 | 345,6 | 346,9 |
-| Ubuntu GCC | GCM | 1.449,360 | 1.390,222 | 218,526 | 13,544 | 0,1508 | 795,574 | 121,729 | 736,1 | 1.341,0 |
-| Windows MSVC | GCM | 1.960,570 | 1.754,600 | 1.391,906 | 86,271 | 0,7099 | 1.651,168 | 1.265,227 | 579,1 | 693,2 |
+| Ubuntu GCC | ECB | 511,514 | 508,289 | 62,403 | 17,297 | 0,1220 | 416,153 | 77,780 | 2.081,2 | 2.606,5 |
+| Windows MSVC | ECB | 2.994,835 | 2.889,932 | 719,612 | 199,466 | 0,2403 | 2.146,751 | 580,330 | 370,7 | 521,3 |
+| Ubuntu GCC | CBC | 1.185,889 | 1.196,747 | 41,780 | 11,581 | 0,0352 | 357,477 | 31,331 | 885,4 | 2.960,9 |
+| Windows MSVC | CBC | 2.343,499 | 2.343,197 | 113,052 | 31,336 | 0,0482 | 1.236,496 | 95,875 | 448,7 | 854,3 |
+| Ubuntu GCC | OFB | 1.099,775 | 1.104,828 | 33,256 | 9,218 | 0,0302 | 1.105,651 | 43,324 | 954,4 | 950,1 |
+| Windows MSVC | OFB | 2.080,548 | 2.063,746 | 64,389 | 17,848 | 0,0309 | 2.101,615 | 109,619 | 504,5 | 500,4 |
+| Ubuntu GCC | CFB | 1.119,021 | 1.124,564 | 28,346 | 7,857 | 0,0253 | 556,237 | 32,886 | 937,7 | 1.893,0 |
+| Windows MSVC | CFB | 1.909,264 | 1.911,890 | 82,760 | 22,940 | 0,0433 | 1.334,716 | 131,907 | 550,4 | 794,8 |
+| Ubuntu GCC | CTR | 365,333 | 361,451 | 19,908 | 5,518 | 0,0545 | 378,133 | 32,542 | 2.878,8 | 2.796,9 |
+| Windows MSVC | CTR | 1.254,782 | 1.246,761 | 84,748 | 23,491 | 0,0675 | 1.262,336 | 103,288 | 839,9 | 836,9 |
+| Ubuntu GCC | XTS | 1.008,096 | 1.015,196 | 36,146 | 10,019 | 0,0359 | 1.011,767 | 49,937 | 1.041,7 | 1.039,6 |
+| Windows MSVC | XTS | 1.997,032 | 1.970,296 | 106,038 | 29,392 | 0,0531 | 2.071,138 | 167,431 | 526,6 | 510,3 |
+| Ubuntu GCC | CCM | 2.086,140 | 2.129,236 | 157,396 | 43,628 | 0,0754 | 1.457,290 | 65,485 | 506,3 | 721,2 |
+| Windows MSVC | CCM | 3.073,245 | 3.075,042 | 153,171 | 42,457 | 0,0498 | 3.085,227 | 194,968 | 342,1 | 341,5 |
+| Ubuntu GCC | GCM | 1.330,454 | 1.354,794 | 168,291 | 46,648 | 0,1265 | 634,876 | 64,286 | 808,2 | 1.671,0 |
+| Windows MSVC | GCM | 2.416,078 | 2.429,222 | 172,782 | 47,893 | 0,0715 | 2.010,396 | 151,844 | 436,7 | 525,4 |
 
 Nhận xét:
 
-- **Mean > median** ở hầu hết cấu hình, đặc biệt Windows GCM (1.960,6 so với
-  1.754,6 µs) và CBC (2.546,7 so với 2.296,9 µs). Phân phối lệch phải do các lần
-  chạy bị preemption hoặc tần số giảm.
-- **CV của Windows cao hơn** ở hầu hết mode. GCM 1 MB có CV = 0,71, XTS = 0,50,
-  CTR = 0,37; trong khi Ubuntu GCC GCM = 0,15, XTS = 0,07, CTR = 0,26.
-- Với n = 1.000, CI95 của mean rất hẹp (ví dụ GCM Windows ±86 µs), nhưng CI này
-  giả định các quan sát độc lập. Phân tích block ở mục 6.8 cho thấy CI thực tế có
-  thể rộng hơn 2–5 lần.
+- **Mean xấp xỉ median** ở phần lớn cấu hình (ví dụ CBC Windows 2.343,5 so với
+  2.343,2 µs), nên ảnh hưởng của đuôi phải nhỏ hơn bản số liệu trước.
+- **CV** nằm trong 0,025–0,24. Ubuntu GCM (0,127) và Windows ECB (0,240) là hai
+  trường hợp dao động mạnh nhất; Windows thấp hơn Ubuntu ở 6/8 mode, riêng GCM và
+  CCM thì cao hơn.
+- CI95 tính trên 50 lần chạy rất hẹp (GCM Windows ±47,9 µs), nhưng CI này giả định
+  các lần chạy độc lập. Phân tích block ở mục 6.8 cho thấy CI thực tế có thể rộng
+  hơn 1,2–2,3 lần.
 
 ### 6.8 Phân tích block và độ tin cậy của CI
 
 Đề bài yêu cầu chạy các block ~1.000 phép đo và lặp 30–100 lần. Bộ dữ liệu hiện tại
-có 1.000 phép đo riêng lẻ cho mỗi cấu hình, không phải 30–100 block độc lập. Để đánh
-giá ảnh hưởng của tự tương quan, báo cáo chia mỗi chuỗi 1.000 lần chạy thành 30 block
-liên tiếp (~33 lần/block), tính mean từng block, rồi tính SD/CI95 trên 30 block.
+có 50 lần chạy cho mỗi cấu hình, mỗi lần 1.000 phép đo, tức 50.000 phép đo nhưng chỉ
+50 quan sát độc lập ở mức run. Để đánh giá ảnh hưởng của tự tương quan, báo cáo chia
+50 lần chạy thành 10 block liên tiếp (5 lần/block), tính mean từng block, rồi tính
+SD/CI95 trên 10 block.
 
 | Cấu hình | Kích thước | Per-run mean | Per-run SD | Per-run CI95 | Block mean | Block SD | Block CI95 | Tỷ lệ CI |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Ubuntu GCC CBC | 16 KB | 14,659 | 4,352 | 0,270 | 14,657 | 1,040 | 0,372 | 1,38 |
-| Ubuntu GCC CBC | 1 MB | 1.780,357 | 173,293 | 10,741 | 1.779,565 | 69,759 | 24,963 | 2,32 |
-| Ubuntu GCC CTR | 16 KB | 6,274 | 1,880 | 0,117 | 6,282 | 1,478 | 0,529 | 4,52 |
-| Ubuntu GCC CTR | 1 MB | 936,036 | 246,167 | 15,258 | 936,278 | 41,988 | 15,025 | 0,98 |
-| Ubuntu GCC GCM | 16 KB | 7,758 | 2,956 | 0,183 | 7,760 | 0,997 | 0,357 | 1,95 |
-| Ubuntu GCC GCM | 1 MB | 1.449,360 | 218,526 | 13,544 | 1.449,172 | 96,297 | 34,460 | 2,54 |
-| Windows MSVC CBC | 16 KB | 34,876 | 27,971 | 1,734 | 34,885 | 6,087 | 2,178 | 1,26 |
-| Windows MSVC CBC | 1 MB | 2.546,675 | 650,111 | 40,294 | 2.550,147 | 610,831 | 218,583 | 5,42 |
-| Windows MSVC CTR | 16 KB | 23,751 | 10,186 | 0,631 | 23,753 | 3,110 | 1,113 | 1,76 |
-| Windows MSVC CTR | 1 MB | 1.082,557 | 402,458 | 24,945 | 1.083,815 | 372,675 | 133,360 | 5,35 |
-| Windows MSVC GCM | 16 KB | 32,182 | 7,512 | 0,466 | 32,187 | 1,542 | 0,552 | 1,18 |
-| Windows MSVC GCM | 1 MB | 1.960,570 | 1.391,906 | 86,271 | 1.956,865 | 512,151 | 183,271 | 2,12 |
+| Ubuntu GCC CBC | 16 KB | 15,622 | 0,372 | 0,103 | 15,622 | 0,358 | 0,222 | 2,15 |
+| Ubuntu GCC CBC | 1 MB | 1.185,889 | 41,780 | 11,581 | 1.185,889 | 27,682 | 17,158 | 1,48 |
+| Ubuntu GCC CTR | 16 KB | 4,578 | 0,519 | 0,144 | 4,578 | 0,407 | 0,252 | 1,75 |
+| Ubuntu GCC CTR | 1 MB | 365,333 | 19,908 | 5,518 | 365,333 | 16,130 | 9,998 | 1,81 |
+| Ubuntu GCC GCM | 16 KB | 7,268 | 0,633 | 0,175 | 7,268 | 0,326 | 0,202 | 1,15 |
+| Ubuntu GCC GCM | 1 MB | 1.330,454 | 168,291 | 46,648 | 1.330,454 | 97,550 | 60,462 | 1,30 |
+| Windows MSVC CBC | 16 KB | 26,337 | 2,179 | 0,604 | 26,337 | 2,213 | 1,372 | 2,27 |
+| Windows MSVC CBC | 1 MB | 2.343,499 | 113,052 | 31,336 | 2.343,499 | 83,297 | 51,628 | 1,65 |
+| Windows MSVC CTR | 16 KB | 16,929 | 3,466 | 0,961 | 16,929 | 1,878 | 1,164 | 1,21 |
+| Windows MSVC CTR | 1 MB | 1.254,782 | 84,748 | 23,491 | 1.254,782 | 64,468 | 39,958 | 1,70 |
+| Windows MSVC GCM | 16 KB | 21,825 | 2,327 | 0,645 | 21,825 | 1,955 | 1,212 | 1,88 |
+| Windows MSVC GCM | 1 MB | 2.416,078 | 172,782 | 47,893 | 2.416,078 | 120,088 | 74,431 | 1,55 |
 
-Kết luận: mean gần như không đổi, nhưng CI95 của block rộng hơn đáng kể so với CI95
-theo từng lần chạy, đặc biệt trên Windows (2–5 lần). Vì vậy, không nên dùng CI95
-theo từng lần chạy để khẳng định chênh lệch nhỏ giữa hai cấu hình là "có ý nghĩa
-thống kê". Muốn làm đúng phương pháp của học phần, cần lặp 30–100 lần ở mức block
-hoặc process, không chỉ 1.000 lần trong một process.
+Kết luận: block mean trùng per-run mean (theo định nghĩa), nhưng CI95 của block
+rộng hơn 1,15–2,27 lần so với CI95 tính trên 50 lần chạy. Vì vậy, không nên dùng
+CI95 theo từng lần chạy để khẳng định chênh lệch nhỏ giữa hai cấu hình là "có ý
+nghĩa thống kê". Muốn làm đúng phương pháp của học phần, cần lặp 30–100 lần ở mức
+block hoặc process với block ~1.000 phép đo, không chỉ 50 lần chạy.
 
 ### 6.9 Độ ổn định, outlier và scheduling
 
 Bảng dưới đây tóm tắt CV trung vị (trên sáu kích thước) và tỷ lệ outlier > 2× median
-ở 8 MB:
+lớn nhất trong sáu kích thước:
 
-| Mode | GCC CV enc | MSVC CV enc | GCC 8 MB outlier enc | MSVC 8 MB outlier enc | GCC 8 MB outlier dec | MSVC 8 MB outlier dec |
-|---|---:|---:|---:|---:|---:|---:|
-| ECB | 0,159 | 0,290 | 0,0% | 14,5% | 0,1% | 14,4% |
-| CBC | 0,108 | 0,358 | 0,0% | 1,4% | 0,3% | 8,1% |
-| OFB | 0,110 | 0,250 | 0,0% | 1,9% | 0,0% | 1,9% |
-| CFB | 0,131 | 0,259 | 0,0% | 1,0% | 0,1% | 2,1% |
-| CTR | 0,281 | 0,350 | 0,3% | 4,5% | 0,2% | 1,9% |
-| XTS | 0,151 | 0,167 | 0,1% | 1,7% | 0,0% | 1,2% |
-| CCM | 0,119 | 0,283 | 0,0% | 1,3% | 0,1% | 1,3% |
-| GCM | 0,200 | 0,563 | 0,0% | 1,5% | 0,0% | 1,7% |
+| Mode | GCC CV enc | MSVC CV enc | GCC CV dec | MSVC CV dec | GCC outlier enc | MSVC outlier enc | GCC outlier dec | MSVC outlier dec |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ECB | 0,131 | 0,201 | 0,145 | 0,202 | 12,0% | 0,0% | 12,0% | 0,0% |
+| CBC | 0,034 | 0,100 | 0,085 | 0,135 | 0,0% | 0,0% | 0,0% | 0,0% |
+| OFB | 0,042 | 0,071 | 0,039 | 0,083 | 0,0% | 0,0% | 0,0% | 0,0% |
+| CFB | 0,052 | 0,070 | 0,070 | 0,121 | 12,0% | 0,0% | 8,0% | 14,0% |
+| CTR | 0,101 | 0,099 | 0,120 | 0,093 | 0,0% | 0,0% | 0,0% | 0,0% |
+| XTS | 0,073 | 0,098 | 0,075 | 0,107 | 6,0% | 0,0% | 2,0% | 0,0% |
+| CCM | 0,073 | 0,101 | 0,049 | 0,099 | 16,0% | 0,0% | 14,0% | 0,0% |
+| GCM | 0,117 | 0,106 | 0,098 | 0,113 | 0,0% | 2,0% | 0,0% | 4,0% |
 
 Diễn giải:
 
-- Windows ECB 8 MB có 14,5% lần chạy chậm hơn 2× median; CBC giải mã 8 MB có 8,1%.
-  Đây là dấu hiệu của preemption, DVFS hoặc background load, không phải của thuật
-  toán.
-- CV trung vị của Windows cao hơn Ubuntu ở hầu hết mode, đặc biệt GCM (0,563 so với
-  0,200) và CBC (0,358 so với 0,108).
-- Vì mean bị kéo bởi đuôi phải, báo cáo dùng thêm median và block CI. Khi ra quyết
-  định chọn mode, nên xem cả median và phân phối, không chỉ mean.
+- 43/48 cấu hình Ubuntu và 38/48 cấu hình Windows được đánh dấu `ok` (CV ≤ 0,25 và
+  tỷ lệ outlier ≤ 5%) trong `summary_robust.csv`; 5 và 10 cấu hình còn lại là
+  `noisy`, tập trung ở 1 KB và 4 KB, thêm Windows ECB 1 MB (giải mã).
+- Outlier > 2× median chỉ xuất hiện ở 1 KB và 4 KB với ECB/CFB/CCM/XTS, nơi thời
+  gian mỗi phép đo chỉ vài µs và timer/setup chiếm tỷ trọng lớn. Ở 1 MB và 8 MB,
+  không cấu hình nào vượt 5%.
+- CV trung vị của Windows cao hơn Ubuntu ở 6/8 mode chiều mã hoá và 7/8 mode chiều
+  giải mã; ngoại lệ là CTR (cả hai chiều) và GCM (mã hoá). Không có xu hướng
+  "Windows luôn nhiễu hơn".
+- Vì mean vẫn có thể bị kéo bởi đuôi phải, báo cáo dùng thêm median và block CI. Khi
+  ra quyết định chọn mode, nên xem cả median và phân phối, không chỉ mean.
 
 ### 6.10 OS scheduling và system-call / I/O overhead
 
@@ -1112,7 +1123,7 @@ Phân tích:
   giải mã).
 - **8 MB:** I/O ~29–33 ms chiếm phần lớn end-to-end (44,6 ms mã hoá; 37,5 ms giải
   mã). Với payload lớn, thông lượng CLI bị chi phối bởi đọc/ghi tệp chứ không phải
-  AES: end-to-end chỉ đạt 188–223 MB/s so với 594–3.173 MB/s của crypto thuần.
+  AES: end-to-end chỉ đạt 188–223 MB/s so với 461–1.946 MB/s của crypto thuần.
 - **Hệ quả:** `aestool bench` (mục 6) là **cận trên** cho thông lượng ứng dụng thật.
   Một pipeline tệp thật phải trả thêm chi phí copy và syscall; tối ưu AES không cải
   thiện thông lượng end-to-end ở 8 MB.
@@ -1282,7 +1293,7 @@ hoặc tệp cần xác thực.
 | Correctness & KATs | 25 | 29/29 KAT trên Windows MSVC/MinGW và Ubuntu GCC/Clang; unit + mutation test; 19-case CLI trong ctest; container | 25 |
 | Security hygiene | 15 | RNG, IV validation, nonce lock đa tiến trình + output header check, zeroize khoá, ECB policy, fail-closed | 15 |
 | UX & I/O design | 10 | CLI thống nhất, file/text, hex/base64/raw, sidecar JSON, lỗi rõ, UTF-8 clean | 10 |
-| Performance methodology | 20 | 48 CSV/nền tảng có kiểm soát (CPU 2), 1.000 runs, mean/median/SD/CI95, block analysis, plots, syscall/I/O end-to-end | 20 |
+| Performance methodology | 20 | 48 CSV/nền tảng, 50 runs × 1.000 ops, mean/median/SD/CI95, block analysis, plots, syscall/I/O end-to-end | 20 |
 | Cross-platform build | 10 | CMake, MSVC verified, GCC/Clang build + test, MinGW GCC/Clang verified | 10 |
 | Report quality | 20 | Mục tiêu, cài đặt, test, thống kê, bảo mật, so sánh, bài học; log hai nền tảng | 19 |
 | **Tổng** | **100** |  | **99** |
@@ -1298,9 +1309,10 @@ Các điểm hoàn thiện chính:
   ràng thay vì bỏ qua.
 - **Performance (20/20):** Bổ sung `scripts/bench_io.py` đo end-to-end có syscall/I/O
   (`output/ubuntu/benchmarks/io_overhead.csv`, mục 6.10); số liệu lấy từ bản chạy có
-  kiểm soát (Ubuntu `PIN_CPUS=2`/governor `performance`; Windows `AFFINITY=4`/High
-  performance/AC). Hai host vẫn khác nhau nên so sánh Windows/Ubuntu được trình bày
-  như quan sát (mục 5.4, 6.2), không phải thí nghiệm nhân quả.
+  kiểm soát trên Ubuntu (`PIN_CPUS=0-3`, governor `performance`, 4 thread, ghi trong
+  `bench_environment.txt`). Phía Windows không ghi nhận affinity/power plan, và hai
+  host vẫn khác nhau nên so sánh Windows/Ubuntu được trình bày như quan sát
+  (mục 5.4, 6.2), không phải thí nghiệm nhân quả.
 - **Điểm trừ còn lại:**
   - **Report (−1):** Chưa xuất PDF/DOCX từ Markdown.
 
@@ -1403,7 +1415,7 @@ cải thiện là độ phủ KAT, registry nonce, quản lý khoá, UTF-8 trên
 kiểm soát của thí nghiệm hiệu năng.
 
 Về hiệu năng, trong cấu hình đo, Ubuntu GCC cho thông lượng cao hơn Windows
-MSVC ở hầu hết mode, đặc biệt ở giải mã CBC/ECB. Tuy nhiên, vì compiler, thư viện và
+MSVC ở cả 48/48 tổ hợp mode × kích thước, đặc biệt ở mã hoá ECB và giải mã CBC. Tuy nhiên, vì compiler, thư viện và
 host khác nhau, kết quả này là bằng chứng quan sát, không phải kết luận nhân quả về
 hệ điều hành. Muốn có kết luận chắc chắn, cần đo lại trên cùng một máy với cùng phiên
 bản Crypto++, cùng cờ build, CPU pinning và governor cố định.
@@ -1436,43 +1448,43 @@ bản Crypto++, cùng cờ build, CPU pinning và governor cố định.
 
 | Platform | Mode | Enc mean | Enc median | Enc SD | Enc CI95 | Enc CV | Dec mean | Dec SD | Enc MB/s | Dec MB/s |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Ubuntu GCC | ECB | 3,562 | 3,403 | 0,704 | 0,044 | 0,1977 | 3,356 | 0,216 | 4.644,7 | 4.899,6 |
-| Windows MSVC | ECB | 9,437 | 9,000 | 2,405 | 0,149 | 0,2548 | 8,824 | 1,062 | 1.779,6 | 1.867,1 |
-| Ubuntu GCC | CBC | 14,659 | 14,958 | 4,352 | 0,270 | 0,2969 | 4,061 | 0,803 | 1.135,2 | 4.110,3 |
-| Windows MSVC | CBC | 34,876 | 31,700 | 27,971 | 1,734 | 0,8020 | 23,142 | 7,417 | 498,8 | 727,9 |
-| Ubuntu GCC | OFB | 15,022 | 15,093 | 1,232 | 0,076 | 0,0820 | 15,001 | 1,158 | 1.097,1 | 1.098,2 |
-| Windows MSVC | OFB | 38,485 | 36,800 | 9,076 | 0,563 | 0,2358 | 38,284 | 11,233 | 434,5 | 436,2 |
-| Ubuntu GCC | CFB | 19,031 | 18,293 | 1,744 | 0,108 | 0,0916 | 10,344 | 3,351 | 866,7 | 1.727,1 |
-| Windows MSVC | CFB | 33,569 | 31,200 | 7,625 | 0,473 | 0,2271 | 27,537 | 13,904 | 501,0 | 628,2 |
-| Ubuntu GCC | CTR | 6,274 | 5,316 | 1,880 | 0,117 | 0,2996 | 6,242 | 1,844 | 2.770,0 | 2.790,4 |
-| Windows MSVC | CTR | 23,751 | 21,900 | 10,186 | 0,631 | 0,4289 | 23,151 | 11,025 | 724,8 | 732,9 |
-| Ubuntu GCC | XTS | 15,300 | 14,573 | 2,759 | 0,171 | 0,1803 | 15,100 | 2,374 | 1.090,2 | 1.100,8 |
-| Windows MSVC | XTS | 24,307 | 22,000 | 4,662 | 0,289 | 0,1918 | 24,332 | 5,115 | 692,8 | 692,5 |
-| Ubuntu GCC | CCM | 19,165 | 18,733 | 2,201 | 0,136 | 0,1149 | 19,432 | 1,567 | 860,3 | 846,4 |
-| Windows MSVC | CCM | 56,575 | 54,800 | 8,740 | 0,542 | 0,1545 | 59,964 | 11,183 | 294,0 | 278,1 |
-| Ubuntu GCC | GCM | 7,758 | 6,973 | 2,956 | 0,183 | 0,3810 | 8,277 | 4,776 | 2.227,1 | 2.104,8 |
-| Windows MSVC | GCM | 32,182 | 30,800 | 7,512 | 0,466 | 0,2334 | 35,936 | 19,292 | 522,0 | 473,1 |
+| Ubuntu GCC | ECB | 4,083 | 3,951 | 0,573 | 0,159 | 0,1403 | 3,698 | 0,088 | 4.056,6 | 4.433,3 |
+| Windows MSVC | ECB | 31,191 | 30,763 | 2,152 | 0,596 | 0,0690 | 28,260 | 1,851 | 527,5 | 582,1 |
+| Ubuntu GCC | CBC | 15,622 | 15,733 | 0,372 | 0,103 | 0,0238 | 4,257 | 0,350 | 1.049,3 | 3.869,1 |
+| Windows MSVC | CBC | 26,337 | 26,783 | 2,179 | 0,604 | 0,0827 | 13,467 | 1,454 | 626,5 | 1.230,6 |
+| Ubuntu GCC | OFB | 15,885 | 15,732 | 0,677 | 0,188 | 0,0426 | 15,690 | 0,431 | 1.033,1 | 1.045,0 |
+| Windows MSVC | OFB | 28,722 | 28,606 | 2,867 | 0,795 | 0,0998 | 28,732 | 2,523 | 575,9 | 574,4 |
+| Ubuntu GCC | CFB | 16,124 | 16,288 | 0,673 | 0,186 | 0,0417 | 7,586 | 0,966 | 1.017,9 | 2.187,9 |
+| Windows MSVC | CFB | 23,714 | 24,217 | 2,301 | 0,638 | 0,0970 | 13,377 | 1,265 | 697,6 | 1.236,5 |
+| Ubuntu GCC | CTR | 4,578 | 4,453 | 0,519 | 0,144 | 0,1134 | 4,599 | 0,668 | 3.614,4 | 3.617,3 |
+| Windows MSVC | CTR | 16,929 | 15,935 | 3,466 | 0,961 | 0,2047 | 16,675 | 3,471 | 1.006,7 | 1.023,0 |
+| Ubuntu GCC | XTS | 14,018 | 13,862 | 1,232 | 0,342 | 0,0879 | 11,087 | 1,088 | 1.176,8 | 1.490,4 |
+| Windows MSVC | XTS | 25,112 | 26,349 | 2,789 | 0,773 | 0,1110 | 22,729 | 3,017 | 661,0 | 733,5 |
+| Ubuntu GCC | CCM | 19,424 | 19,250 | 0,911 | 0,253 | 0,0469 | 19,950 | 0,925 | 845,2 | 822,9 |
+| Windows MSVC | CCM | 43,999 | 44,926 | 6,052 | 1,678 | 0,1376 | 44,641 | 5,856 | 380,0 | 373,5 |
+| Ubuntu GCC | GCM | 7,268 | 7,102 | 0,633 | 0,175 | 0,0871 | 8,103 | 1,141 | 2.267,6 | 2.053,9 |
+| Windows MSVC | GCM | 21,825 | 22,194 | 2,327 | 0,645 | 0,1066 | 21,055 | 2,822 | 759,0 | 792,1 |
 
 ### Phụ lục B — Thông lượng giải mã theo kích thước
 
 | Platform | Mode | 1 KB | 4 KB | 16 KB | 256 KB | 1 MB | 8 MB |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Ubuntu GCC | ECB | 1.102 | 2.639 | 4.900 | 5.329 | 4.895 | 3.530 |
-| Ubuntu GCC | CBC | 945 | 2.590 | 4.110 | 4.567 | 3.996 | 2.776 |
-| Ubuntu GCC | OFB | 556 | 891 | 1.098 | 881 | 841 | 659 |
-| Ubuntu GCC | CFB | 593 | 1.316 | 1.727 | 952 | 955 | 1.114 |
-| Ubuntu GCC | CTR | 605 | 1.682 | 2.790 | 1.775 | 1.648 | 1.405 |
-| Ubuntu GCC | XTS | 477 | 886 | 1.101 | 853 | 922 | 851 |
-| Ubuntu GCC | CCM | 349 | 677 | 846 | 711 | 685 | 588 |
-| Ubuntu GCC | GCM | 408 | 991 | 2.105 | 1.371 | 1.341 | 1.122 |
-| Windows MSVC | ECB | 599 | 983 | 1.867 | 987 | 1.072 | 980 |
-| Windows MSVC | CBC | 225 | 491 | 728 | 820 | 817 | 887 |
-| Windows MSVC | OFB | 367 | 426 | 436 | 449 | 424 | 535 |
-| Windows MSVC | CFB | 211 | 503 | 628 | 756 | 1.207 | 705 |
-| Windows MSVC | CTR | 221 | 513 | 733 | 830 | 1.105 | 771 |
-| Windows MSVC | XTS | 320 | 657 | 692 | 988 | 367 | 528 |
-| Windows MSVC | CCM | 99 | 210 | 278 | 309 | 347 | 315 |
-| Windows MSVC | GCM | 115 | 323 | 473 | 613 | 693 | 494 |
+| Ubuntu GCC | ECB | 891 | 2.434 | 4.433 | 5.134 | 2.607 | 1.660 |
+| Ubuntu GCC | CBC | 807 | 2.432 | 3.869 | 4.103 | 2.961 | 1.808 |
+| Ubuntu GCC | OFB | 529 | 919 | 1.045 | 1.037 | 950 | 879 |
+| Ubuntu GCC | CFB | 740 | 1.708 | 2.188 | 2.232 | 1.893 | 1.470 |
+| Ubuntu GCC | CTR | 779 | 2.270 | 3.617 | 3.893 | 2.797 | 1.814 |
+| Ubuntu GCC | XTS | 493 | 1.139 | 1.490 | 1.131 | 1.040 | 964 |
+| Ubuntu GCC | CCM | 333 | 670 | 823 | 811 | 721 | 681 |
+| Ubuntu GCC | GCM | 456 | 1.317 | 2.054 | 2.332 | 1.671 | 1.313 |
+| Windows MSVC | ECB | 195 | 459 | 582 | 564 | 521 | 596 |
+| Windows MSVC | CBC | 433 | 968 | 1.231 | 1.171 | 854 | 613 |
+| Windows MSVC | OFB | 281 | 512 | 574 | 583 | 500 | 458 |
+| Windows MSVC | CFB | 443 | 961 | 1.237 | 1.172 | 795 | 682 |
+| Windows MSVC | CTR | 309 | 729 | 1.023 | 1.047 | 837 | 713 |
+| Windows MSVC | XTS | 306 | 544 | 734 | 651 | 510 | 477 |
+| Windows MSVC | CCM | 183 | 355 | 373 | 450 | 342 | 330 |
+| Windows MSVC | GCM | 230 | 608 | 792 | 972 | 525 | 523 |
 
 ### Phụ lục C — Danh mục bằng chứng
 

@@ -28,10 +28,10 @@ if not defined OUT_DIR set "OUT_DIR=%root%\output\windows\benchmarks"
 set "out_dir=%OUT_DIR%"
 if not exist "%out_dir%" mkdir "%out_dir%"
 
-rem Chosen matrix: RSA 30x1000, AES/hybrid <=1 MiB 30x1000, 100 MiB 30x1.
+rem Chosen matrix: RSA 30x1000, AES/hybrid <=1 MiB 30x1000, 100 MiB 100x1.
 if not defined RUNS_RSA set "RUNS_RSA=30"
 if not defined RUNS_SMALL set "RUNS_SMALL=30"
-if not defined RUNS_LARGE set "RUNS_LARGE=30"
+if not defined RUNS_LARGE set "RUNS_LARGE=100"
 if defined RUNS (
     set "RUNS_RSA=%RUNS%"
     set "RUNS_SMALL=%RUNS%"

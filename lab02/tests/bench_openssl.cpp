@@ -96,6 +96,7 @@ double elapsed_seconds(std::chrono::steady_clock::time_point start) {
 int main(int argc, char** argv) {
     size_t size = 1 << 20;
     size_t runs = 30;
+    size_t ops = 1;
     double warmup = 1.0;
     int threads = 1;
     std::string out_path;
@@ -104,17 +105,18 @@ int main(int argc, char** argv) {
         const std::string arg = argv[i];
         if (arg == "--size" && i + 1 < argc) size = std::stoull(argv[++i]);
         else if (arg == "--runs" && i + 1 < argc) runs = std::stoull(argv[++i]);
+        else if (arg == "--ops" && i + 1 < argc) ops = std::stoull(argv[++i]);
         else if (arg == "--warmup" && i + 1 < argc) warmup = std::stod(argv[++i]);
         else if (arg == "--threads" && i + 1 < argc) threads = std::stoi(argv[++i]);
         else if (arg == "--out" && i + 1 < argc) out_path = argv[++i];
         else {
-            std::cerr << "usage: bench_openssl [--size BYTES] [--runs N] "
+            std::cerr << "usage: bench_openssl [--size BYTES] [--runs N] [--ops N] "
                          "[--warmup SECONDS] [--threads N] [--out CSV]\n";
             return 2;
         }
     }
-    if (size == 0 || runs == 0 || threads < 1 || threads > 256) {
-        std::cerr << "size/runs must be positive; threads must be 1..256\n";
+    if (size == 0 || runs == 0 || ops == 0 || threads < 1 || threads > 256) {
+        std::cerr << "size/runs/ops must be positive; threads must be 1..256\n";
         return 2;
     }
 
@@ -149,33 +151,39 @@ int main(int argc, char** argv) {
             out = &file;
         }
 
-        *out << "run,mode,size_bytes,encrypt_us,decrypt_us,"
+        *out << "run,mode,size_bytes,ops,encrypt_us,decrypt_us,"
                 "throughput_encrypt_MBps,throughput_decrypt_MBps\n";
         *out << std::fixed << std::setprecision(6);
 
         const double size_mib = static_cast<double>(size) / (1024.0 * 1024.0);
         for (size_t run = 0; run < runs; ++run) {
+            std::vector<uint8_t> ciphertext;
             const auto enc_start = std::chrono::steady_clock::now();
-            const std::vector<uint8_t> ciphertext = evp_ctr_threaded(key, iv, plaintext, threads);
+            for (size_t op = 0; op < ops; ++op)
+                ciphertext = evp_ctr_threaded(key, iv, plaintext, threads);
             const double enc_us =
-                std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - enc_start).count();
+                std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - enc_start).count() /
+                static_cast<double>(ops);
 
+            std::vector<uint8_t> decrypted;
             const auto dec_start = std::chrono::steady_clock::now();
-            const std::vector<uint8_t> decrypted = evp_ctr_threaded(key, iv, ciphertext, threads);
+            for (size_t op = 0; op < ops; ++op)
+                decrypted = evp_ctr_threaded(key, iv, ciphertext, threads);
             const double dec_us =
-                std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - dec_start).count();
+                std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - dec_start).count() /
+                static_cast<double>(ops);
 
             if (decrypted != plaintext) {
                 std::cerr << "OpenSSL CTR round-trip failed\n";
                 return 1;
             }
 
-            *out << run << ",ctr," << size << ',' << enc_us << ',' << dec_us << ','
+            *out << run << ",ctr," << size << ',' << ops << ',' << enc_us << ',' << dec_us << ','
                  << (size_mib / (enc_us / 1e6)) << ',' << (size_mib / (dec_us / 1e6)) << '\n';
         }
 
         std::cerr << "bench_openssl: size=" << size << " runs=" << runs
-                  << " threads=" << threads << "\n";
+                  << " ops=" << ops << " threads=" << threads << "\n";
     } catch (const std::exception& error) {
         std::cerr << "bench_openssl: " << error.what() << "\n";
         return 1;

@@ -18,8 +18,9 @@ if /i "%compiler%"=="msvc" (
 )
 if not exist "%tool%" (
     echo missing executable: %tool%
-    echo build it first: scripts\build_windows.bat %compiler%
-    exit /b 1
+    echo building first: scripts\build_windows.bat %compiler%
+    call "%root%\scripts\build_windows.bat" %compiler%
+    if errorlevel 1 exit /b 1
 )
 
 set "platform=%PLATFORM%"
@@ -32,6 +33,14 @@ set "warmup=%WARMUP%"
 if "%warmup%"=="" set "warmup=1"
 set "threads=%THREADS%"
 if "%threads%"=="" set "threads=4"
+
+rem Optional controlled run: PIN_MASK is a hex affinity mask (4 = CPU 2) and
+rem PRIORITY is normal|abovenormal|high. Defaults leave scheduling alone.
+set "run_opts=/wait /b"
+set "priority=%PRIORITY%"
+if "%priority%"=="" set "priority=normal"
+if not "%priority%"=="normal" set "run_opts=%run_opts% /%priority%"
+if defined PIN_MASK if not "%PIN_MASK%"=="0" set "run_opts=%run_opts% /affinity %PIN_MASK%"
 set "thread_arg="
 if not "%threads%"=="1" set "thread_arg=--threads %threads%"
 set "out=%OUT%"
@@ -99,7 +108,7 @@ for %%M in (%modes%) do (
         if /i "%%M"=="ecb" set "extra=--allow-ecb"
 
         echo benchmarking %%M !label! - %runs% runs x %ops% ops
-        "%tool%" bench --mode %%M --key "%key%" --size %%S --runs %runs% --ops %ops% --warmup %warmup% %thread_arg% --out "%out%\bench_%platform%_%compiler%_%%M_!label!.csv" !extra! >nul 2>>"%out%\bench.log"
+        start "" %run_opts% "%tool%" bench --mode %%M --key "%key%" --size %%S --runs %runs% --ops %ops% --warmup %warmup% %thread_arg% --out "%out%\bench_%platform%_%compiler%_%%M_!label!.csv" !extra! >nul 2>>"%out%\bench.log"
         if errorlevel 1 (
             echo failed: %out%\bench_%platform%_%compiler%_%%M_!label!.csv ^(see %out%\bench.log^)
             exit /b 1

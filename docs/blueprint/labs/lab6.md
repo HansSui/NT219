@@ -2,7 +2,9 @@
 
 > **Normative source:** `docs/Lab6.txt`
 > **Course core:** `docs/course-objectives.txt`, `docs/GradingSystem.txt`; toolchain: `docs/lab requirement.md`
-> **Existing implementation:** none (`lab06/` does not exist yet)
+> **Existing implementation:** `lab06/` (`pqtool`) with OpenSSL ≥ 3.5 EVP
+> ML-DSA/ML-KEM, PQ certificate, KAT, negative tests, batch operations and
+> benchmarks. Ubuntu + OpenSSL 4.0.2 verified 2026-12-11; Windows unverified.
 > **Tool:** `pqtool`
 
 ## 1. What to do
@@ -225,7 +227,7 @@ After this lab you should be able to:
 
 ## 5. Infrastructure
 
-### Proposed layout (`lab06/`, not yet present)
+### Layout (`lab06/`)
 
 ```
 lab06/
@@ -267,20 +269,20 @@ lab06/
 |---|---|---|
 | CMake | >= 3.16 | match Labs 1-2 |
 | C++ compiler | C++17 | GCC/Clang/MSVC/MinGW |
-| PQC library | **not specified by the brief** | Default: liboqs (pinned) or PQClean; record the version and parameter sets |
+| PQC library | OpenSSL ≥ 3.5 EVP | ML-DSA/ML-KEM from the default provider; record the exact version. liboqs/PQClean rejected to avoid a new dependency. |
 | Catch2 | 2.13.10 | vendored |
 | Python | 3.8+ | statistics and plots |
 
-**Decision to record:** the brief requires ML-DSA and ML-KEM but does not name
-a library or a key-encoding standard. Use a pinned, audited implementation
-(liboqs or PQClean) and document:
+**Decision (recorded in `docs/memory/decisions.md`):** the brief requires
+ML-DSA and ML-KEM but does not name a library or key-encoding standard. OpenSSL
+≥ 3.5 EVP is used because it is already the course dependency and exposes both
+families. Document:
 
-- Exact library version and build flags.
+- Exact OpenSSL version and build flags.
 - Which parameter sets are enabled.
-- How PQ keys are armored/encoded as "PEM/DER" (raw base64 armor with a
-  documented label is acceptable if no standard OID is available).
-- Whether the library provides official KAT vectors or whether FIPS 204/203
-  vectors are used.
+- How PQ keys are encoded (OpenSSL SPKI/PKCS#8 PEM/DER).
+- That KATs are deterministic OpenSSL regressions, not official NIST ACVP
+  vectors (a recorded `shortcut:`).
 
 ### Commands (proposed)
 
@@ -310,13 +312,18 @@ scripts\build_windows.bat msvc
 | ML-KEM-512 (and 768 if included) | keygen, encaps, decaps, ops/s | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
 
 Record signature/ciphertext sizes and shared-secret generation throughput.
-Keygen is expensive; use fewer repeats than sign/verify and report the count.
+Sign/verify and encaps/decaps use 30 runs × 1000 ops; keygen uses 30 runs ×
+1 op. All default sizes through 8 MiB use 1000 ops.
 
 ### Risks / gaps
 
-- No code exists; commands are proposed.
-- PQC library availability is the main blocker. Confirm the environment before
-  designing the build.
+- OpenSSL's provider (≥ 3.5) was chosen over liboqs/PQClean; the version is
+  recorded in `docs/memory/decisions.md`, `lab06/README.md` and the evidence.
+- Windows build/test/benchmark evidence is still open.
+- The committed 8 MiB benchmark rows used the old 1-op policy; rerun with
+  1000 ops before quoting them.
+- The committed KAT vectors are deterministic OpenSSL regressions, not NIST
+  ACVP files.
 - PQ key encoding is not standardized in the brief; document the chosen armor
   and keep it stable across tests.
 - Decapsulation failure behavior must be explicit: a tampered ciphertext should

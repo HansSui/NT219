@@ -106,3 +106,19 @@ deliberately not constant-time, so it is never the default and is documented
 with a `shortcut:` ceiling. P-384 uses EVP only and is rejected by the formula
 path, so the +5 is claimed separately from the +15. Rejected: making the
 formula path the production signer or claiming both bonus rows as one.
+
+## 2026-12-13 Benchmark rule is size-based at 8 MiB
+
+The operational matrix is now 30 runs × 1000 ops for sizes up to 8 MiB,
+100 runs × 1 op at 100 MiB and 30 runs × 1 op at 1 GiB. This supersedes the
+older "1 op above 1 MiB" rule for Labs 5 and 6. Lab 2 already matched it;
+Lab 3 now defaults to 30/30/100 runs but its committed 100 MiB evidence still
+shows 30 and must be regenerated. Lab 4 keeps its own 1000/100/30 matrix.
+
+## 2026-12-13 Lab 6 uses OpenSSL EVP, not liboqs/PQClean
+
+OpenSSL 4.0.2 already ships ML-DSA and ML-KEM providers, so `lab06/` uses EVP
+and PEM/DER SPKI/PKCS#8 directly. This avoids vendoring a PQ library. The KAT
+uses deterministic OpenSSL regression vectors rather than NIST ACVP files, a
+`shortcut:` ceiling. ML-KEM uses implicit rejection, so tamper tests compare
+secrets instead of expecting an error.

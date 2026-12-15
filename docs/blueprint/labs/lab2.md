@@ -9,16 +9,18 @@
 > **Audit / regrade:** `docs/missing/lab2.md`
 > **Tool:** `aestool`
 >
-> **Status (2026-11-15):** AES-128/CTR core and bonuses A/B/C are implemented.
+> **Status (2026-12-12):** AES-128/CTR core and bonuses A/B/C are implemented.
 > Bonus C is AES-NI for AES-128 CTR (runtime detection, software fallback,
 > `bench --impl`); bitslicing and AES-192/256 AES-NI are not implemented.
-> Ubuntu KAT/CTest/cross-validation logs and the 1000/100/30 benchmark are
-> current; the 2026-11-15 AES-NI comparison is under
+> Ubuntu KAT/CTest/cross-validation logs are current, the 30/100/30 benchmark
+> (1000/1/1 ops) was rerun on 2026-12-09, and the OpenSSL throughput oracle on
+> 2026-12-12; the AES-NI comparison is under
 > `lab02/output/ubuntu/benchmarks/aesni/`. Windows KAT and unit logs are valid;
-> the Windows benchmark and OpenSSL throughput were rerun on 2026-11-10, but the
-> Windows CTest/cross-validation logs and `environment.txt` still predate the
-> OpenSSL switch. There is no Windows AES-NI run. The Windows run-time
-> environment log and the PDF/archive remain open. See `docs/missing/lab2.md`.
+> the Windows benchmark (1000/100/30) and OpenSSL throughput were rerun on
+> 2026-11-10, but the Windows CTest/cross-validation logs and `environment.txt`
+> still predate the OpenSSL switch. There is no Windows AES-NI run. The Windows
+> run-time environment log and the PDF/archive remain open. See
+> `docs/missing/lab2.md`.
 
 ## 1. What to do
 

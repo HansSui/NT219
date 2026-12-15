@@ -12,15 +12,20 @@ c1a8659eeb61d1d1258f1a6e1e1b55e1  png2.png
 The collision blocks are freshly generated each run, so a regenerated pair has
 the same two digests as each other but a different shared value.
 
-Reproduce with the static HashClash release (no build toolchain needed):
+Reproduce with the local HashClash checkout (default
+`/home/han-sui/Downloads/hashclash`; override with `HASHCLASH_DIR`):
 
 ```bash
-curl -L -o hashclash.tar.gz \
-  https://github.com/cr-marcstevens/hashclash/releases/download/hashclash-static-release-v1.2b/hashclash-static-release-v1.2b.tar.gz
-tar xzf hashclash.tar.gz
-./hashclash-static-release-v1.2b/bin/md5_fastcoll -q -p prefix.png -o png1.png png2.png
-md5sum png1.png png2.png
+cd lab04
+HC="${HASHCLASH_DIR:-$HOME/Downloads/hashclash}"
+scripts/build_fastcoll.sh
+"$HC/bin/md5_fastcoll" -q -p demos/md5_collision/prefix.png \
+  -o demos/md5_collision/png1.png demos/md5_collision/png2.png
+md5sum demos/md5_collision/png1.png demos/md5_collision/png2.png
 ```
+
+`run_demo.sh` builds `bin/md5_fastcoll` from the checkout on first use and then
+regenerates the pair in a temporary directory.
 
 `prefix.png` is a valid PNG padded to a 64-byte boundary; `md5_fastcoll` appends
 two colliding 64-byte blocks to each output. The collision blocks are ignored by

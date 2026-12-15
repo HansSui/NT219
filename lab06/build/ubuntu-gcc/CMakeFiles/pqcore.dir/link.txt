@@ -1,0 +1,2 @@
+/usr/bin/ar qc libpqcore.a CMakeFiles/pqcore.dir/src/pq.cpp.o CMakeFiles/pqcore.dir/src/pqcert.cpp.o
+/usr/bin/ranlib libpqcore.a

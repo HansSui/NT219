@@ -1,0 +1,26 @@
+# Lab 4 demos — Ubuntu GCC + OpenSSL 4.0.2
+2026-12-13T11:48:02+07:00
+# HashClash: /home/han-sui/Downloads/hashclash (md5_fastcoll built from source)
+
+== Building hashtool and make_certs (gcc) ==
+== Demo 1: MD5 PNG collision ==
+........................................S01..15e367294c45131b72072b0723bba70d  /tmp/tmp.8wX2RWFV3R/png1.png
+15e367294c45131b72072b0723bba70d  /tmp/tmp.8wX2RWFV3R/png2.png
+png1.png valid PNG; md5 15e367294c45131b72072b0723bba70d
+png2.png valid PNG; md5 15e367294c45131b72072b0723bba70d
+committed PNGs:
+c1a8659eeb61d1d1258f1a6e1e1b55e1  /home/han-sui/Downloads/NT219/lab04/demos/md5_collision/png1.png
+c1a8659eeb61d1d1258f1a6e1e1b55e1  /home/han-sui/Downloads/NT219/lab04/demos/md5_collision/png2.png
+== Demo 2: SHA-256 length extension ==
+original MAC: 8c916ae440302161253d96254dc9e19ce4944c076b400a84bf5bd83f0cdae780
+forged MAC:   082e543e7765551ed42a7390f266a5b239f325cb591c8c666b0479ba91add5fe
+verification: 082e543e7765551ed42a7390f266a5b239f325cb591c8c666b0479ba91add5fe
+== Demo 3: MD5/RSA certificate collision fallback ==
+up to date: /home/han-sui/Downloads/hashclash/bin/md5_fastcoll
+aligned with 43 pad bytes at TBS offset 512; MD5(TBS)=c2f991c6bcba151c3cfab3a9113c2317
+wrote /tmp/tmp.TlrCvyEaDK/certA.pem /tmp/tmp.TlrCvyEaDK/certB.pem /tmp/tmp.TlrCvyEaDK/demo_key.pem
+certA.pem MD5(TBS) = c2f991c6bcba151c3cfab3a9113c2317 signature = 439500691032d9a06be8b310434d8b9e...
+certB.pem MD5(TBS) = c2f991c6bcba151c3cfab3a9113c2317 signature = 439500691032d9a06be8b310434d8b9e...
+hashtool verified regenerated certB.pem against certA.pem
+hashtool verified committed certB.pem against certA.pem
+all offline Lab 4 demos passed

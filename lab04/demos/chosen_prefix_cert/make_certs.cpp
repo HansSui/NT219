@@ -1,7 +1,7 @@
-// Build two MD5/RSA self-signed certificates whose TBS differs only inside a
-// custom extension that carries a fastcoll MD5 collision pair.
-// shortcut: identical TBS prefix, not a chosen-prefix attack; upgrade with
-// HashClash cpc.sh (about 2^39 MD5 work) for different identities.
+// Build two MD5/RSA certificates whose TBS values collide:
+//  * fastcoll mode (default): identical TBS prefix, fastcoll collision blocks.
+//  * prepare/assemble modes: two equal-length subjects, HashClash cpc.sh
+//    chosen-prefix blocks (slow, about 2^39 MD5 work on CPU).
 #include <openssl/asn1.h>
 #include <openssl/evp.h>
 #include <openssl/objects.h>
@@ -22,21 +22,34 @@ namespace {
 
 namespace fs = std::filesystem;
 
-const char* kUsage = R"(make_certs - Lab 4 MD5/RSA identical-prefix certificate collision CLI
+const char* kUsage = R"(make_certs - Lab 4 MD5/RSA certificate collision CLI
 
 Usage:
   make_certs [--hashclash PATH] [--out-dir DIR] [--keep-temp] [--help]
+  make_certs --mode prepare  --out-dir DIR [--subject-a NAME] [--subject-b NAME]
+  make_certs --mode assemble --out-dir DIR [--subject-a NAME] [--subject-b NAME]
 
 Options:
   --hashclash PATH  Path to md5_fastcoll binary (default: $HASHCLASH or md5_fastcoll)
-  --out-dir DIR     Directory to write certA.pem, certB.pem, demo_key.pem (default: .)
+  --out-dir DIR     Directory for certA.pem, certB.pem, demo_key.pem (default: .)
   --keep-temp       Keep intermediate prefix.bin, collision1.bin, collision2.bin
+  --mode MODE       fastcoll (default), prepare or assemble
+  --subject-a NAME  First certificate subject CN (default: NT219 Demo Partner A)
+  --subject-b NAME  Second certificate subject CN (default: NT219 Demo Partner B)
   -h, --help        Show this help message
+
+Chosen-prefix workflow:
+  make_certs --mode prepare --out-dir work
+  (cd work && /path/to/hashclash/scripts/cpc.sh prefixA.bin prefixB.bin)
+  make_certs --mode assemble --out-dir work
 )";
 
 struct CliOptions {
     std::string hashclash;
     fs::path outDir = ".";
+    std::string mode = "fastcoll";
+    std::string subjectA = "NT219 Demo Partner A";
+    std::string subjectB = "NT219 Demo Partner B";
     bool keepTemp = false;
     bool help = false;
 };
@@ -56,12 +69,20 @@ CliOptions parseArgs(int argc, char** argv) {
             opts.hashclash = needValue("--hashclash");
         } else if (arg == "--out-dir") {
             opts.outDir = needValue("--out-dir");
+        } else if (arg == "--mode") {
+            opts.mode = needValue("--mode");
+        } else if (arg == "--subject-a") {
+            opts.subjectA = needValue("--subject-a");
+        } else if (arg == "--subject-b") {
+            opts.subjectB = needValue("--subject-b");
         } else if (arg == "--keep-temp") {
             opts.keepTemp = true;
         } else {
             throw std::runtime_error("unknown option: " + arg);
         }
     }
+    if (opts.mode != "fastcoll" && opts.mode != "prepare" && opts.mode != "assemble")
+        throw std::runtime_error("--mode must be fastcoll, prepare or assemble");
     if (opts.hashclash.empty()) {
         const char* envHc = std::getenv("HASHCLASH");
         opts.hashclash = envHc ? envHc : "md5_fastcoll";
@@ -73,6 +94,29 @@ std::string readFile(const fs::path& path) {
     std::ifstream file(path, std::ios::binary);
     if (!file) throw std::runtime_error("cannot read " + path.string());
     return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+}
+
+void writeFile(const fs::path& path, const std::string& data) {
+    std::ofstream file(path, std::ios::binary);
+    if (!file) throw std::runtime_error("cannot write " + path.string());
+    file.write(data.data(), static_cast<std::streamsize>(data.size()));
+}
+
+void writeKey(EVP_PKEY* key, const fs::path& path) {
+    BIO* bio = BIO_new_file(path.string().c_str(), "w");
+    if (!bio || PEM_write_bio_PrivateKey(bio, key, nullptr, nullptr, 0, nullptr, nullptr) != 1) {
+        if (bio) BIO_free(bio);
+        throw std::runtime_error("cannot write " + path.string());
+    }
+    BIO_free(bio);
+}
+
+EVP_PKEY* loadKey(const fs::path& path) {
+    BIO* bio = BIO_new_file(path.string().c_str(), "r");
+    EVP_PKEY* key = bio ? PEM_read_bio_PrivateKey(bio, nullptr, nullptr, nullptr) : nullptr;
+    if (bio) BIO_free(bio);
+    if (!key) throw std::runtime_error("cannot read " + path.string());
+    return key;
 }
 
 EVP_PKEY* generateKey() {
@@ -87,26 +131,36 @@ EVP_PKEY* generateKey() {
     return key;
 }
 
-X509* build(EVP_PKEY* key, const std::string& value, bool& collision, std::string& tbs) {
+X509* build(EVP_PKEY* key, const std::string& subject, const std::string& issuer,
+            const std::string& value, bool& collision, std::string& tbs) {
     X509* cert = X509_new();
     if (!cert) throw std::runtime_error("certificate allocation failed");
     X509_set_version(cert, 2);
     ASN1_INTEGER_set(X509_get_serialNumber(cert), 1);
     ASN1_TIME_set_string(X509_getm_notBefore(cert), "20260101000000Z");
     ASN1_TIME_set_string(X509_getm_notAfter(cert), "20270101000000Z");
-    X509_NAME* name = X509_NAME_new();
-    if (!name) {
+    X509_NAME* subjectName = X509_NAME_new();
+    X509_NAME* issuerName = X509_NAME_new();
+    if (!subjectName || !issuerName) {
         X509_free(cert);
+        X509_NAME_free(subjectName);
+        X509_NAME_free(issuerName);
         throw std::runtime_error("X509_NAME allocation failed");
     }
-    X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC,
-                               reinterpret_cast<const unsigned char*>("MD5 collision demo"),
+    X509_NAME_add_entry_by_txt(subjectName, "CN", MBSTRING_ASC,
+                               reinterpret_cast<const unsigned char*>(subject.c_str()),
                                -1, -1, 0);
-    X509_NAME_add_entry_by_txt(name, "O", MBSTRING_ASC,
+    X509_NAME_add_entry_by_txt(subjectName, "O", MBSTRING_ASC,
                                reinterpret_cast<const unsigned char*>("NT219"), -1, -1, 0);
-    X509_set_subject_name(cert, name);
-    X509_set_issuer_name(cert, name);
-    X509_NAME_free(name);
+    X509_NAME_add_entry_by_txt(issuerName, "CN", MBSTRING_ASC,
+                               reinterpret_cast<const unsigned char*>(issuer.c_str()),
+                               -1, -1, 0);
+    X509_NAME_add_entry_by_txt(issuerName, "O", MBSTRING_ASC,
+                               reinterpret_cast<const unsigned char*>("NT219"), -1, -1, 0);
+    X509_set_subject_name(cert, subjectName);
+    X509_set_issuer_name(cert, issuerName);
+    X509_NAME_free(subjectName);
+    X509_NAME_free(issuerName);
     X509_set_pubkey(cert, key);
 
     ASN1_OBJECT* oid = OBJ_txt2obj("1.2.3.4.5", 1);
@@ -164,6 +218,93 @@ int main(int argc, char** argv) {
         }
         fs::create_directories(opts.outDir);
 
+        if (opts.mode == "prepare") {
+            if (opts.subjectA.size() != opts.subjectB.size())
+                throw std::runtime_error("--subject-a and --subject-b must be equally long");
+            EVP_PKEY* key = generateKey();
+            const std::string dummy(640, 'D');
+            int pad = -1;
+            std::size_t offset = 0;
+            std::string prefixA;
+            std::string prefixB;
+            for (int candidate = 0; candidate < 64 && pad < 0; ++candidate) {
+                const std::string lead(static_cast<std::size_t>(candidate), '\0');
+                bool unused = false;
+                std::string tbsA;
+                std::string tbsB;
+                X509* a = build(key, opts.subjectA, opts.subjectA, lead + dummy, unused, tbsA);
+                X509* b = build(key, opts.subjectB, opts.subjectA, lead + dummy, unused, tbsB);
+                X509_free(a);
+                X509_free(b);
+                const std::size_t offA = tbsA.find(dummy);
+                const std::size_t offB = tbsB.find(dummy);
+                if (offA == std::string::npos || offB == std::string::npos) continue;
+                if (offA % 64 != 0 || offA != offB) continue;
+                pad = candidate;
+                offset = offA;
+                prefixA = tbsA.substr(0, offA);
+                prefixB = tbsB.substr(0, offB);
+            }
+            if (pad < 0) {
+                EVP_PKEY_free(key);
+                throw std::runtime_error("no 64-byte aligned TBS offset found");
+            }
+            writeFile(opts.outDir / "prefixA.bin", prefixA);
+            writeFile(opts.outDir / "prefixB.bin", prefixB);
+            writeFile(opts.outDir / "pad.txt", std::to_string(pad) + "\n");
+            writeKey(key, opts.outDir / "demo_key.pem");
+            EVP_PKEY_free(key);
+            std::printf("prepared %zu-byte prefixes at offset %zu; run cpc.sh on prefixA.bin and prefixB.bin\n",
+                        prefixA.size(), offset);
+            return 0;
+        }
+
+        if (opts.mode == "assemble") {
+            EVP_PKEY* key = loadKey(opts.outDir / "demo_key.pem");
+            const std::string prefixA = readFile(opts.outDir / "prefixA.bin");
+            const std::string prefixB = readFile(opts.outDir / "prefixB.bin");
+            const std::string collA = readFile(opts.outDir / "prefixA.bin.coll");
+            const std::string collB = readFile(opts.outDir / "prefixB.bin.coll");
+            std::ifstream padFile(opts.outDir / "pad.txt");
+            int pad = -1;
+            if (!(padFile >> pad) || pad < 0 || pad > 63) {
+                EVP_PKEY_free(key);
+                throw std::runtime_error("cannot read pad.txt");
+            }
+            if (collA.size() < prefixA.size() || collB.size() < prefixB.size() ||
+                collA.compare(0, prefixA.size(), prefixA) != 0 ||
+                collB.compare(0, prefixB.size(), prefixB) != 0) {
+                EVP_PKEY_free(key);
+                throw std::runtime_error("collision file does not extend its prefix");
+            }
+            const std::string blockA = collA.substr(prefixA.size());
+            const std::string blockB = collB.substr(prefixB.size());
+            if (blockA.size() != blockB.size() || blockA.size() % 64 != 0) {
+                EVP_PKEY_free(key);
+                throw std::runtime_error("chosen-prefix blocks have different lengths");
+            }
+            const std::string lead(static_cast<std::size_t>(pad), '\0');
+            bool unused = false;
+            std::string tbsA;
+            std::string tbsB;
+            X509* a = build(key, opts.subjectA, opts.subjectA, lead + blockA, unused, tbsA);
+            X509* b = build(key, opts.subjectB, opts.subjectA, lead + blockB, unused, tbsB);
+            if (tbsA.compare(0, prefixA.size(), prefixA) != 0 ||
+                tbsB.compare(0, prefixB.size(), prefixB) != 0 || md5(tbsA) != md5(tbsB)) {
+                X509_free(a);
+                X509_free(b);
+                EVP_PKEY_free(key);
+                throw std::runtime_error("chosen-prefix blocks do not collide inside the TBS");
+            }
+            writePem(a, opts.outDir / "certA.pem");
+            writePem(b, opts.outDir / "certB.pem");
+            std::printf("chosen-prefix certificates share MD5(TBS)=%s\n", md5(tbsA).c_str());
+            X509_free(a);
+            X509_free(b);
+            EVP_PKEY_free(key);
+            return 0;
+        }
+
         const fs::path prefixPath = opts.outDir / "prefix.bin";
         const fs::path col1Path = opts.outDir / "collision1.bin";
         const fs::path col2Path = opts.outDir / "collision2.bin";
@@ -184,7 +325,8 @@ int main(int argc, char** argv) {
             const std::string prefix(static_cast<std::size_t>(pad), '\0');
             bool unused = false;
             std::string templateTbs;
-            X509* templateCert = build(key, prefix + dummy, unused, templateTbs);
+            X509* templateCert = build(key, "MD5 collision demo", "MD5 collision demo",
+                                       prefix + dummy, unused, templateTbs);
             const std::size_t offset = templateTbs.find(dummy);
             X509_free(templateCert);
             if (offset == std::string::npos || offset % 64 != 0) continue;
@@ -206,8 +348,10 @@ int main(int argc, char** argv) {
 
             std::string tbs1;
             std::string tbs2;
-            X509* a = build(key, prefix + block1, unused, tbs1);
-            X509* b = build(key, prefix + block2, unused, tbs2);
+            X509* a = build(key, "MD5 collision demo", "MD5 collision demo",
+                            prefix + block1, unused, tbs1);
+            X509* b = build(key, "MD5 collision demo", "MD5 collision demo",
+                            prefix + block2, unused, tbs2);
             if (md5(tbs1) == md5(tbs2)) {
                 first = a;
                 second = b;

@@ -2,7 +2,7 @@
 
 Course laboratory work for NT219. Each lab is self-contained and builds with
 CMake. Lab 1 uses Crypto++ for its primitives; Lab 2 implements AES/CTR in pure
-C++ and uses OpenSSL only as a test oracle; Labs 3-5 use OpenSSL.
+C++ and uses OpenSSL only as a test oracle; Labs 3-6 use OpenSSL.
 
 ## Layout
 
@@ -15,6 +15,7 @@ NT219/
   lab03/              Lab 3 - RSA-OAEP + hybrid AES-GCM (rsatool)
   lab04/              Lab 4 - hashing, X.509, MD5/length-extension demos (hashtool)
   lab05/              Lab 5 - ECDSA-P256/P-384 + RSA-PSS-3072 signatures (sigtool)
+  lab06/              Lab 6 - ML-DSA/ML-KEM and PQ certificates (pqtool)
 ```
 
 ### lab01
@@ -129,8 +130,8 @@ cross-validation logs still need a rerun with OpenSSL. The Windows MSVC
 benchmark and OpenSSL throughput were rerun on 2026-11-10 at the chosen
 1000/100/30 rows with summary, seven plots and an updated audit under
 `lab02/output/windows/benchmarks/`. Ubuntu GCC 15.2 logs show 9/9 KAT, 4/4
-CTest with OpenSSL, and the new 1000/100/30 benchmark; OpenSSL throughput
-comparison is in `lab02/output/ubuntu/benchmarks/openssl/`; see
+CTest with OpenSSL, and a 30/100/30 benchmark (2026-12-09); OpenSSL throughput
+comparison (2026-12-12) is in `lab02/output/ubuntu/benchmarks/openssl/`; see
 `docs/missing/lab2.md`. The Vietnamese report is `lab02/REPORT.md`; benchmark
 details are in `lab02/BENCHMARKS.md`. PDF/archive are still missing.
 
@@ -213,3 +214,21 @@ GCC 15.2 + OpenSSL 4.0.2 (and system 3.5.5): KAT 4/4, `ctest` 6/6, evidence
 under `lab05/output/ubuntu/test_results/`. Benchmarks are scripted but not run;
 Windows is not verified. The +15 formula bonus and the separate +5 P-384 bonus
 are claimed. See `lab05/README.md` and `lab05/BENCHMARKS.md`.
+
+## Quick start (Lab 6)
+
+Linux:
+
+```bash
+cd lab06
+OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc" scripts/build_linux.sh gcc
+./build/ubuntu-gcc/pqtool --kat kat/pq_vectors.json
+(cd build/ubuntu-gcc && ctest --output-on-failure)
+```
+
+Lab 6 uses OpenSSL >= 3.5 (4.0.2 used here) for ML-DSA-44/65/87 and
+ML-KEM-512/768/1024, a JSON PQ certificate signed over a documented canonical
+encoding, negative tests, batch operations and benchmarks. Ubuntu GCC 15.2 +
+OpenSSL 4.0.2: KAT 2/2, `ctest` 6/6, evidence under
+`lab06/output/ubuntu/`. Windows scripts are included but not verified here.
+See `lab06/README.md` and `lab06/BENCHMARKS.md`.

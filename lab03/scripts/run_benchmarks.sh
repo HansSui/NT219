@@ -15,7 +15,7 @@ fi
 
 runs_rsa="${RUNS_RSA:-${RUNS:-30}}"
 runs_small="${RUNS_SMALL:-${RUNS:-30}}"
-runs_large="${RUNS_LARGE:-${RUNS:-30}}"
+runs_large="${RUNS_LARGE:-${RUNS:-100}}"
 ops_rsa="${OPS_RSA:-${OPS:-1000}}"
 ops_small="${OPS_SMALL:-${OPS:-1000}}"
 ops_large="${OPS_LARGE:-1}"

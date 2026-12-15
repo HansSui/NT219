@@ -299,15 +299,18 @@ pinned workers, 1000 runs for RSA and <=1 MiB payloads, and 100 runs for
   in CMake and the build scripts. Patch/minor releases such as 4.0.3 are
   accepted; pre-4.0 builds are rejected on purpose.
 
-### Status 2026-11-10
+### Status 2026-12-13
 
-Ubuntu GCC 15.2 + OpenSSL 4.0.2 and Clang verified: KAT 2/2, `ctest` 5/5;
-the current GCC run confirms 36/9 + 36/6 + 20/5 assertions (the committed
-Ubuntu ctest logs only record pass/fail). Windows MSVC 2026-11-10 runs the same
-expanded suite; MinGW GCC 2026-11-09 passes the older 24/7 + 27/5 + 20/5 suite,
-before the manual-OAEP and CTR+HMAC tests were added.
-The MSVC benchmark CSV/summary/three plots are committed. Manual OAEP (+5) and
-AES-256-CTR+HMAC analysis (8/10) are implemented and tested; the CTR+HMAC
-variant is not benchmarked. The three plots are grouped bars with 95% CI and
-value labels. Remaining: PDF/archive, a MinGW GCC test refresh and an optional
-MinGW Clang rerun. See `docs/missing/lab3.md`.
+Ubuntu GCC 15.2 + OpenSSL 4.0.2 verified: KAT 2/2, `ctest` 6/6 (the extra
+test is the `bench_ctrhmac` smoke suite); the current GCC run confirms
+36/9 + 36/6 + 20/5 assertions (the committed Ubuntu ctest logs only record
+pass/fail). Clang's committed log is 5/5 and predates the new smoke test.
+Windows MSVC 2026-11-10 runs the same expanded suite; MinGW GCC 2026-11-09
+passes the older 24/7 + 27/5 + 20/5 suite, before the manual-OAEP and CTR+HMAC
+tests were added. The MSVC benchmark CSV/summary/three plots are committed.
+Manual OAEP (+5) and the hybrid security analysis (10/10) are complete: the
+AES-256-CTR+HMAC variant is benchmarked at 1 KiB/1 MiB/100 MiB and the
+tag-failure timing study flips a bit at the first/middle/last byte with no
+position dependence (data in `summary_ctrhmac_gcc.csv`, discussion in
+`REPORT.md` §6.11). Remaining: PDF/archive and an optional MinGW Clang rerun.
+See `docs/missing/lab3.md`.

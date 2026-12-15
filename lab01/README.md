@@ -93,19 +93,17 @@ cmake -S . -B build/windows-msvc -G "Visual Studio 18 2026" -A x64 ^
       -DCRYPTOPP_ROOT=C:\path\to\vcpkg\installed\x64-windows
 ```
 
-For a hand-built Crypto++ checkout, point CMake at the headers and the static
-library directly (this also works with a `cryptlib.lib` that CMake's
-`find_library` would not guess):
+For a hand-built Crypto++ checkout, point CMake at its prefix. A shared
+library is preferred; if that prefix only ships `cryptlib.lib` built with
+`/MT`, add `-DCRYPTOPP_STATIC_CRT=ON`:
 
 ```bat
 cmake -S . -B build/windows-msvc -G "Visual Studio 18 2026" -A x64 ^
-      -DCRYPTOPP_INCLUDE_DIR=D:/cryptolibrary/include ^
-      -DCRYPTOPP_LIBRARY=D:/cryptolibrary/libs/cryptopp/msvc/cryptlib.lib
+      -DCRYPTOPP_ROOT=D:/cryptolibrary
 ```
 
-The static Crypto++ library is normally built with `/MT`, so the project
-defaults to `/MT` (`/MTd` in Debug) on MSVC. Pass `-DCRYPTOPP_STATIC_CRT=OFF`
-for a `/MD` build such as vcpkg's.
+The project defaults to the dynamic MSVC runtime (`/MD`, `/MDd` in Debug), so
+the executable only needs the normal VC++ redistributable.
 
 Or MSYS2 MinGW64. MSYS2 has no `cryptopp` package, so build Crypto++ from
 source first, then point CMake at the prefix:

@@ -11,8 +11,9 @@ if [[ ! -x "$bin" ]]; then
     "$root/scripts/build_linux.sh" "$compiler"
 fi
 
-runs="${RUNS:-1000}"
-runs_keygen="${RUNS_KEYGEN:-50}"
+runs="${RUNS:-30}"
+runs_keygen="${RUNS_KEYGEN:-30}"
+ops="${OPS:-1000}"
 warmup="${WARMUP:-1.0}"
 if [[ -z "${PIN_CPU:-}" ]]; then
     PIN_CPU="0"
@@ -32,15 +33,16 @@ mkdir -p "$out_dir"
     echo "pin_cpus: $PIN_CPU"
     echo "runs: $runs"
     echo "runs_keygen: $runs_keygen"
-    echo "ops: 1"
+    echo "ops_small_lte_8MiB: $ops"
+    echo "ops_above_8MiB: 1"
     echo "warmup_s: $warmup"
     echo "tool: $bin"
 } > "$out_dir/bench_environment.txt"
 
 csv="$out_dir/bench_ubuntu_${compiler}_signatures.csv"
-echo "Lab 5 benchmark: ECDSA-P256 + RSA-PSS-3072, sign/verify=$runs, keygen=$runs_keygen"
+echo "Lab 5 benchmark: ECDSA-P256/P384 + RSA-PSS-3072, runs=$runs, ops=$ops (<=8 MiB), keygen=$runs_keygen"
 echo "affinity=$PIN_CPU, warmup=${warmup}s -> $csv"
-"${launcher[@]}" "$bin" bench --runs "$runs" --runs-keygen "$runs_keygen" \
+"${launcher[@]}" "$bin" bench --runs "$runs" --runs-keygen "$runs_keygen" --ops "$ops" \
     --warmup "$warmup" --out "$csv" --verbose
 
 python3 "$root/scripts/summarize_bench.py" --input "$csv" --out "$out_dir/summary_${compiler}.csv"

@@ -20,9 +20,9 @@ The Lab 4 implementation is functionally complete on Ubuntu, including the
 TLS 1.2/1.3). Hash suite, KAT, streaming, X.509 parse + one-link verification,
 MD5 collision, length-extension and the four-algorithm benchmark all pass and
 have committed evidence. The custom length-extension bonus (+5) is done. The
-full chosen-prefix certificate bonus (+10) is not claimed; the committed
-identical-prefix certificate fallback demonstrates the failure mode but is not
-the same attack.
+full chosen-prefix certificate bonus (+10) is not claimed: the prepare/cpc/
+assemble pipeline is implemented and its assembly path was verified, but the
+host rebooted repeatedly before HashClash produced a real collision.
 
 Current honest self-grade: **100/100 core + 5 bonus = 105**. Windows is
 optional for this rubric (the brief says "if possible"), so it adds evidence,
@@ -42,7 +42,7 @@ not points.
 | MD5 collision | Two benign PNGs, same MD5 `c1a8659e…55e1` | N/A (offline artifact) |
 | Length-extension | `H(k||m)` forgery, padding diagram, HMAC mitigation | N/A (offline artifact) |
 | Bonus +5 manual length-extension | Implemented in `sha256_ext.cpp`, unit-tested | Same source |
-| Bonus +10 chosen-prefix | Not claimed; identical-prefix fallback only | N/A |
+| Bonus +10 chosen-prefix | Not claimed; prepare/cpc/assemble pipeline ready, run interrupted by host reboots | N/A |
 | Benchmark | 4 algorithms × 3 sizes × 2 I/O paths, CSV + summary + 4 plots | Not run |
 
 Ubuntu commands used:
@@ -61,7 +61,7 @@ OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc" scripts/build_linux.sh gcc
 | L4-01 | TLS deployment evidence (Nginx, TLS 1.2/1.3, ZeroSSL) | Lab 4 §3 TLS task | **Done** | N/A (host task) | Closed |
 | L4-02 | No Windows build / `ctest` / KAT evidence | "Test on both OSes (if possible)" | N/A | **Fixed 2026-11-30 (MSVC)** | Closed |
 | L4-03 | No Windows benchmark CSV / plots | Performance evaluation "if possible" | N/A | Script fixed 2026-12-03; full run pending | Low (optional) |
-| L4-04 | Full chosen-prefix certificate demo not done | Bonus +10 | Fallback only | N/A | Optional (skip) |
+| L4-04 | Full chosen-prefix certificate demo not done | Bonus +10 | Pipeline ready; assembly tested; collision run interrupted by host reboots | N/A | Optional (skip) |
 | L4-05 | Report/BENCHMARKS Windows sections not updated | Report quality | Done (TLS) | **Pending** | Medium |
 | L4-06 | No PDF/archive for Lab 4 | Submission consistency with Labs 1–3 | **Missing** | N/A | Medium (submission) |
 
@@ -228,15 +228,27 @@ Date:      ...
 
 Useful commands: `systeminfo`, `cl`, `cmake --version`, `openssl version`.
 
-### L4-04 - Chosen-prefix certificate bonus (do not chase)
+### L4-04 - Chosen-prefix certificate bonus (tooling ready, not claimed)
 
 The +10 bonus needs a real chosen-prefix MD5 collision between two different
 TBS prefixes (two identities), roughly `2^39` MD5 work plus a birthday/path
-search. That is not practical on the 8-core CPU host in a lab session. The
-committed `demos/chosen_prefix_cert/` pair is an **identical-prefix** collision:
-it proves that one MD5 signature validates two different TBS values, but it is
-not a chosen-prefix attack. Keep the +10 unclaimed; the README already explains
-the difference. Do not spend time on GPU/cluster work for 10 bonus points.
+search. `make_certs` now has `--mode prepare` (two equal-length subjects,
+64-byte-aligned prefixes, persisted key) and `--mode assemble` (verifies that
+each `.coll` file extends its prefix, block lengths match, and the TBS MD5s are
+equal before writing certA/certB). `run_demo.sh --chosen-prefix` wraps
+prepare → `cpc.sh` → assemble and reuses an existing `cpc_work/` directory.
+
+The assembly path was verified with a fastcoll pair (identical subjects) and
+the guards were exercised (missing `.coll` fails). The real birthday/path
+search on this host reached about `2^35.5` work in roughly two minutes with the
+v1.2b static binary using the MX330 GPU plus 8 CPU threads, then the machine
+rebooted; several retries were interrupted the same way. No chosen-prefix
+certificate pair was produced, so the +10 stays unclaimed. On a stable machine
+run the wrapper and expect hours.
+
+The committed `demos/chosen_prefix_cert/` pair remains an **identical-prefix**
+collision: it proves that one MD5 signature validates two different TBS values,
+but it is not a chosen-prefix attack.
 
 ### L4-05 - Update the report after TLS/Windows
 
@@ -283,7 +295,8 @@ submission work, not a technical gap.
   force report edits for no gain.
 - **A public-CA TLS deployment when you have no domain.** Path B above is
   enough for the deliverable if you state the trust limitation.
-- **Chasing the +10 chosen-prefix bonus.** See L4-04.
+- **Chasing the +10 chosen-prefix bonus.** See L4-04; the pipeline is ready but
+  the collision search needs a stable host for hours.
 
 ## Per-environment actions
 
@@ -332,7 +345,7 @@ Rubric from `docs/Lab4.txt`: 100 core + 15 bonus.
 | Length-extension demo & mitigation | 20 | 20 | 20 | Forged MAC, padding diagram, HMAC/prefix-free discussion |
 | **Core** | **100** | **100** | **100** | |
 | Bonus: custom length-extension | +5 | +5 | +5 | SHA-256 state reconstruction, padding-boundary tests |
-| Bonus: chosen-prefix certificate | +10 | 0 | 0 | Identical-prefix fallback only; not claimed |
+| Bonus: chosen-prefix certificate | +10 | 0 | 0 | prepare/cpc/assemble pipeline ready, no real collision due to host reboots; not claimed |
 | **Total** | **115** | **105** | **105** | |
 
 Windows evidence does not change the rubric total in Lab 4; it strengthens the

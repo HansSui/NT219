@@ -22,8 +22,9 @@ if not defined OUT_DIR set "OUT_DIR=%root%\output\windows\benchmarks"
 set "out_dir=%OUT_DIR%"
 if not exist "%out_dir%" mkdir "%out_dir%"
 
-if not defined RUNS set "RUNS=1000"
-if not defined RUNS_KEYGEN set "RUNS_KEYGEN=50"
+if not defined RUNS set "RUNS=30"
+if not defined RUNS_KEYGEN set "RUNS_KEYGEN=30"
+if not defined OPS set "OPS=1000"
 if not defined WARMUP set "WARMUP=1.0"
 
 rem PIN_MASK: hex CPU affinity mask (no 0x). 1 = logical CPU 0.
@@ -43,7 +44,7 @@ set "csv=%out_dir%\bench_windows_%compiler%_signatures.csv"
 set "summary=%out_dir%\summary_%compiler%.csv"
 
 echo Running Lab 5 signature benchmarks using %compiler%...
-echo Matrix: sign/verify %RUNS%, keygen %RUNS_KEYGEN%, warm-up %WARMUP%s
+echo Matrix: runs %RUNS%, ops %OPS% (<=8 MiB), keygen %RUNS_KEYGEN%, warm-up %WARMUP%s
 echo Priority: %PRIORITY%, affinity mask: %PIN_MASK%
 
 (
@@ -53,12 +54,13 @@ echo Priority: %PRIORITY%, affinity mask: %PIN_MASK%
     echo affinity_mask: %PIN_MASK%
     echo runs: %RUNS%
     echo runs_keygen: %RUNS_KEYGEN%
-    echo ops: 1
+    echo ops_small_lte_8MiB: %OPS%
+    echo ops_above_8MiB: 1
     echo warmup_s: %WARMUP%
     echo tool: %bin%
 ) > "%out_dir%\bench_environment.txt"
 
-start "" %start_opts% "%bin%" bench --runs %RUNS% --runs-keygen %RUNS_KEYGEN% --warmup %WARMUP% --out "%csv%" --verbose
+start "" %start_opts% "%bin%" bench --runs %RUNS% --runs-keygen %RUNS_KEYGEN% --ops %OPS% --warmup %WARMUP% --out "%csv%" --verbose
 set "rc=%errorlevel%"
 if not "%rc%"=="0" (
     echo FAIL: benchmark run

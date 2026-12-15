@@ -18,7 +18,7 @@ hand-written PEM/ASN.1 plumbing for the certificate task.
 | OpenSSL | ≥ 3.0 (Ubuntu evidence 4.0.2) | `OPENSSL_ROOT_DIR` selects a non-system install |
 | Catch2 | 2.13.10 | vendored at `tests/catch.hpp` |
 | Python | 3.8+ | benchmark summary/plots (`matplotlib` for plots) |
-| HashClash | static release v1.2b | only for the collision demos |
+| HashClash | local checkout at `/home/han-sui/Downloads/hashclash` | only for the collision demos |
 | Python `cryptography` | optional | verifies the generated certificate pair in `demos/chosen_prefix_cert/run_demo.sh` |
 
 HashClash is not needed to build or test `hashtool`; the offline collision
@@ -26,28 +26,24 @@ demos use its `md5_fastcoll` tool. `hashpump` is also unnecessary: `hashtool
 lenext` uses the project's own SHA-256 length-extension implementation (the
 custom-implementation +5 bonus).
 
-The demos use the upstream project's static release rather than building
-HashClash from source. If building it yourself, the
-[upstream README](https://github.com/cr-marcstevens/hashclash) lists a C++11
-compiler, make, Autotools, zlib, bzip2, and Boost as build requirements.
+The demos use the local HashClash checkout in `/home/han-sui/Downloads/hashclash`
+(override with `HASHCLASH_DIR`). The checkout has no prebuilt binary, so
+`scripts/build_fastcoll.sh` compiles `bin/md5_fastcoll` from its `src/md5fastcoll`
+sources with a small CLI driver. This avoids the full Autotools/Boost build; the
+[upstream README](https://github.com/cr-marcstevens/hashclash) lists those as the
+normal requirements. A full chosen-prefix run also needs `md5_birthdaysearch`
+and the four `md5_diffpath*` binaries under `<hashclash>/bin`; the
+`hashclash-static-release-v1.2b` bundle provides them (it also detects an NVIDIA
+GPU for the birthday search).
 
 Ubuntu:
 
 ```bash
 sudo apt install -y build-essential cmake python3-matplotlib
-# The course OpenSSL 4.0.2 prefix:
-export OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc"
 ```
 
 Windows: install "Desktop development with C++" and OpenSSL 3.x/4.x; the build
-script looks in `D:\cryptolibrary`. Run from an x64 Native Tools prompt for MSVC,
-or with MinGW on `PATH`:
-
-```bat
-cd lab04
-scripts\build_windows.bat msvc
-rem scripts\build_windows.bat gcc
-```
+script looks in `D:\cryptolibrary`.
 
 ## Build and test
 
@@ -55,6 +51,13 @@ rem scripts\build_windows.bat gcc
 cd lab04
 OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc" scripts/build_linux.sh gcc
 # or: scripts/build_linux.sh clang
+```
+
+Windows (from an x64 Native Tools prompt for MSVC, or with MinGW on `PATH`):
+
+```bat
+cd lab04
+scripts\build_windows.bat msvc      rem or: gcc
 ```
 
 Both scripts configure `build/ubuntu-<compiler>`, build, and run `ctest`. Manual
@@ -67,6 +70,11 @@ ctest --output-on-failure
 
 The suite has five tests: `hashes`, `x509`, `lenext`, the 31-vector KAT, and a
 CLI/negative test (`tests/cli_test.sh`, `tests/cli_test.cmake` on Windows).
+
+> **Linking & environment note:** `hashcore` is built as a static library, and
+> `hashtool` links dynamically against OpenSSL (>= 3.0). On Linux/Windows, set
+> `OPENSSL_ROOT_DIR` if CMake picks an unexpected OpenSSL (e.g. Conda), and on
+> Windows ensure OpenSSL's `bin` folder is on `PATH` at runtime.
 
 ## CLI
 
@@ -138,7 +146,7 @@ It also prints the inner TBS signature algorithm and an
 |---|---|
 | `demos/md5_collision/` | two valid PNGs with identical pixels and identical MD5, generated with `md5_fastcoll` |
 | `demos/length_extension/` | original/forged message, both MACs, padding diagram, mitigation analysis |
-| `demos/chosen_prefix_cert/` | sandbox fallback: two MD5/RSA certificates sharing one MD5 signature; **identical-prefix, not full chosen-prefix** |
+| `demos/chosen_prefix_cert/` | sandbox certificates sharing one MD5 signature; committed pair is **identical-prefix**, with a prepare/cpc/assemble pipeline for a full chosen-prefix run |
 | `demos/tls/` | nginx/Apache hardenings, trust-chain explanation, evidence collector |
 
 Each has a `run_demo.sh` except the TLS directory, which needs a host you own.
@@ -172,8 +180,10 @@ interactive view of the same CSV (table, ranking, plots), open
   `demos/tls/`.
 - X.509 trust is deliberately one-link only (see above).
 - The chosen-prefix +10 bonus is not claimed. The committed demo is an
-  identical-prefix MD5 certificate collision; a real chosen-prefix attack costs
-  about 2^39 MD5 work and was not run on this CPU host.
+  identical-prefix MD5 certificate collision. A real chosen-prefix attack costs
+  about 2^39 MD5 work; `make_certs --mode prepare|assemble` and
+  `run_demo.sh --chosen-prefix` are ready, but the run on this host was
+  interrupted by repeated system reboots before a collision was produced.
 - The length-extension tool handles SHA-256 only; MD5/SHA-1 variants are out of
   scope.
 - `bench` writes its scratch files under the system temp directory (or

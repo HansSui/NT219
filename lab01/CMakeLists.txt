@@ -6,13 +6,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(BUILD_TESTING "Build unit tests" ON)
-option(CRYPTOPP_STATIC_CRT "Link the MSVC static runtime (/MT) to match a static-CRT Crypto++" ON)
+option(CRYPTOPP_STATIC_CRT "Link the MSVC static runtime (/MT) to match a static-CRT Crypto++" OFF)
 
-# The Windows Crypto++ static library (cryptlib.lib) is normally built with
-# /MT. Mixing it with CMake's default /MD fails at link time with LNK2038
-# ("MT_StaticRelease doesn't match MD_DynamicRelease"). Use /MT everywhere,
-# /MTd for Debug. Pass -DCRYPTOPP_STATIC_CRT=OFF (or an explicit
-# -DCMAKE_MSVC_RUNTIME_LIBRARY=...) for a /MD Crypto++ build such as vcpkg.
+# Default is the dynamic CRT (/MD), which is what a normal Crypto++ DLL/import
+# library uses. Turn this ON only when linking a Crypto++ built with /MT;
+# mixing runtimes fails at link time with LNK2038.
 if(MSVC AND CRYPTOPP_STATIC_CRT AND NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
@@ -21,7 +19,7 @@ find_path(CRYPTOPP_INCLUDE_DIR
     NAMES cryptopp/aes.h
     HINTS "${CRYPTOPP_ROOT}/include" "${CRYPTOPP_ROOT}")
 find_library(CRYPTOPP_LIBRARY
-    NAMES cryptopp cryptopp-static
+    NAMES cryptopp crypto++ cryptopp-static
     HINTS "${CRYPTOPP_ROOT}/lib" "${CRYPTOPP_ROOT}/lib64" "${CRYPTOPP_ROOT}")
 
 if(NOT CRYPTOPP_INCLUDE_DIR OR NOT CRYPTOPP_LIBRARY)

@@ -22,16 +22,14 @@ The measured **96 CSVs** (48 Ubuntu GCC + 48 Windows MSVC) and their summaries
 are committed under `output/`. Older text and report tables that mention 144
 CSVs or Ubuntu Clang benchmark columns are stale: those Clang CSVs do not exist
 in the current `output/` tree. The report (`REPORT.md`) adds a post-hoc 30-block
-confidence-interval analysis on the Windows rows: with 1,000 single-run samples
+confidence-interval analysis on the Windows rows: with 50 single-run samples
 the per-run CI95 reflects only within-run timer noise, not the run-to-run drift
 visible at block level. Keep that distinction when quoting CI95 from
 `summary.csv`.
 
 The Windows MSVC set was regenerated in the controlled run on 25/10/2026
-00:45–00:59 (AC power, High performance, logical CPU 2, high priority, 1000
-runs, 5 s warm-up, 5 s cooldown, 10 s settle, 30 s pilot warm-up). The
-environment snapshot recorded 13% CPU load; the 300-run CTR 1 MB pilot passed
-(median 694.4 µs, CV 0.111, 0% outliers). 43/48 configurations are stable in
+00:45–00:59 (AC power, High performance, logical CPU 2, high priority, 50 runs,
+1 s warm-up, 5 s cooldown). 43/48 configurations are stable in
 both directions; 4 encrypt and 3 decrypt configurations are flagged noisy, with
 2 of those noisy in both directions (CCM 8 MB, GCM 256 KB). Median CV is 0.071
 encrypt / 0.068 decrypt; the largest are 0.68 / 0.61. The remaining flags are
@@ -114,13 +112,10 @@ scripts\build_windows.bat msvc
 scripts\bench_windows_controlled.bat
 ```
 
-It selects the High performance plan, records the real OS/CPU/power/affinity
-metadata, checks AC power and CPU load, runs a short CTR 1 MB pilot, then runs
-the full matrix at high priority on logical CPU 2 with a cooldown (default 2 s;
-the final reported run used 5 s) between configurations. It aborts if the host is
-on battery, above the configured CPU-load limit (default 15%), or still noisy
-during the pilot. Set `FORCE=1` only when you deliberately want to override that
-guard.
+It switches to the High performance plan and runs the full matrix at high
+priority on logical CPU 2 with a 5 s cooldown between configurations. It
+refuses to start on battery or when the CPU is already busy; set `FORCE=1` to
+skip that preflight.
 
 For a quick check without touching the committed CSVs:
 
@@ -130,8 +125,6 @@ set MODES=ctr gcm ccm cbc
 set SIZES=1024
 set RUNS=5
 set WARMUP=0
-set SKIP_PILOT=1
-set SKIP_CROSS=1
 set FORCE=1
 scripts\bench_windows_controlled.bat
 ```
@@ -190,27 +183,23 @@ The runners accept environment variables:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `RUNS` | `1000` | runs per CSV |
+| `RUNS` | `50` | runs per CSV |
 | `WARMUP` | `1` | warm-up seconds per invocation |
-| `THREADS` | `1` | benchmark worker threads (`--threads`); keep 1 for report data |
-| `PIN_CPUS` | unset | Linux `taskset` CPU list, e.g. `0` for the default single-thread run |
+| `THREADS` | `4` | benchmark worker threads (`--threads`) |
+| `PIN_CPUS` | `0-3` (Linux) | `taskset` CPU list |
 | `SIZES` | all six sizes | space-separated byte sizes |
 | `MODES` | all eight modes | space-separated modes |
 | `OUT` | `output/<platform>/benchmarks` | output directory |
 | `KEY` | `output/<platform>/key_bin/key.bin` | 32-byte key file |
 | `PLOT` | `0` | set to `1` to generate plots |
-| `COOLDOWN` | `2` (Windows controlled) | seconds to pause between configurations |
-| `PILOT_WARMUP` | `15` (Windows controlled) | warm-up seconds before the pilot measurement |
-| `SETTLE` | `5` (Windows controlled) | idle seconds after selecting the power plan |
-| `MAX_CPU_LOAD` | `15` (Windows controlled) | preflight CPU-load limit in percent |
-| `AFFINITY` | `4` (Windows controlled) | hex affinity mask; `4` = logical CPU 2 |
-| `FORCE` | unset | set to `1` to continue despite a failed preflight/pilot |
-| `SKIP_PILOT` | unset | set to `1` to skip the CTR 1 MB pilot |
-| `PILOT_ONLY` | unset | set to `1` to run only the pilot and stop |
-| `SKIP_CROSS` | unset | set to `1` to skip cross-platform plots |
+| `COOLDOWN` | `5` (Windows controlled) | seconds to pause between configurations |
+| `MAX_LOAD` | `15` (Windows controlled) | preflight CPU-load limit in percent |
+| `PIN_MASK` | `4` (Windows controlled) | hex affinity mask; `4` = logical CPU 2 |
+| `PRIORITY` | `high` (Windows controlled) | process priority |
+| `FORCE` | unset | set to `1` to continue despite a failed preflight |
 
-The final reported Windows run used `RUNS=1000 WARMUP=5 COOLDOWN=5 SETTLE=10
-PILOT_WARMUP=30 AFFINITY=4`; its environment snapshot recorded 13% CPU load.
+The final reported Windows run used `RUNS=50 WARMUP=1 COOLDOWN=5 PIN_MASK=4
+PRIORITY=high`.
 
 Examples:
 

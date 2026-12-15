@@ -178,7 +178,9 @@ After this lab you should be able to:
       `[ ]` Windows not run.
 - [x] Batch verification works.
 - [ ] Benchmarks cover P-256/P-384/RSA-PSS at 1 KiB/16 KiB/1 MiB/8 MiB, with
-      latency/throughput plots and CIs (scripts ready; results not run here).
+      latency/throughput plots and CIs (configured 30 runs × 1000 ops through
+      8 MiB; committed 8 MiB rows used the old 1-op policy, so rerun pending).
+      Windows not run.
 - [x] README documents key/signature formats, CLI, and limitations.
 - [x] README covers nonce reuse, PSS vs PKCS#1 v1.5, sizes, performance method,
       constant-time/error-leak issues, and the Lab 6 comparison; no separate
@@ -285,13 +287,15 @@ scripts\build_windows.bat msvc
 | ECDSA-P384 | keygen, sign, verify, ops/s | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
 | RSA-PSS-3072 | keygen, sign, verify, ops/s | 1 KiB, 16 KiB, 1 MiB, 8 MiB |
 
-Keygen is expensive; the scripts use a smaller repeat count than sign/verify
-and report the count and CI. The harness is single-threaded.
+Keygen uses 30 runs with 1 operation; sign/verify use 30 runs with 1000
+operations per run at ≤ 1 MiB and 1 operation above. The harness is
+single-threaded and records the counts and CI.
 
 ### Risks / gaps
 
-- Benchmarks have not been run in this environment; `BENCHMARKS.md` contains
-  the method and commands, and the result tables are pending.
+- Ubuntu benchmarks are committed under `output/ubuntu/benchmarks/` (30 runs;
+  1000 ops ≤ 1 MiB, 1 op above). Report prose and Windows benchmarks are
+  pending.
 - Windows build/test scripts exist but were not executed here, so Windows
   `ctest` and evidence remain open.
 - The RSA-PSS KAT is an OpenSSL-generated verify-only cross-check, not a NIST

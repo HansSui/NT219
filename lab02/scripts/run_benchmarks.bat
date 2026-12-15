@@ -63,6 +63,10 @@ echo Priority: %PRIORITY%, affinity mask: %PIN_MASK%, threads: %THREADS%, impl: 
 echo Results: %out_dir%
 
 if not exist "%out_dir%" mkdir "%out_dir%"
+if not "%KEEP%"=="1" (
+    del /q "%out_dir%\bench_windows_%compiler%_ctr_*.csv" >nul 2>nul
+    del /q "%out_dir%\summary.csv" "%out_dir%\summary_robust.csv" >nul 2>nul
+)
 
 rem Gather system metadata matching run_benchmarks.sh
 set "ts=unknown"

@@ -4,7 +4,8 @@
 > **Course core:** `docs/course-objectives.txt`, `docs/GradingSystem.txt`; toolchain: `docs/lab requirement.md`
 > **Existing implementation:** `lab04/` (`hashtool`) — implemented 2026-11-18,
 > TLS evidence added 2026-11-30; Ubuntu GCC/Clang verified. Windows evidence
-> and the full chosen-prefix +10 remain open.
+> and the full chosen-prefix +10 remain open (prepare/cpc/assemble pipeline is
+> in place; the collision run was interrupted by host reboots).
 > **Tool:** `hashtool` plus offline demo material
 >
 > **Ethics:** defensive education only. Use offline files you own in an isolated
@@ -247,7 +248,7 @@ lab04/
   demos/
     md5_collision/         two PNGs + digest + README + run_demo.sh
     length_extension/      original/forged message + MAC + padding diagram + run_demo.sh
-    chosen_prefix_cert/    identical-prefix fallback + make_certs CLI + run_demo.sh
+    chosen_prefix_cert/    identical-prefix fallback + prepare/cpc/assemble pipeline
     tls/                   config snippets + deployed evidence + collector
   scripts/
     build_linux.sh
@@ -318,11 +319,13 @@ Compare streaming vs memory-mapped I/O. Record the hardware/OS/compiler table.
 
 - Implementation and TLS deployment exist on Ubuntu (`www.hansui.infinityfreeapp.com`);
   Windows evidence is still missing.
-- The collision demo uses the static HashClash v1.2b release; `hashpump` is not
-  needed because the +5 custom length-extension implementation is included.
+- The collision demo uses the local HashClash v1.2b checkout at
+  `/home/han-sui/Downloads/hashclash`; the demo helper builds `md5_fastcoll`
+  from its sources. `hashpump` is not needed because the +5 custom
+  length-extension implementation is included.
 - A chosen-prefix certificate demo is optional and sandbox-only; do not let it
   delay the required deliverables.
-## 6. Implementation status (2026-11-18)
+## 6. Implementation status (2026-12-13)
 
 | Item | State | Evidence |
 |---|---|---|
@@ -332,10 +335,13 @@ Compare streaming vs memory-mapped I/O. Record the hardware/OS/compiler table.
 | TLS deployment | **Done** | `www.hansui.infinityfreeapp.com` (ZeroSSL, Nginx TLS 1.2/1.3), `demos/tls/` |
 | MD5 PNG collision | Done | `demos/md5_collision/`, digest `c1a8659e…` |
 | Length extension (+5) | Done | `src/sha256_ext.*`, `tests/test_lenext.cpp` |
-| Chosen-prefix (+10) | **Not achieved** | identical-prefix fallback only, documented in `demos/chosen_prefix_cert/` |
+| Chosen-prefix (+10) | **Not achieved** | `make_certs --mode prepare/assemble` + `run_demo.sh --chosen-prefix` ready; assembly tested; real cpc.sh run interrupted by host reboots |
 | Benchmarks | Done | `lab04/BENCHMARKS.md`, `output/ubuntu/benchmarks/` |
 | Windows | **Not run here** | scripts ready; no MSVC/MinGW logs committed |
 
 The chosen-prefix fallback deliberately does not claim the +10: it collides two
 certificate TBS values with the same prefix. A real chosen-prefix attack costs
-about 2^39 MD5 work and was not practical on this host.
+about 2^39 MD5 work. The prepare → `cpc.sh` → assemble pipeline is implemented
+and the assembly path was verified with a fastcoll pair; the actual search
+reached about 2^35.5 work on the MX330 GPU before this host rebooted. No real
+chosen-prefix pair is committed, so the +10 stays unclaimed.

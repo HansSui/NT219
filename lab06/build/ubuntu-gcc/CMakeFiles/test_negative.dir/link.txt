@@ -1,0 +1,1 @@
+/usr/bin/g++ -Wl,--dependency-file=CMakeFiles/test_negative.dir/link.d CMakeFiles/test_negative.dir/tests/test_negative.cpp.o -o test_negative  libpqcore.a /home/han-sui/CryptoLib/lib/openssl/gcc/lib/libcrypto.so

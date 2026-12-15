@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-03
+Last updated: 2026-12-13
 
 ## Repo
 
@@ -85,3 +85,16 @@ P-256-only, deliberately non-constant-time bonus path; it is tested against EVP
 and the RFC 6979 vector but must never become the default. ECDSA signatures are
 DER by default (raw = 64-byte `r||s` on P-256, 96-byte on P-384); RSA-PSS
 signatures are the raw 384-byte block (base64 optional, DER rejected).
+
+## Lab 6 modules
+
+| Module | Responsibility |
+|---|---|
+| `pq` (`src/pq.*`) | OpenSSL EVP ML-DSA-44/65/87 and ML-KEM-512/768/1024 keygen/sign/verify/encaps/decaps; SPKI/PKCS#8 PEM/DER; deterministic seeds for KATs |
+| `pqcert` (`src/pqcert.*`) | teaching JSON certificate, canonical length-prefixed signing input, issue/verify |
+| `util` / `minijson` | hex/base64/file helpers, certificate and KAT JSON parser |
+| `main` | CLI: keygen, sign, verify, encaps, decaps, cert, batch, bench, `--kat` |
+
+Uses OpenSSL ≥ 3.5 (course 4.0.2). ML-KEM decapsulation follows implicit
+rejection: a tampered ciphertext returns a pseudorandom secret, so tests
+compare secrets rather than expecting an error. The certificate is not X.509.

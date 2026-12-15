@@ -26,14 +26,7 @@ Ubuntu:
 
 ```bash
 sudo apt install -y build-essential cmake python3-matplotlib
-# OpenSSL 4.0.x must be available separately; set OPENSSL_ROOT_DIR to its prefix.
-```
-
-The Linux build script auto-detects `$HOME/CryptoLib/lib/openssl/gcc` when it
-contains 4.0.x. Otherwise pass it explicitly:
-
-```bash
-OPENSSL_ROOT_DIR=/path/to/openssl-4.0.x scripts/build_linux.sh gcc
+# OpenSSL 4.0.x must be available separately (auto-detected at $HOME/CryptoLib/lib/openssl/gcc).
 ```
 
 Windows (MSVC): install "Desktop development with C++" and OpenSSL **4.0.x or
@@ -44,10 +37,7 @@ MinGW: install MinGW OpenSSL 4.0.x or newer and pass its prefix.
 
 ```bash
 cd lab03
-scripts/build_linux.sh gcc
-# or: scripts/build_linux.sh clang
-# use a specific 4.0.x prefix if auto-detection misses it:
-# OPENSSL_ROOT_DIR=/path/to/openssl-4.0.x scripts/build_linux.sh gcc
+scripts/build_linux.sh gcc          # or: scripts/build_linux.sh clang
 ```
 
 ```bat
@@ -62,6 +52,21 @@ rem scripts\build_windows.bat gcc
 cd build/ubuntu-gcc
 ctest --output-on-failure
 ```
+
+### Library linking & environment notes
+
+- **Linux (`scripts/build_linux.sh`):** passes `-DBUILD_SHARED_LIBS=ON`, so
+  `librsacore.so` is built as a shared library and `rsatool` dynamically links
+  against both `librsacore.so` and OpenSSL 4.0.x (`libcrypto.so.4`). If your
+  shell already sets `OPENSSL_ROOT_DIR` to an older OpenSSL (for example, a
+  Conda environment), override it explicitly:
+  `OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc" scripts/build_linux.sh gcc`.
+- **Windows (`scripts\build_windows.bat`):** leaves `BUILD_SHARED_LIBS` off so
+  `rsacore` is linked statically (`rsacore.lib` / `librsacore.a`), avoiding
+  DLL export and `/MD` vs `/MT` runtime mismatches across different setups.
+  Set `OPENSSL_ROOT_DIR` to your OpenSSL 4.0+ install if it is not in
+  `D:\cryptolibrary`, and ensure OpenSSL's `bin` directory is on `PATH` when
+  running `rsatool.exe`.
 
 ## CLI
 
@@ -161,13 +166,15 @@ predates these additions):
 
 ```bash
 cd lab03
-PIN_CPU=0-3 THREADS=4 RUNS_RSA=1000 RUNS_SMALL=1000 RUNS_LARGE=100 \
+PIN_CPU=0-3 THREADS=4 RUNS_RSA=30 RUNS_SMALL=30 RUNS_LARGE=30 \
   WARMUP=1 scripts/run_benchmarks.sh gcc
 ```
 
-The script defaults to the same values: four CPU-pinned worker threads, 1000
-runs for RSA and for AES/hybrid 1 KiB and 1 MiB, and 100 runs for the 100 MiB
-cases. The matrix covers RSA 3072/4096,
+The script defaults to 30/30/100: four CPU-pinned worker threads, 30 runs of
+1000 operations for RSA and for AES/hybrid 1 KiB and 1 MiB, and 100 runs of
+1 operation for the 100 MiB cases. The committed run used 30 runs at 100 MiB
+instead of the policy's 100, so rerun that size before quoting it as final.
+The matrix covers RSA 3072/4096,
 AES-256-GCM and hybrid encryption/decryption. The command writes per-run CSV
 rows; the Python helper writes mean, median, standard deviation, 95% CI and
 three grouped-bar comparison plots. Latency is per operation under four-way
@@ -192,7 +199,8 @@ python3 scripts/plot_crossplatform.py
 - OpenSSL is the only implementation; there is no second crypto library for a
   byte-for-byte oracle. OpenSSL CLI checks cover formats and OAEP interop.
 - The optional manual OAEP path is best-effort constant-time and is not the CLI
-  default. The AES-CTR+HMAC comparison is unit-tested but not benchmarked.
+  default. The AES-CTR+HMAC comparison is unit-tested and benchmarked
+  separately with `scripts/bench_ctrhmac.sh` (see REPORT §6.11).
 - Benchmarks are from two hosts (Ubuntu GCC and Windows MSVC), pinned to
   CPUs 0–3 with four worker threads; the CSVs and environment table are the
   evidence. The Windows run has no run-time log.

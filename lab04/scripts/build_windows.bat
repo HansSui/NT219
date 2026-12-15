@@ -28,6 +28,10 @@ if defined OPENSSL_ROOT_DIR (
     if exist "%OPENSSL_ROOT_DIR%\bin" set "PATH=%OPENSSL_ROOT_DIR%\bin;%PATH%"
 )
 
+rem Dynamic MSVC runtime (/MD), so the executable does not depend on a
+rem static C runtime shipped with the compiler.
+if /i "%compiler%"=="msvc" set "crypto_args=%crypto_args% -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL"
+
 set "cmake=cmake"
 if /i "%compiler%"=="msvc" goto msvc
 if /i "%compiler%"=="gcc" goto mingw

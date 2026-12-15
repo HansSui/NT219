@@ -1,0 +1,17 @@
+Test project /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc
+    Start 1: mldsa
+1/6 Test #1: mldsa ............................   Passed    0.01 sec
+    Start 2: mlkem
+2/6 Test #2: mlkem ............................   Passed    0.01 sec
+    Start 3: pqcert
+3/6 Test #3: pqcert ...........................   Passed    0.01 sec
+    Start 4: negative
+4/6 Test #4: negative .........................   Passed    0.00 sec
+    Start 5: kat
+5/6 Test #5: kat ..............................   Passed    0.00 sec
+    Start 6: cli
+6/6 Test #6: cli ..............................   Passed    0.11 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   0.14 sec

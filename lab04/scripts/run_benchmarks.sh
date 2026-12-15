@@ -4,13 +4,13 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 compiler="${1:-gcc}"
 tool="$root/build/ubuntu-$compiler/hashtool"
-outdir="$root/output/ubuntu/benchmarks"
+outdir="${OUT_DIR:-$root/output/ubuntu/benchmarks}"
 mkdir -p "$outdir"
 
 echo "[$(date '+%H:%M:%S')] [1/4] Checking binary: $tool"
 if [[ ! -x "$tool" ]]; then
-    echo "[$(date '+%H:%M:%S')] ERROR: Binary not found or not executable at $tool" >&2
-    exit 1
+    echo "[$(date '+%H:%M:%S')] [1/4] Building binary with build_linux.sh..."
+    "$root/scripts/build_linux.sh" "$compiler"
 fi
 
 algos="${ALGOS:-sha256,sha512,sha3-256,sha3-512}"

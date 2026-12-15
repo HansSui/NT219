@@ -15,17 +15,13 @@ set "compiler=%~1"
 if "%compiler%"=="" set "compiler=msvc"
 
 rem --- Crypto++ location -------------------------------------------------
-rem Expected layout:
-rem   %CRYPTOPP_ROOT%\include\cryptopp\*.h
-rem   %CRYPTOPP_ROOT%\libs\cryptopp\msvc\cryptlib.lib   (MSVC static lib)
+rem Optional CRYPTOPP_ROOT only helps CMake find a non-default install
+rem (<root>\include, <root>\lib). The global/system Crypto++ is used when the
+rem variable is unset. Shared libraries are preferred; the static CRT is off.
 
 set "crypto_args="
 if defined CRYPTOPP_ROOT set "crypto_args=-DCRYPTOPP_ROOT="%CRYPTOPP_ROOT%""
-if defined CRYPTOPP_ROOT if exist "%CRYPTOPP_ROOT%\include\cryptopp\aes.h" set "crypto_args=%crypto_args% -DCRYPTOPP_INCLUDE_DIR="%CRYPTOPP_ROOT%/include""
-if /i "%compiler%"=="msvc" if defined CRYPTOPP_ROOT if exist "%CRYPTOPP_ROOT%\libs\cryptopp\msvc\cryptlib.lib" set "crypto_args=%crypto_args% -DCRYPTOPP_LIBRARY="%CRYPTOPP_ROOT%/libs/cryptopp/msvc/cryptlib.lib""
-if /i "%compiler%"=="gcc" if defined CRYPTOPP_ROOT if exist "%CRYPTOPP_ROOT%\libs\cryptopp\gcc\libcryptopp.a" set "crypto_args=%crypto_args% -DCRYPTOPP_LIBRARY="%CRYPTOPP_ROOT%/libs/cryptopp/gcc/libcryptopp.a""
-rem MinGW Clang uses the GCC-built Crypto++ archive; the clang archive is ABI-incompatible here.
-if /i "%compiler%"=="clang" if defined CRYPTOPP_ROOT if exist "%CRYPTOPP_ROOT%\libs\cryptopp\gcc\libcryptopp.a" set "crypto_args=%crypto_args% -DCRYPTOPP_LIBRARY="%CRYPTOPP_ROOT%/libs/cryptopp/gcc/libcryptopp.a""
+if /i "%compiler%"=="msvc" set "crypto_args=%crypto_args% -DCRYPTOPP_STATIC_CRT=OFF -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL"
 
 rem Default CMake. The MSVC branch below prefers the CMake bundled with Visual
 rem Studio; the MinGW branches use this one from PATH.

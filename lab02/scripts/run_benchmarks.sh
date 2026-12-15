@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Lab 2 CTR benchmark matrix like scripts/run_benchmarks.bat:
-# console-only progress (--verbose), CSVs per size, no log files.
+# console-only progress (--verbose), CSVs per size, bench_environment.txt.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -64,6 +64,9 @@ echo "$matrix, warm-up ${warmup}s"
 echo "Affinity: $PIN_CPU, threads: $threads, impl: $impl"
 echo "Results: $out_dir"
 mkdir -p "$out_dir"
+# A rerun replaces this compiler's CSVs and summary; files from other
+# implementations/thread counts live in their own OUT_DIR and are untouched.
+rm -f "$out_dir"/bench_ubuntu_${compiler}_ctr_*.csv "$out_dir"/summary.csv "$out_dir"/summary_robust.csv
 {
     echo "timestamp: $(date -Is)"
     echo "kernel: $(uname -srm)"
