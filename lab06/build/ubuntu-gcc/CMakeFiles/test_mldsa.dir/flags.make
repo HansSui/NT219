@@ -6,5 +6,5 @@ CXX_DEFINES =
 
 CXX_INCLUDES = -I/home/han-sui/Downloads/NT219/lab06/src -I/home/han-sui/Downloads/NT219/lab06/tests -isystem /home/han-sui/CryptoLib/lib/openssl/gcc/include
 
-CXX_FLAGS = -std=c++17
+CXX_FLAGS = -O3 -DNDEBUG -std=c++17
 

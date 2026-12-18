@@ -18,9 +18,22 @@ endif()
 find_path(CRYPTOPP_INCLUDE_DIR
     NAMES cryptopp/aes.h
     HINTS "${CRYPTOPP_ROOT}/include" "${CRYPTOPP_ROOT}")
+# Prefer a shared Crypto++ over a static archive (e.g. /usr/local/lib/libcryptopp.a).
+if(NOT WIN32)
+    set(_cryptopp_suffixes "${CMAKE_FIND_LIBRARY_SUFFIXES}")
+    set(CMAKE_FIND_LIBRARY_SUFFIXES ".so")
+endif()
 find_library(CRYPTOPP_LIBRARY
     NAMES cryptopp crypto++ cryptopp-static
     HINTS "${CRYPTOPP_ROOT}/lib" "${CRYPTOPP_ROOT}/lib64" "${CRYPTOPP_ROOT}")
+if(NOT WIN32)
+    set(CMAKE_FIND_LIBRARY_SUFFIXES "${_cryptopp_suffixes}")
+    if(NOT CRYPTOPP_LIBRARY)
+        find_library(CRYPTOPP_LIBRARY
+            NAMES cryptopp crypto++ cryptopp-static
+            HINTS "${CRYPTOPP_ROOT}/lib" "${CRYPTOPP_ROOT}/lib64" "${CRYPTOPP_ROOT}")
+    endif()
+endif()
 
 if(NOT CRYPTOPP_INCLUDE_DIR OR NOT CRYPTOPP_LIBRARY)
     message(FATAL_ERROR

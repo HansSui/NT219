@@ -48,6 +48,77 @@ memory/                     repo memory (Index, architecture, decisions, history
 Use `lab01/README.md` and `lab01/BENCHMARKS.md` for the current build and output
 layout.
 
+## Dependencies (Ubuntu)
+
+```bash
+sudo apt install -y build-essential cmake python3 python3-matplotlib \
+    libcryptopp-dev libssl-dev
+```
+
+Each lab's `README.md` lists what it needs and the OpenSSL minimum. The build
+scripts use the global libraries and only fall back to a private prefix when it
+is too old: Lab 3 needs OpenSSL >= 4.0, Lab 4 >= 3.0, Lab 5 >= 3.2, Lab 6 >= 3.5
+(for Lab 3, if the distro package is older than 4.0, install a 4.0.x build or
+set `OPENSSL_ROOT_DIR` to an existing one). On Windows install Crypto++/OpenSSL
+with vcpkg (or the course bundle) and set `CRYPTOPP_ROOT` / `OPENSSL_ROOT_DIR`
+to that prefix.
+
+## Build and test (Ubuntu)
+
+Via the script (configures `build/ubuntu-gcc`, builds and runs CTest), or with
+plain CMake in `build/cmake-gcc`. All paths are in-repo; nothing goes to `/tmp`.
+
+```bash
+cd NT219   # repo root
+
+# Lab 01
+(cd lab01 && scripts/build_linux.sh gcc)
+cmake -S lab01 -B lab01/build/cmake-gcc -DCMAKE_BUILD_TYPE=Release
+cmake --build lab01/build/cmake-gcc -j"$(nproc)"
+(cd lab01/build/cmake-gcc && ctest --output-on-failure)
+./lab01/build/cmake-gcc/aestool --kat lab01/kat/vectors.json
+
+# Lab 02
+(cd lab02 && scripts/build_linux.sh gcc)
+cmake -S lab02 -B lab02/build/cmake-gcc -DCMAKE_BUILD_TYPE=Release
+cmake --build lab02/build/cmake-gcc -j"$(nproc)"
+(cd lab02/build/cmake-gcc && ctest --output-on-failure)
+./lab02/build/cmake-gcc/aestool --kat lab02/kat/vectors.json
+
+# Lab 03 (needs OpenSSL >= 4.0; drop -DOPENSSL_ROOT_DIR once it is global)
+(cd lab03 && scripts/build_linux.sh gcc)
+cmake -S lab03 -B lab03/build/cmake-gcc -DCMAKE_BUILD_TYPE=Release \
+      -DOPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc"
+cmake --build lab03/build/cmake-gcc -j"$(nproc)"
+(cd lab03/build/cmake-gcc && ctest --output-on-failure)
+./lab03/build/cmake-gcc/rsatool --kat lab03/kat/oaep_vectors.json
+
+# Lab 04
+(cd lab04 && scripts/build_linux.sh gcc)
+cmake -S lab04 -B lab04/build/cmake-gcc -DCMAKE_BUILD_TYPE=Release
+cmake --build lab04/build/cmake-gcc -j"$(nproc)"
+(cd lab04/build/cmake-gcc && ctest --output-on-failure)
+./lab04/build/cmake-gcc/hashtool --kat lab04/kat/hash_vectors.json
+
+# Lab 05
+(cd lab05 && scripts/build_linux.sh gcc)
+cmake -S lab05 -B lab05/build/cmake-gcc -DCMAKE_BUILD_TYPE=Release
+cmake --build lab05/build/cmake-gcc -j"$(nproc)"
+(cd lab05/build/cmake-gcc && ctest --output-on-failure)
+./lab05/build/cmake-gcc/sigtool --kat lab05/kat/signature_vectors.json
+
+# Lab 06
+(cd lab06 && scripts/build_linux.sh gcc)
+cmake -S lab06 -B lab06/build/cmake-gcc -DCMAKE_BUILD_TYPE=Release
+cmake --build lab06/build/cmake-gcc -j"$(nproc)"
+(cd lab06/build/cmake-gcc && ctest --output-on-failure)
+./lab06/build/cmake-gcc/pqtool --kat lab06/kat/pq_vectors.json
+```
+
+Run the commands from the repo root; the KAT paths are relative to it. Use a
+separate build directory per lab so the script build (`build/ubuntu-gcc`) and
+the plain CMake build (`build/cmake-gcc`) do not share a cache.
+
 ## Quick start (Lab 1)
 
 Windows, from a "x64 Native Tools Command Prompt for VS 2026":
@@ -141,7 +212,7 @@ Linux:
 
 ```bash
 cd lab03
-# requires OpenSSL 4.0.x or newer; set OPENSSL_ROOT_DIR if auto-detection misses it
+# needs OpenSSL 4.0.x or newer (system, or point OPENSSL_ROOT_DIR at a 4.0 prefix)
 scripts/build_linux.sh gcc
 ./build/ubuntu-gcc/rsatool keygen --bits 3072 --pub pub.pem --priv priv.pem
 ./build/ubuntu-gcc/rsatool encrypt --in msg.bin --pub pub.pem --out ct.bin --label ctx
@@ -175,7 +246,6 @@ Linux:
 
 ```bash
 cd lab04
-export OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc"
 scripts/build_linux.sh gcc
 ./build/ubuntu-gcc/hashtool --algo sha256 --text abc
 ./build/ubuntu-gcc/hashtool --algo shake256 --outlen 64 --text abc
@@ -221,7 +291,7 @@ Linux:
 
 ```bash
 cd lab06
-OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc" scripts/build_linux.sh gcc
+scripts/build_linux.sh gcc
 ./build/ubuntu-gcc/pqtool --kat kat/pq_vectors.json
 (cd build/ubuntu-gcc && ctest --output-on-failure)
 ```

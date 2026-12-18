@@ -11,7 +11,8 @@ case "$compiler" in
 esac
 
 build="$root/build/ubuntu-$compiler"
-args=(-S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$cxx")
+# -U drops a cached library path so a switch from static to shared is picked up.
+args=(-S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$cxx" -U CRYPTOPP_LIBRARY)
 if [[ -n "${CRYPTOPP_ROOT:-}" ]]; then
     args+=(-DCRYPTOPP_ROOT="$CRYPTOPP_ROOT")
 fi

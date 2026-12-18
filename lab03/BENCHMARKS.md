@@ -25,7 +25,7 @@
   are indicative and should be rerun before being quoted as final.
 - RSA: one operation per timed sample; message 32 bytes, OAEP-SHA256.
 - AES-GCM/Hybrid: one operation per timed sample at the stated size.
-- Optional bonus suite: `scripts/bench_ctrhmac.sh` runs
+- Optional bonus site: `scripts/bench_ctrhmac.sh` runs
   `rsatool bench --cases ctrhmac` with 1 thread, CPU 0 affinity, 30 × 1000 ops
   at 1 KiB/1 MiB and 30 × 1 op at 100 MiB. It covers GCM and CTR+HMAC
   encrypt/decrypt plus tag-failure timing; see the section below.

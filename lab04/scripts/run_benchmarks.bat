@@ -13,6 +13,7 @@ if not exist "%TOOL%" (
     call "%ROOT%\scripts\build_windows.bat" %COMPILER%
     if errorlevel 1 exit /b 1
 )
+if defined OUT_DIR set "OUTDIR=%OUT_DIR%"
 if not defined OUTDIR set "OUTDIR=%ROOT%\output\windows\benchmarks"
 if not exist "%OUTDIR%" mkdir "%OUTDIR%"
 

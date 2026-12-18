@@ -66,6 +66,10 @@ lab02/
 Use `-DENABLE_CROSSVAL=OFF` only for a correctness-only build; that build
 does not satisfy the cross-validation requirement.
 
+Ubuntu: `sudo apt install -y build-essential cmake libssl-dev python3-matplotlib`.
+The build uses the global OpenSSL; set `OPENSSL_ROOT_DIR` only for a custom
+prefix.
+
 ---
 
 ## Build and test
@@ -92,10 +96,10 @@ cd build\windows-msvc
 ctest -C Release --output-on-failure
 ```
 
-`build_windows.bat` auto-detects `D:\cryptolibrary` when present and passes
-`-DOPENSSL_ROOT_DIR`. Headers live under `include\openssl`; the `libcrypto`
-import library and DLL are found by CMake, and `bin` is added to `PATH` for
-CTest. Override `OPENSSL_ROOT_DIR` if your install differs.
+`build_windows.bat` passes `-DOPENSSL_ROOT_DIR` when the `OPENSSL_ROOT_DIR`
+environment variable is set (install OpenSSL with vcpkg or the course bundle
+and set it). Headers live under `include\openssl`; the `libcrypto` import
+library and DLL are found by CMake, and `bin` is added to `PATH` for CTest.
 
 > **Linking note:** `aes_core` is built as a static library (`aes_core.lib` /
 > `libaes_core.a`). If `find_package(OpenSSL)` picks up an incompatible

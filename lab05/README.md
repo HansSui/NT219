@@ -26,6 +26,10 @@ and the separate **+5 P-384 bonus**.
 - Catch2 2.13.10, vendored as `tests/catch.hpp`
 - Python 3.8+ only for benchmark summarising/plotting (`matplotlib` for plots)
 
+Ubuntu: `sudo apt install -y build-essential cmake libssl-dev python3-matplotlib`.
+The build uses the global OpenSSL; set `OPENSSL_ROOT_DIR` only for a custom
+prefix.
+
 ## Build and test
 
 ```bash
@@ -55,13 +59,13 @@ The CTest suite contains six tests: `ecdsa`, `rsapss`, `formula`, `negative`,
 `output/ubuntu/test_results/` (build, CTest, KAT, environment), including a
 second CTest run against system OpenSSL 3.5.5.
 
-> **Linking & environment note:** `sigcore` is built as a static library, and
-> `sigtool` links dynamically against OpenSSL (>= 3.2). The build scripts
-> auto-detect the course prefix (`$HOME/CryptoLib/lib/openssl/gcc` on Linux,
-> `D:\cryptolibrary\libs\openssl\{gcc,msvc}` on Windows) when `OPENSSL_ROOT_DIR`
-> is unset; if your shell sets `OPENSSL_ROOT_DIR` to an older OpenSSL, override
-> it explicitly, and on Windows ensure OpenSSL's `bin` directory is on `PATH` at
-> runtime.
+> **Linking & environment note:** `sigcore` is a small in-tree library built
+> from this repo's sources, and `sigtool` links dynamically against OpenSSL
+> (>= 3.2, global install preferred). The Linux build script ignores an
+> ambient `OPENSSL_ROOT_DIR` older than 3.2 and falls back to a course prefix
+> (`$HOME/CryptoLib/lib/openssl/gcc`) only when the global one is missing or
+> too old. On Windows set `OPENSSL_ROOT_DIR` to your OpenSSL install and keep
+> its `bin` directory on `PATH` at runtime.
 
 ## CLI
 

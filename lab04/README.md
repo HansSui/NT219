@@ -39,18 +39,20 @@ GPU for the birthday search).
 Ubuntu:
 
 ```bash
-sudo apt install -y build-essential cmake python3-matplotlib
+sudo apt install -y build-essential cmake python3-matplotlib libssl-dev
 ```
 
-Windows: install "Desktop development with C++" and OpenSSL 3.x/4.x; the build
-script looks in `D:\cryptolibrary`.
+The build uses the global OpenSSL (>= 3.0); set `OPENSSL_ROOT_DIR` only for a
+custom prefix.
+
+Windows: install "Desktop development with C++" and OpenSSL 3.x/4.x, and set
+`OPENSSL_ROOT_DIR` to that prefix.
 
 ## Build and test
 
 ```bash
 cd lab04
-OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc" scripts/build_linux.sh gcc
-# or: scripts/build_linux.sh clang
+scripts/build_linux.sh gcc            # or: scripts/build_linux.sh clang
 ```
 
 Windows (from an x64 Native Tools prompt for MSVC, or with MinGW on `PATH`):

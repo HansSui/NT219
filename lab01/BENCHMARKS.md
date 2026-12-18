@@ -1,13 +1,13 @@
 # Batch benchmarks
 
 `scripts/run_benchmarks.sh` (Linux) and `scripts/run_benchmarks.bat` (Windows)
-run every mode at every required payload size, with **1000 runs per CSV** by
+run every mode at every required payload size, with **50 runs per CSV** by
 default:
 
 - Modes: `ecb cbc ofb cfb ctr xts ccm gcm`
 - Sizes: `1024 4096 16384 262144 1048576 8388608` bytes (1 KB ... 8 MB)
-- Runs: `1000` per size
-- Output: 48 CSV files per compiler/platform, each with 1000 rows
+- Runs: `50` per size (`RUNS=...` overrides)
+- Output: 48 CSV files per compiler/platform
 
 ## Current matrix status
 

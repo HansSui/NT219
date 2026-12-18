@@ -25,7 +25,7 @@ CMAKE_AR:FILEPATH=/usr/bin/ar
 
 //Choose the type of build, options are: None Debug Release RelWithDebInfo
 // MinSizeRel ...
-CMAKE_BUILD_TYPE:STRING=
+CMAKE_BUILD_TYPE:STRING=Release
 
 //Enable/Disable color output during build.
 CMAKE_COLOR_MAKEFILE:BOOL=ON
@@ -203,6 +203,9 @@ OPENSSL_CRYPTO_LIBRARY:FILEPATH=/home/han-sui/CryptoLib/lib/openssl/gcc/lib/libc
 
 //Path to a file.
 OPENSSL_INCLUDE_DIR:PATH=/home/han-sui/CryptoLib/lib/openssl/gcc/include
+
+//No help, variable specified on the command line.
+OPENSSL_ROOT_DIR:UNINITIALIZED=/home/han-sui/CryptoLib/lib/openssl/gcc
 
 //Path to a library.
 OPENSSL_SSL_LIBRARY:FILEPATH=/home/han-sui/CryptoLib/lib/openssl/gcc/lib/libssl.so

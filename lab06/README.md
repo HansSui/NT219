@@ -24,12 +24,15 @@ OpenSSL is the PQC implementation: ML-DSA-44/65/87 and ML-KEM-512/768/1024
 are fetched by name from the default provider. The CLI never uses `rand()` or
 `std::random`; key generation and encapsulation use OpenSSL's DRBG.
 
+Ubuntu: `sudo apt install -y build-essential cmake libssl-dev python3-matplotlib`.
+The build uses the global OpenSSL (>= 3.5; 4.0.2 used); set `OPENSSL_ROOT_DIR`
+only for a custom prefix.
+
 ## Build and test
 
 ```bash
 cd lab06
-OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc" scripts/build_linux.sh gcc
-# or: scripts/build_linux.sh clang
+scripts/build_linux.sh gcc           # or: scripts/build_linux.sh clang
 ./build/ubuntu-gcc/pqtool --kat kat/pq_vectors.json
 (cd build/ubuntu-gcc && ctest --output-on-failure)
 ```
@@ -41,13 +44,13 @@ cd lab06
 scripts\build_windows.bat msvc
 ```
 
-> **Linking & environment note:** `pqcore` is built as a static library, and
-> `pqtool` links dynamically against OpenSSL (>= 3.5; any OpenSSL ≥ 3.5 with
-> ML-DSA/ML-KEM providers works). The build script prefers the course OpenSSL
-> 4.0.x prefix when `OPENSSL_ROOT_DIR` is unset; if your shell already sets
-> `OPENSSL_ROOT_DIR` to an older OpenSSL (such as Conda), override it
-> explicitly, and on Windows ensure OpenSSL's `bin` directory is on `PATH` at
-> runtime.
+> **Linking & environment note:** `pqcore` is built from this repo's sources,
+> and `pqtool` links dynamically against OpenSSL (>= 3.5, global install
+> preferred). The script falls back to the course prefix
+> (`$HOME/CryptoLib/lib/openssl/gcc`) only when the global OpenSSL is older
+> than 3.5, and ignores an ambient `OPENSSL_ROOT_DIR` that is too old. Set
+> `OPENSSL_ROOT_DIR=/path/to/prefix` for a custom install; on Windows keep
+> OpenSSL's `bin` directory on `PATH` at runtime.
 
 ## CLI
 

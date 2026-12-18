@@ -1,4 +1,0 @@
-platform,compiler,mode,size_bytes,size,runs,ops,enc_median_us,dec_median_us,enc_trimmed_mean_us,dec_trimmed_mean_us,enc_median_MBps,dec_median_MBps,enc_outlier_pct,dec_outlier_pct,enc_cv,dec_cv,enc_stability,dec_stability
-ubuntu,gcc,CTR,1048576,1MB,30,1000,53146.740,53095.870,53152.410,53104.695,18.820,18.830,0.00,0.00,0.0013,0.0007,ok,ok
-ubuntu,gcc,CTR,104857600,100MB,100,1,5385707.685,5352594.945,5385483.224,5353057.472,18.570,18.680,0.00,0.00,0.0011,0.0016,ok,ok
-ubuntu,gcc,CTR,1073741824,1GB,30,1,54740690.085,54730025.610,54746336.629,54735340.096,18.710,18.710,0.00,0.00,0.0004,0.0006,ok,ok

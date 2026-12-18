@@ -1,20 +1,20 @@
-Start testing: Dec 15 14:16 +07
+Start testing: Dec 17 12:38 +07
 ----------------------------------------------------------
 1/6 Testing: mldsa
 1/6 Test: mldsa
 Command: "/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/test_mldsa"
 Directory: /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc
-"mldsa" start time: Dec 15 14:16 +07
+"mldsa" start time: Dec 17 12:38 +07
 Output:
 ----------------------------------------------------------
 ===============================================================================
 All tests passed (13 assertions in 4 test cases)
 
 <end of output>
-Test time =   0.04 sec
+Test time =   0.05 sec
 ----------------------------------------------------------
 Test Passed.
-"mldsa" end time: Dec 15 14:16 +07
+"mldsa" end time: Dec 17 12:38 +07
 "mldsa" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -22,7 +22,7 @@ Test Passed.
 2/6 Test: mlkem
 Command: "/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/test_mlkem"
 Directory: /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc
-"mlkem" start time: Dec 15 14:16 +07
+"mlkem" start time: Dec 17 12:38 +07
 Output:
 ----------------------------------------------------------
 ===============================================================================
@@ -32,7 +32,7 @@ All tests passed (14 assertions in 4 test cases)
 Test time =   0.02 sec
 ----------------------------------------------------------
 Test Passed.
-"mlkem" end time: Dec 15 14:16 +07
+"mlkem" end time: Dec 17 12:38 +07
 "mlkem" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -40,17 +40,17 @@ Test Passed.
 3/6 Test: pqcert
 Command: "/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/test_pqcert"
 Directory: /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc
-"pqcert" start time: Dec 15 14:16 +07
+"pqcert" start time: Dec 17 12:38 +07
 Output:
 ----------------------------------------------------------
 ===============================================================================
 All tests passed (11 assertions in 3 test cases)
 
 <end of output>
-Test time =   0.03 sec
+Test time =   0.02 sec
 ----------------------------------------------------------
 Test Passed.
-"pqcert" end time: Dec 15 14:16 +07
+"pqcert" end time: Dec 17 12:38 +07
 "pqcert" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -58,7 +58,7 @@ Test Passed.
 4/6 Test: negative
 Command: "/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/test_negative"
 Directory: /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc
-"negative" start time: Dec 15 14:16 +07
+"negative" start time: Dec 17 12:38 +07
 Output:
 ----------------------------------------------------------
 ===============================================================================
@@ -68,7 +68,7 @@ All tests passed (15 assertions in 5 test cases)
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"negative" end time: Dec 15 14:16 +07
+"negative" end time: Dec 17 12:38 +07
 "negative" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -76,17 +76,17 @@ Test Passed.
 5/6 Test: kat
 Command: "/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/pqtool" "--kat" "/home/han-sui/Downloads/NT219/lab06/kat/pq_vectors.json"
 Directory: /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc
-"kat" start time: Dec 15 14:16 +07
+"kat" start time: Dec 17 12:38 +07
 Output:
 ----------------------------------------------------------
 PASS ML-DSA-44 deterministic FIPS 204 regression (OpenSSL 4.0.2)
 PASS ML-KEM-512 deterministic FIPS 203 regression (OpenSSL 4.0.2)
 2/2 KAT vectors passed
 <end of output>
-Test time =   0.02 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"kat" end time: Dec 15 14:16 +07
+"kat" end time: Dec 17 12:38 +07
 "kat" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -94,7 +94,7 @@ Test Passed.
 6/6 Test: cli
 Command: "/home/han-sui/Downloads/NT219/lab06/tests/cli_test.sh" "/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/pqtool"
 Directory: /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc
-"cli" start time: Dec 15 14:16 +07
+"cli" start time: Dec 17 12:38 +07
 Output:
 ----------------------------------------------------------
 cli: all checks passed
@@ -102,8 +102,8 @@ cli: all checks passed
 Test time =   0.29 sec
 ----------------------------------------------------------
 Test Passed.
-"cli" end time: Dec 15 14:16 +07
+"cli" end time: Dec 17 12:38 +07
 "cli" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Dec 15 14:16 +07
+End testing: Dec 17 12:38 +07

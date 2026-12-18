@@ -21,7 +21,7 @@ Ubuntu's system OpenSSL 3.5.5. Only the GCC/OpenSSL 4.0.2 run is benchmarked.
 
   ```bash
   cd lab04
-  OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc" scripts/run_benchmarks.sh gcc
+  scripts/run_benchmarks.sh gcc
   ```
 
 - Algorithms: SHA-256, SHA-512, SHA3-256, SHA3-512.

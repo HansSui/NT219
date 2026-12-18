@@ -25,13 +25,18 @@ plumbing. See `docs/memory/decisions.md`.
 Ubuntu:
 
 ```bash
-sudo apt install -y build-essential cmake python3-matplotlib
-# OpenSSL 4.0.x must be available separately (auto-detected at $HOME/CryptoLib/lib/openssl/gcc).
+sudo apt install -y build-essential cmake python3-matplotlib libssl-dev
 ```
 
+Lab 3 needs OpenSSL **4.0.x or newer**. If the distro `libssl-dev` is older,
+install an OpenSSL 4.0.x build or point the build at an existing prefix:
+`OPENSSL_ROOT_DIR="..." scripts/build_linux.sh gcc`.
+The build script otherwise uses the global OpenSSL and falls back to such a
+prefix automatically only when the global one is too old.
+
 Windows (MSVC): install "Desktop development with C++" and OpenSSL **4.0.x or
-newer**, then set `OPENSSL_ROOT_DIR` (the scripts look in `D:\cryptolibrary`).
-MinGW: install MinGW OpenSSL 4.0.x or newer and pass its prefix.
+newer**, then set `OPENSSL_ROOT_DIR` to that prefix. MinGW: install MinGW
+OpenSSL 4.0.x or newer and pass its prefix the same way.
 
 ## Build and test
 
@@ -55,18 +60,17 @@ ctest --output-on-failure
 
 ### Library linking & environment notes
 
-- **Linux (`scripts/build_linux.sh`):** passes `-DBUILD_SHARED_LIBS=ON`, so
-  `librsacore.so` is built as a shared library and `rsatool` dynamically links
-  against both `librsacore.so` and OpenSSL 4.0.x (`libcrypto.so.4`). If your
-  shell already sets `OPENSSL_ROOT_DIR` to an older OpenSSL (for example, a
-  Conda environment), override it explicitly:
+- **Linux (`scripts/build_linux.sh`):** `rsatool` dynamically links against the
+  global OpenSSL 4.x (`libcrypto.so.4`); `rsacore` is a small in-tree library
+  built from this repo's sources. The script ignores an ambient
+  `OPENSSL_ROOT_DIR` older than 4.0 and falls back to a course prefix such as
+  `$HOME/CryptoLib/lib/openssl/gcc` only when the global one is missing or too
+  old:
   `OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc" scripts/build_linux.sh gcc`.
-- **Windows (`scripts\build_windows.bat`):** leaves `BUILD_SHARED_LIBS` off so
-  `rsacore` is linked statically (`rsacore.lib` / `librsacore.a`), avoiding
-  DLL export and `/MD` vs `/MT` runtime mismatches across different setups.
-  Set `OPENSSL_ROOT_DIR` to your OpenSSL 4.0+ install if it is not in
-  `D:\cryptolibrary`, and ensure OpenSSL's `bin` directory is on `PATH` when
-  running `rsatool.exe`.
+- **Windows (`scripts\build_windows.bat`):** `rsacore` is linked statically from
+  this repo's sources and `rsatool.exe` dynamically links the OpenSSL DLL.
+  Set `OPENSSL_ROOT_DIR` to your OpenSSL 4.0+ install if it is not global, and
+  ensure OpenSSL's `bin` directory is on `PATH` when running `rsatool.exe`.
 
 ## CLI
 

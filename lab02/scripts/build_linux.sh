@@ -17,3 +17,4 @@ cmake "${args[@]}"
 cmake --build "$build" -j "${JOBS:-$(nproc)}"
 (cd "$build" && ctest --output-on-failure)
 echo "Successfully built and verified: $build/aestool"
+

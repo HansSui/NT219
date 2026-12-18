@@ -21,6 +21,7 @@
 namespace {
 
 namespace fs = std::filesystem;
+constexpr std::size_t kChosenPrefixSlot = 640;
 
 const char* kUsage = R"(make_certs - Lab 4 MD5/RSA certificate collision CLI
 
@@ -222,7 +223,7 @@ int main(int argc, char** argv) {
             if (opts.subjectA.size() != opts.subjectB.size())
                 throw std::runtime_error("--subject-a and --subject-b must be equally long");
             EVP_PKEY* key = generateKey();
-            const std::string dummy(640, 'D');
+            const std::string dummy(kChosenPrefixSlot, 'D');
             int pad = -1;
             std::size_t offset = 0;
             std::string prefixA;
@@ -277,12 +278,16 @@ int main(int argc, char** argv) {
                 EVP_PKEY_free(key);
                 throw std::runtime_error("collision file does not extend its prefix");
             }
-            const std::string blockA = collA.substr(prefixA.size());
-            const std::string blockB = collB.substr(prefixB.size());
-            if (blockA.size() != blockB.size() || blockA.size() % 64 != 0) {
+            std::string blockA = collA.substr(prefixA.size());
+            std::string blockB = collB.substr(prefixB.size());
+            if (blockA.empty() || blockA.size() != blockB.size() || blockA.size() % 64 != 0 ||
+                blockA.size() > kChosenPrefixSlot) {
                 EVP_PKEY_free(key);
-                throw std::runtime_error("chosen-prefix blocks have different lengths");
+                throw std::runtime_error("chosen-prefix blocks have invalid length");
             }
+            // Pad shorter collision suffixes equally so DER lengths in prefixA/prefixB stay intact.
+            blockA.append(kChosenPrefixSlot - blockA.size(), '\0');
+            blockB.append(kChosenPrefixSlot - blockB.size(), '\0');
             const std::string lead(static_cast<std::size_t>(pad), '\0');
             bool unused = false;
             std::string tbsA;

@@ -5,7 +5,9 @@ set compiler=%~1
 if "%compiler%"=="" set compiler=msvc
 set root=%~dp0..
 set bin=%root%\build\windows-%compiler%\Release\pqtool.exe
+if not exist "%bin%" set bin=%root%\build\windows-%compiler%\pqtool.exe
 set out=%root%\output\windows\benchmarks
+if defined OUT_DIR set out=%OUT_DIR%
 if not exist "%bin%" (
     call "%root%\scripts\build_windows.bat" %compiler%
     if errorlevel 1 exit /b 1
