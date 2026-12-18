@@ -49,23 +49,35 @@ cmake --build build/ubuntu-gcc -j
 Windows (run from a developer prompt for MSVC, or with MinGW on `PATH`):
 
 ```bat
-scripts\build_windows.bat msvc
-scripts\build_windows.bat gcc
+cd lab05
+cmake -S . -B build\cmake-msvc -A x64
+cmake --build build\cmake-msvc --config Release --parallel
+ctest --test-dir build\cmake-msvc -C Release --output-on-failure
+build\cmake-msvc\Release\sigtool.exe --kat kat\signature_vectors.json
+
+rem Or with the helper script:
+scripts\build_windows.bat msvc      rem or: gcc / clang
 ```
 
 The CTest suite contains six tests: `ecdsa`, `rsapss`, `formula`, `negative`,
 `kat`, and `cli`. The CLI test also cross-checks keys and signatures with the
 `openssl` command when it is installed. Committed Ubuntu GCC evidence is in
 `output/ubuntu/test_results/` (build, CTest, KAT, environment), including a
-second CTest run against system OpenSSL 3.5.5.
+second CTest run against system OpenSSL 3.5.5. Windows MSVC, MinGW GCC, and
+MinGW Clang CTest (`6/6`) and KAT (`4/4`) logs are in
+`output/windows/test_results/`.
 
 > **Linking & environment note:** `sigcore` is a small in-tree library built
 > from this repo's sources, and `sigtool` links dynamically against OpenSSL
-> (>= 3.2, global install preferred). The Linux build script ignores an
-> ambient `OPENSSL_ROOT_DIR` older than 3.2 and falls back to a course prefix
-> (`$HOME/CryptoLib/lib/openssl/gcc`) only when the global one is missing or
-> too old. On Windows set `OPENSSL_ROOT_DIR` to your OpenSSL install and keep
-> its `bin` directory on `PATH` at runtime.
+> (>= 3.2, global install preferred; falling back to static `.lib`/`.a` plus
+> Windows system libraries when only static archives are installed). The Linux
+> build script ignores an ambient `OPENSSL_ROOT_DIR` older than 3.2 and falls
+> back to a course prefix (`$HOME/CryptoLib/lib/openssl/gcc`) only when the
+> global one is missing or too old. On Windows set `OPENSSL_ROOT_DIR` (or pass
+> `-DOPENSSL_ROOT_DIR=...` / vcpkg toolchain); `CMakeLists.txt` resolves
+> `libs\openssl\<compiler>` bundles and prepends OpenSSL's and MinGW's `bin\`
+> directories to `PATH` during `ctest`. Keep OpenSSL's `bin\` on `PATH` when
+> invoking `sigtool.exe` directly against a DLL OpenSSL install.
 
 ## CLI
 
@@ -262,8 +274,8 @@ numbers are claimed here.
   OpenSSL EVP.
 - Benchmarks are single-threaded and cover the required message sizes only;
   see `BENCHMARKS.md`.
-- Windows build/test scripts are provided but were not executed in this
-  environment; the committed evidence is Ubuntu only.
+- Windows MSVC, MinGW GCC, and MinGW Clang build/CTest/KAT logs are saved under
+  `output/windows/test_results/`; benchmark evidence is Ubuntu only.
 - A separate `REPORT.md` is intentionally not included; the required security
   discussion is in this README.
 
@@ -276,7 +288,7 @@ numbers are claimed here.
 | Robust key handling and formats | 15 | PEM/DER, DER/raw/base64 signatures, algorithm validation |
 | Negative tests and UX | 10 | `negative` suite and `cli` test fail closed |
 | Performance study and analysis | 20 | scripts and method in `BENCHMARKS.md`; 8 MiB rerun pending |
-| Cross-platform build and documentation | 5 | Ubuntu built/tested; Windows scripted but not run here |
+| Cross-platform build and documentation | 5 | Ubuntu and Windows (MSVC, MinGW GCC, MinGW Clang) built and tested |
 | Report quality | 10 | this README carries the required discussion; no separate `REPORT.md` |
 | Bonus: formula-level implementation | +15 | `--impl formula` and `formula` test suite |
 | Bonus: ECDSA P-384/SHA-384 | +5 | keygen/sign/verify, RFC 6979 A.2.6 KAT, raw/DER tests |

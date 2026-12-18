@@ -1,0 +1,111 @@
+Start testing: Dec 18 18:34 SE Asia Standard Time
+----------------------------------------------------------
+1/6 Testing: ecdsa
+1/6 Test: ecdsa
+Command: "E:/NT219/lab05/build/windows-gcc/test_ecdsa.exe"
+Directory: E:/NT219/lab05/build/windows-gcc
+"ecdsa" start time: Dec 18 18:34 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (16 assertions in 4 test cases)
+
+<end of output>
+Test time =   1.20 sec
+----------------------------------------------------------
+Test Passed.
+"ecdsa" end time: Dec 18 18:34 SE Asia Standard Time
+"ecdsa" time elapsed: 00:00:01
+----------------------------------------------------------
+
+2/6 Testing: rsapss
+2/6 Test: rsapss
+Command: "E:/NT219/lab05/build/windows-gcc/test_rsapss.exe"
+Directory: E:/NT219/lab05/build/windows-gcc
+"rsapss" start time: Dec 18 18:34 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (12 assertions in 3 test cases)
+
+<end of output>
+Test time =   6.44 sec
+----------------------------------------------------------
+Test Passed.
+"rsapss" end time: Dec 18 18:34 SE Asia Standard Time
+"rsapss" time elapsed: 00:00:06
+----------------------------------------------------------
+
+3/6 Testing: formula
+3/6 Test: formula
+Command: "E:/NT219/lab05/build/windows-gcc/test_formula.exe"
+Directory: E:/NT219/lab05/build/windows-gcc
+"formula" start time: Dec 18 18:34 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (10 assertions in 4 test cases)
+
+<end of output>
+Test time =   2.83 sec
+----------------------------------------------------------
+Test Passed.
+"formula" end time: Dec 18 18:34 SE Asia Standard Time
+"formula" time elapsed: 00:00:02
+----------------------------------------------------------
+
+4/6 Testing: negative
+4/6 Test: negative
+Command: "E:/NT219/lab05/build/windows-gcc/test_negative.exe"
+Directory: E:/NT219/lab05/build/windows-gcc
+"negative" start time: Dec 18 18:34 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (24 assertions in 5 test cases)
+
+<end of output>
+Test time =   2.67 sec
+----------------------------------------------------------
+Test Passed.
+"negative" end time: Dec 18 18:34 SE Asia Standard Time
+"negative" time elapsed: 00:00:02
+----------------------------------------------------------
+
+5/6 Testing: kat
+5/6 Test: kat
+Command: "E:/NT219/lab05/build/windows-gcc/sigtool.exe" "--kat" "E:/NT219/lab05/kat/signature_vectors.json"
+Directory: E:/NT219/lab05/build/windows-gcc
+"kat" start time: Dec 18 18:34 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+PASS rfc6979-p256-sha256-sample
+PASS openssl-p256-sha256-sample
+PASS rfc6979-p384-sha384-sample
+PASS openssl-rsa-pss-3072-sha256-sample
+KAT summary: 4 passed, 0 failed
+<end of output>
+Test time =   1.64 sec
+----------------------------------------------------------
+Test Passed.
+"kat" end time: Dec 18 18:34 SE Asia Standard Time
+"kat" time elapsed: 00:00:01
+----------------------------------------------------------
+
+6/6 Testing: cli
+6/6 Test: cli
+Command: "D:/mys64/mingw64/bin/cmake.exe" "-DTOOL=E:/NT219/lab05/build/windows-gcc/sigtool.exe" "-DWORK_DIR=E:/NT219/lab05/build/windows-gcc/cli_test" "-DKAT=E:/NT219/lab05/kat/signature_vectors.json" "-P" "E:/NT219/lab05/tests/cli_test.cmake"
+Directory: E:/NT219/lab05/build/windows-gcc
+"cli" start time: Dec 18 18:34 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+-- cli_test.cmake: all Lab 5 cases passed
+<end of output>
+Test time =   6.01 sec
+----------------------------------------------------------
+Test Passed.
+"cli" end time: Dec 18 18:35 SE Asia Standard Time
+"cli" time elapsed: 00:00:06
+----------------------------------------------------------
+
+End testing: Dec 18 18:35 SE Asia Standard Time

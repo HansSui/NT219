@@ -1,0 +1,109 @@
+Start testing: Dec 18 18:40 SE Asia Standard Time
+----------------------------------------------------------
+1/6 Testing: mldsa
+1/6 Test: mldsa
+Command: "E:/NT219/lab06/build/windows-gcc/test_mldsa.exe"
+Directory: E:/NT219/lab06/build/windows-gcc
+"mldsa" start time: Dec 18 18:40 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (13 assertions in 4 test cases)
+
+<end of output>
+Test time =   0.27 sec
+----------------------------------------------------------
+Test Passed.
+"mldsa" end time: Dec 18 18:40 SE Asia Standard Time
+"mldsa" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/6 Testing: mlkem
+2/6 Test: mlkem
+Command: "E:/NT219/lab06/build/windows-gcc/test_mlkem.exe"
+Directory: E:/NT219/lab06/build/windows-gcc
+"mlkem" start time: Dec 18 18:40 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (14 assertions in 4 test cases)
+
+<end of output>
+Test time =   0.14 sec
+----------------------------------------------------------
+Test Passed.
+"mlkem" end time: Dec 18 18:40 SE Asia Standard Time
+"mlkem" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/6 Testing: pqcert
+3/6 Test: pqcert
+Command: "E:/NT219/lab06/build/windows-gcc/test_pqcert.exe"
+Directory: E:/NT219/lab06/build/windows-gcc
+"pqcert" start time: Dec 18 18:40 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (11 assertions in 3 test cases)
+
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"pqcert" end time: Dec 18 18:40 SE Asia Standard Time
+"pqcert" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/6 Testing: negative
+4/6 Test: negative
+Command: "E:/NT219/lab06/build/windows-gcc/test_negative.exe"
+Directory: E:/NT219/lab06/build/windows-gcc
+"negative" start time: Dec 18 18:40 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+===============================================================================
+All tests passed (15 assertions in 5 test cases)
+
+<end of output>
+Test time =   0.40 sec
+----------------------------------------------------------
+Test Passed.
+"negative" end time: Dec 18 18:40 SE Asia Standard Time
+"negative" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/6 Testing: kat
+5/6 Test: kat
+Command: "E:/NT219/lab06/build/windows-gcc/pqtool.exe" "--kat" "E:/NT219/lab06/kat/pq_vectors.json"
+Directory: E:/NT219/lab06/build/windows-gcc
+"kat" start time: Dec 18 18:40 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+PASS ML-DSA-44 deterministic FIPS 204 regression (OpenSSL 4.0.2)
+PASS ML-KEM-512 deterministic FIPS 203 regression (OpenSSL 4.0.2)
+2/2 KAT vectors passed
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"kat" end time: Dec 18 18:40 SE Asia Standard Time
+"kat" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/6 Testing: cli
+6/6 Test: cli
+Command: "D:/mys64/mingw64/bin/cmake.exe" "-DTOOL=E:/NT219/lab06/build/windows-gcc/pqtool.exe" "-DWORK_DIR=E:/NT219/lab06/build/windows-gcc/cli_test" "-P" "E:/NT219/lab06/tests/cli_test.cmake"
+Directory: E:/NT219/lab06/build/windows-gcc
+"cli" start time: Dec 18 18:40 SE Asia Standard Time
+Output:
+----------------------------------------------------------
+-- cli_test.cmake: all Lab 6 cases passed
+<end of output>
+Test time =   0.64 sec
+----------------------------------------------------------
+Test Passed.
+"cli" end time: Dec 18 18:40 SE Asia Standard Time
+"cli" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 18 18:40 SE Asia Standard Time

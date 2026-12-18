@@ -14,7 +14,7 @@ hand-written PEM/ASN.1 plumbing for the certificate task.
 | Dependency | Version used | Notes |
 |---|---|---|
 | CMake | ≥ 3.16 (tested 4.2.3) | |
-| C++ compiler | C++17 (GCC 15.2, Clang 21.1.8) | MSVC/MinGW scripts included but not run here |
+| C++ compiler | C++17 (GCC 15.2, Clang 21.1.8) | MSVC 19.51, MinGW GCC 16.2, MinGW Clang 22.1 |
 | OpenSSL | ≥ 3.0 (Ubuntu evidence 4.0.2) | `OPENSSL_ROOT_DIR` selects a non-system install |
 | Catch2 | 2.13.10 | vendored at `tests/catch.hpp` |
 | Python | 3.8+ | benchmark summary/plots (`matplotlib` for plots) |
@@ -59,7 +59,13 @@ Windows (from an x64 Native Tools prompt for MSVC, or with MinGW on `PATH`):
 
 ```bat
 cd lab04
-scripts\build_windows.bat msvc      rem or: gcc
+cmake -S . -B build\cmake-msvc -A x64
+cmake --build build\cmake-msvc --config Release --parallel
+ctest --test-dir build\cmake-msvc -C Release --output-on-failure
+build\cmake-msvc\Release\hashtool.exe --kat kat\hash_vectors.json
+
+rem Or with the helper script:
+scripts\build_windows.bat msvc      rem or: gcc / clang
 ```
 
 Both scripts configure `build/ubuntu-<compiler>`, build, and run `ctest`. Manual
@@ -74,9 +80,13 @@ The suite has five tests: `hashes`, `x509`, `lenext`, the 31-vector KAT, and a
 CLI/negative test (`tests/cli_test.sh`, `tests/cli_test.cmake` on Windows).
 
 > **Linking & environment note:** `hashcore` is built as a static library, and
-> `hashtool` links dynamically against OpenSSL (>= 3.0). On Linux/Windows, set
-> `OPENSSL_ROOT_DIR` if CMake picks an unexpected OpenSSL (e.g. Conda), and on
-> Windows ensure OpenSSL's `bin` folder is on `PATH` at runtime.
+> `hashtool` links dynamically against OpenSSL (>= 3.0) when shared libraries
+> are installed (falling back to static `.lib`/`.a` plus Windows system
+> libraries). On Linux/Windows, set `OPENSSL_ROOT_DIR` if CMake picks an
+> unexpected OpenSSL (e.g. Conda); on Windows `CMakeLists.txt` resolves
+> `libs\openssl\<compiler>` bundles and prepends OpenSSL's and MinGW's `bin\`
+> folders to `PATH` for `ctest`. Keep OpenSSL's `bin\` on `PATH` when running
+> `hashtool.exe` directly against a DLL OpenSSL install.
 
 ## CLI
 

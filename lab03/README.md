@@ -47,8 +47,13 @@ scripts/build_linux.sh gcc          # or: scripts/build_linux.sh clang
 
 ```bat
 cd lab03
-scripts\build_windows.bat msvc
-rem scripts\build_windows.bat gcc
+cmake -S . -B build\cmake-msvc -A x64
+cmake --build build\cmake-msvc --config Release --parallel
+ctest --test-dir build\cmake-msvc -C Release --output-on-failure
+build\cmake-msvc\Release\rsatool.exe --kat kat\oaep_vectors.json
+
+rem Or with the helper script:
+scripts\build_windows.bat msvc      rem or: gcc / clang
 ```
 
 `ctest` is run by both scripts:
@@ -67,10 +72,15 @@ ctest --output-on-failure
   `$HOME/CryptoLib/lib/openssl/gcc` only when the global one is missing or too
   old:
   `OPENSSL_ROOT_DIR="$HOME/CryptoLib/lib/openssl/gcc" scripts/build_linux.sh gcc`.
-- **Windows (`scripts\build_windows.bat`):** `rsacore` is linked statically from
-  this repo's sources and `rsatool.exe` dynamically links the OpenSSL DLL.
-  Set `OPENSSL_ROOT_DIR` to your OpenSSL 4.0+ install if it is not global, and
-  ensure OpenSSL's `bin` directory is on `PATH` when running `rsatool.exe`.
+- **Windows (`cmake` / `scripts\build_windows.bat`):** `rsacore` is built
+  statically from this repo's sources, and `rsatool.exe` dynamically links
+  against OpenSSL DLLs when available (falling back to static `.lib`/`.a` plus
+  Windows system libraries). Set `OPENSSL_ROOT_DIR` (or pass
+  `-DOPENSSL_ROOT_DIR=...` / vcpkg toolchain) if OpenSSL 4.0+ is not global;
+  `CMakeLists.txt` resolves `libs\openssl\<compiler>` bundles and prepends
+  OpenSSL's and MinGW's `bin\` directories to `PATH` during `ctest`. Keep
+  OpenSSL's `bin\` on `PATH` when invoking `rsatool.exe` directly against a DLL
+  OpenSSL build.
 
 ## CLI
 

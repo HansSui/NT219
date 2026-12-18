@@ -4,9 +4,10 @@
 plus a minimal ML-DSA-signed certificate. It uses OpenSSL's vetted provider
 implementations; no lattice primitive is reimplemented.
 
-> **Status:** implemented and Ubuntu-verified on 2026-12-11 with OpenSSL 4.0.2
-> (course `$HOME/CryptoLib` prefix). Unit tests, KAT, CLI tests and benchmarks
-> pass. Windows scripts and evidence are included but were not run here.
+> **Status:** implemented and verified on Ubuntu (2026-12-11, GCC 15.2 +
+> OpenSSL 4.0.2) and Windows (MSVC 19.51, MinGW GCC 16.2, MinGW Clang 22.1 +
+> OpenSSL 4.0.3). Unit tests, KAT, and CLI tests pass on both platforms;
+> benchmarks are Ubuntu-only.
 
 ---
 
@@ -37,20 +38,31 @@ scripts/build_linux.sh gcc           # or: scripts/build_linux.sh clang
 (cd build/ubuntu-gcc && ctest --output-on-failure)
 ```
 
-Current counts: KAT `2/2`, CTest `6/6`. Windows:
+Current counts: KAT `2/2`, CTest `6/6`. Windows (from an x64 Native Tools prompt
+for MSVC, or with MinGW on `PATH`):
 
 ```bat
 cd lab06
-scripts\build_windows.bat msvc
+cmake -S . -B build\cmake-msvc -A x64
+cmake --build build\cmake-msvc --config Release --parallel
+ctest --test-dir build\cmake-msvc -C Release --output-on-failure
+build\cmake-msvc\Release\pqtool.exe --kat kat\pq_vectors.json
+
+rem Or with the helper script:
+scripts\build_windows.bat msvc      rem or: gcc / clang
 ```
 
 > **Linking & environment note:** `pqcore` is built from this repo's sources,
 > and `pqtool` links dynamically against OpenSSL (>= 3.5, global install
-> preferred). The script falls back to the course prefix
-> (`$HOME/CryptoLib/lib/openssl/gcc`) only when the global OpenSSL is older
-> than 3.5, and ignores an ambient `OPENSSL_ROOT_DIR` that is too old. Set
-> `OPENSSL_ROOT_DIR=/path/to/prefix` for a custom install; on Windows keep
-> OpenSSL's `bin` directory on `PATH` at runtime.
+> preferred; falling back to static `.lib`/`.a` plus Windows system libraries
+> when only static archives are installed). The Linux script falls back to the
+> course prefix (`$HOME/CryptoLib/lib/openssl/gcc`) only when the global OpenSSL
+> is older than 3.5, and ignores an ambient `OPENSSL_ROOT_DIR` that is too old.
+> On Windows set `OPENSSL_ROOT_DIR=/path/to/prefix` (or pass
+> `-DOPENSSL_ROOT_DIR=...` / vcpkg toolchain); `CMakeLists.txt` resolves
+> `libs\openssl\<compiler>` bundles and prepends OpenSSL's and MinGW's `bin\`
+> directories to `PATH` during `ctest`. Keep OpenSSL's `bin\` on `PATH` when
+> running `pqtool.exe` directly against a DLL OpenSSL install.
 
 ## CLI
 
@@ -191,7 +203,8 @@ Results and interpretation are in [BENCHMARKS.md](BENCHMARKS.md).
 
 ## Limitations
 
-- Windows build/CTest/benchmarks were not executed in this environment.
+- Windows builds, CTest (`6/6`), and KAT (`2/2`) pass for MSVC, MinGW GCC,
+  and MinGW Clang (`output/windows/test_results/`); Windows benchmarks were not run.
 - The benchmark numbers are CPU-, compiler- and OpenSSL-build-specific.
 - The certificate is a teaching format (JSON + length-prefixed signing
   input), not X.509 and not a replacement for a real PKI.

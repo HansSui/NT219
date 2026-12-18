@@ -93,17 +93,21 @@ cmake -S . -B build/windows-msvc -G "Visual Studio 18 2026" -A x64 ^
       -DCRYPTOPP_ROOT=C:\path\to\vcpkg\installed\x64-windows
 ```
 
-For a hand-built Crypto++ checkout, point CMake at its prefix. A shared
-library is preferred; if that prefix only ships `cryptlib.lib` built with
-`/MT`, add `-DCRYPTOPP_STATIC_CRT=ON`:
+For a hand-built Crypto++ checkout, point CMake at its prefix. A non-FIPS
+shared/import library (`cryptopp.lib`, `/MD`) is preferred; upstream
+Crypto++'s `cryptopp.dll` is FIPS-140-2-only and omits XTS/Base64/channels, so
+when a prefix ships both `cryptopp.dll` and the full static `cryptlib.lib`,
+`CMakeLists.txt` selects `cryptlib.lib` automatically and switches
+`CRYPTOPP_STATIC_CRT=AUTO` to `/MT` to match it (pass
+`-DCRYPTOPP_STATIC_CRT=OFF` to force `/MD`).
 
 ```bat
-cmake -S . -B build/windows-msvc -G "Visual Studio 18 2026" -A x64 ^
-      -DCRYPTOPP_ROOT=D:/cryptolibrary
+cmake -S . -B build/windows-msvc -A x64 -DCRYPTOPP_ROOT=D:/cryptolibrary
 ```
 
-The project defaults to the dynamic MSVC runtime (`/MD`, `/MDd` in Debug), so
-the executable only needs the normal VC++ redistributable.
+The project defaults to the dynamic MSVC runtime (`/MD`, `/MDd` in Debug) for
+vcpkg and standard `/MD` builds, so executables only need the normal VC++
+redistributable.
 
 Or MSYS2 MinGW64. MSYS2 has no `cryptopp` package, so build Crypto++ from
 source first, then point CMake at the prefix:
@@ -131,9 +135,19 @@ scripts\build_windows.bat clang
 Out-of-source build (the required form):
 
 ```bash
-cmake -S . -B build/ubuntu-gcc
-cmake --build build/ubuntu-gcc
+cmake -S . -B build/ubuntu-gcc -DCMAKE_BUILD_TYPE=Release
+cmake --build build/ubuntu-gcc -j"$(nproc)"
 (cd build/ubuntu-gcc && ctest --output-on-failure)
+```
+
+Plain CMake on Windows (MSVC, from an x64 Native Tools prompt; pass
+`-DCRYPTOPP_ROOT=...` or `-DCMAKE_TOOLCHAIN_FILE=...` if not in the environment):
+
+```bat
+cmake -S . -B build\cmake-msvc -A x64
+cmake --build build\cmake-msvc --config Release --parallel
+ctest --test-dir build\cmake-msvc -C Release --output-on-failure
+build\cmake-msvc\Release\aestool.exe --kat kat\vectors.json
 ```
 
 Compiler-specific helper scripts:
@@ -154,6 +168,11 @@ Shared-library (bonus) build:
 ```bash
 cmake -S . -B build/ubuntu-gcc-shared -DBUILD_SHARED_LIBS=ON
 cmake --build build/ubuntu-gcc-shared
+```
+
+```bat
+cmake -S . -B build\windows-msvc-shared -A x64 -DBUILD_SHARED_LIBS=ON
+cmake --build build\windows-msvc-shared --config Release --parallel
 ```
 
 ## GUI (bonus)

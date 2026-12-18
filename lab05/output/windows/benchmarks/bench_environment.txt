@@ -1,0 +1,10 @@
+platform: windows
+compiler: msvc
+priority: high
+affinity_mask: 1
+runs: 30
+runs_keygen: 30
+ops_small_lte_8MiB: 1000
+ops_above_8MiB: 1
+warmup_s: 1.0
+tool: E:\NT219\lab05\scripts\..\build\windows-msvc\Release\sigtool.exe

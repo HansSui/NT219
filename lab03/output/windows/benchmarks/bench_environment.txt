@@ -1,6 +1,6 @@
-timestamp: 2026-12-11T00:30:57.2589950+07:00
+timestamp: 2026-12-18T19:27:35.7737140+07:00
 platform: windows
-os: Microsoft Windows [Version 10.0.26300.10248]
+os: Microsoft Windows [Version 10.0.26300.10253]
 cpu: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
 logical_cpus: 8
 power_plan: High performance
@@ -10,7 +10,7 @@ affinity_mask: F
 threads: 4
 runs_rsa: 30
 runs_small: 30
-runs_large: 30
+runs_large: 100
 ops_rsa: 1000
 ops_small: 1000
 ops_large: 1

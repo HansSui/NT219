@@ -87,19 +87,30 @@ Expected current counts: `9 passed, 0 failed` and `4/4` CTest tests.
 
 ### Windows
 
-From “x64 Native Tools Command Prompt for VS”:
+From “x64 Native Tools Command Prompt for VS” (plain `cmake` or helper script):
+
+```bat
+cd lab02
+cmake -S . -B build\cmake-msvc -A x64
+cmake --build build\cmake-msvc --config Release --parallel
+ctest --test-dir build\cmake-msvc -C Release --output-on-failure
+build\cmake-msvc\Release\aestool.exe --kat kat\vectors.json
+```
+
+Or with the helper script:
 
 ```bat
 cd lab02
 scripts\build_windows.bat msvc      rem or: gcc / clang
-cd build\windows-msvc
-ctest -C Release --output-on-failure
 ```
 
-`build_windows.bat` passes `-DOPENSSL_ROOT_DIR` when the `OPENSSL_ROOT_DIR`
-environment variable is set (install OpenSSL with vcpkg or the course bundle
-and set it). Headers live under `include\openssl`; the `libcrypto` import
-library and DLL are found by CMake, and `bin` is added to `PATH` for CTest.
+CMake reads `OPENSSL_ROOT_DIR` from the environment (or `-DOPENSSL_ROOT_DIR=...`
+/ vcpkg `-DCMAKE_TOOLCHAIN_FILE=...`) and resolves multi-compiler bundles under
+`OPENSSL_ROOT_DIR\libs\openssl\<compiler>` automatically. It links dynamically
+against OpenSSL DLLs when available (falling back to static `.lib`/`.a` with
+Windows system libraries) and prepends OpenSSL's and MinGW's `bin\` directories
+to `PATH` for `ctest`. When running `test_crossval.exe` or `bench_openssl.exe`
+directly outside `ctest` against a DLL OpenSSL install, keep `bin\` on `PATH`.
 
 > **Linking note:** `aes_core` is built as a static library (`aes_core.lib` /
 > `libaes_core.a`). If `find_package(OpenSSL)` picks up an incompatible

@@ -21,5 +21,6 @@ scripts/run_benchmarks.sh gcc
 
 ## Windows
 
-`scripts/build_windows.bat` and `scripts/run_benchmarks.bat` exist, but no
-Windows evidence is committed; Windows CTest and benchmark results are open.
+Windows MSVC, MinGW GCC, and MinGW Clang CTest (`6/6`) and KAT (`2/2`) results
+from `scripts/build_windows.bat` are saved under `windows/test_results/`;
+Windows benchmark results remain open.

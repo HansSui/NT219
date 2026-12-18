@@ -37,6 +37,7 @@ set "ARCH_ARG=-A x64"
 echo %CMAKE_GENERATOR% | findstr /b /c:"Visual Studio" >nul || set "ARCH_ARG="
 
 "%CMAKE_EXE%" -S . -B build\windows-msvc-shared -G "%CMAKE_GENERATOR%" %ARCH_ARG% ^
+      -U CRYPTOPP_LIBRARY -U CRYPTOPP_INCLUDE_DIR -U CRYPTOPP_STATIC_CRT -U CMAKE_MSVC_RUNTIME_LIBRARY ^
       -DBUILD_SHARED_LIBS=ON ^
       %CRYPTOPP_ARGS% || exit /b 1
 "%CMAKE_EXE%" --build build\windows-msvc-shared --config Release || exit /b 1

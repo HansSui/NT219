@@ -1,0 +1,10 @@
+platform: windows
+compiler: msvc
+threads: 4
+runs_1mb: 30
+runs_100mb: 100
+runs_1gb: 30
+ops_1mb: 1000
+ops_100mb: 1
+ops_1gb: 1
+tool: E:\NT219\lab02\scripts\..\build\windows-msvc\Release\bench_openssl.exe

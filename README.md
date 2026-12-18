@@ -119,6 +119,103 @@ Run the commands from the repo root; the KAT paths are relative to it. Use a
 separate build directory per lab so the script build (`build/ubuntu-gcc`) and
 the plain CMake build (`build/cmake-gcc`) do not share a cache.
 
+## Dependencies (Windows)
+
+All labs build with dynamic C/C++ runtimes (`/MD` on MSVC via
+`MultiThreadedDLL`; standard dynamic runtime DLLs on MinGW) and link dynamically
+against shared OpenSSL (`libcrypto` DLL import libraries from vcpkg
+`openssl:x64-windows`, Shining Light OpenSSL-Win64, or MSYS2
+`mingw-w64-x86_64-openssl`) whenever shared libraries are installed:
+
+```bat
+rem Option A: vcpkg (recommended for dynamic DLL linking on MSVC)
+vcpkg install cryptopp:x64-windows openssl:x64-windows
+
+rem Option B: MSYS2 MinGW64 (dynamic OpenSSL 3.x DLLs + GCC/Clang)
+pacman -S --needed mingw-w64-x86_64-cmake mingw-w64-x86_64-gcc mingw-w64-x86_64-clang mingw-w64-x86_64-openssl
+```
+
+Notes on Windows library linking:
+
+1. **Crypto++ (Lab 1):** Upstream Crypto++'s Windows `cryptopp.dll` is a
+   FIPS-140-2-only module that omits XTS, Base64, and channel constants. Lab 1
+   links `cryptopp.lib` (vcpkg dynamic `/MD` build) or `cryptlib.lib` (course
+   bundle `/MT` static archive). `lab01/CMakeLists.txt` defaults to
+   `CRYPTOPP_STATIC_CRT=AUTO`, which uses `/MD` everywhere except when it
+   detects `cryptlib.lib` (automatically switching to `/MT` to avoid `LNK2038`).
+   Lab 1's own `aescore` library builds as a shared `aescore.dll` when
+   configured with `-DBUILD_SHARED_LIBS=ON`.
+2. **OpenSSL (Labs 2–6):** OpenSSL >= 4.0 is required for Lab 3 (Lab 4 >= 3.0,
+   Lab 5 >= 3.2, Lab 6 >= 3.5; Lab 2 uses OpenSSL only for `test_crossval` and
+   `bench_openssl`). CMake never forces `OPENSSL_USE_STATIC_LIBS`, so dynamic
+   OpenSSL DLLs are linked when available; if the host prefix only ships static
+   libraries (such as the course `D:\cryptolibrary` bundle), CMake links the
+   required Windows system libraries (`Ws2_32`, `Crypt32`, etc.) automatically.
+   `CMakeLists.txt` also resolves multi-compiler bundles under
+   `OPENSSL_ROOT_DIR\libs\openssl\<compiler>` and automatically prepends
+   OpenSSL's `bin\` and MinGW's `bin\` to `PATH` for `ctest`. When running an
+   executable directly outside `ctest` against a DLL OpenSSL install, keep
+   OpenSSL's `bin\` directory on `PATH`.
+
+## Build and test (Windows)
+
+Run plain `cmake` directly from the repo root (e.g. from **x64 Native Tools
+Command Prompt for VS 2026** or **2022**). If using vcpkg instead of
+`CRYPTOPP_ROOT` / `OPENSSL_ROOT_DIR` environment variables, add
+`-DCMAKE_TOOLCHAIN_FILE=C:\vcpkg\scripts\buildsystems\vcpkg.cmake` to the
+configure command:
+
+```bat
+cd /d E:\NT219
+
+rem Lab 01 (add -DBUILD_SHARED_LIBS=ON to also produce aescore.dll)
+cmake -S lab01 -B lab01\build\cmake-msvc -A x64
+cmake --build lab01\build\cmake-msvc --config Release --parallel
+ctest --test-dir lab01\build\cmake-msvc -C Release --output-on-failure
+lab01\build\cmake-msvc\Release\aestool.exe --kat lab01\kat\vectors.json
+
+rem Lab 02
+cmake -S lab02 -B lab02\build\cmake-msvc -A x64
+cmake --build lab02\build\cmake-msvc --config Release --parallel
+ctest --test-dir lab02\build\cmake-msvc -C Release --output-on-failure
+lab02\build\cmake-msvc\Release\aestool.exe --kat lab02\kat\vectors.json
+
+rem Lab 03 (requires OpenSSL >= 4.0)
+cmake -S lab03 -B lab03\build\cmake-msvc -A x64
+cmake --build lab03\build\cmake-msvc --config Release --parallel
+ctest --test-dir lab03\build\cmake-msvc -C Release --output-on-failure
+lab03\build\cmake-msvc\Release\rsatool.exe --kat lab03\kat\oaep_vectors.json
+
+rem Lab 04
+cmake -S lab04 -B lab04\build\cmake-msvc -A x64
+cmake --build lab04\build\cmake-msvc --config Release --parallel
+ctest --test-dir lab04\build\cmake-msvc -C Release --output-on-failure
+lab04\build\cmake-msvc\Release\hashtool.exe --kat lab04\kat\hash_vectors.json
+
+rem Lab 05
+cmake -S lab05 -B lab05\build\cmake-msvc -A x64
+cmake --build lab05\build\cmake-msvc --config Release --parallel
+ctest --test-dir lab05\build\cmake-msvc -C Release --output-on-failure
+lab05\build\cmake-msvc\Release\sigtool.exe --kat lab05\kat\signature_vectors.json
+
+rem Lab 06
+cmake -S lab06 -B lab06\build\cmake-msvc -A x64
+cmake --build lab06\build\cmake-msvc --config Release --parallel
+ctest --test-dir lab06\build\cmake-msvc -C Release --output-on-failure
+lab06\build\cmake-msvc\Release\pqtool.exe --kat lab06\kat\pq_vectors.json
+```
+
+For MinGW GCC or Clang from `cmd.exe` (with `mingw64\bin` on `PATH`):
+
+```bat
+cmake -S lab05 -B lab05\build\cmake-gcc -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
+cmake --build lab05\build\cmake-gcc --parallel
+ctest --test-dir lab05\build\cmake-gcc --output-on-failure
+```
+
+Or use the per-lab helper script (`scripts\build_windows.bat [msvc|gcc|clang]`),
+which configures `build\windows-<compiler>`, builds Release, and runs `ctest`.
+
 ## Quick start (Lab 1)
 
 Windows, from a "x64 Native Tools Command Prompt for VS 2026":
@@ -275,15 +372,26 @@ scripts/build_linux.sh gcc
 (cd build/ubuntu-gcc && ctest --output-on-failure)
 ```
 
+Windows:
+
+```bat
+cd lab05
+scripts\build_windows.bat msvc      rem or: gcc / clang
+.\build\windows-msvc\Release\sigtool.exe --kat kat\signature_vectors.json
+(cd build\windows-msvc && ctest -C Release --output-on-failure)
+```
+
 Lab 5 uses OpenSSL EVP (>= 3.2) for ECDSA-P256/SHA-256 and P-384/SHA-384 with
 RFC 6979 deterministic nonces, plus RSA-PSS-3072/SHA-256 with a 32-byte random
 salt. Keys are PEM/DER; ECDSA signatures default to DER and RSA-PSS to the raw
 384-byte block. A non-default `--impl formula` path implements the arithmetic
 for the +15 bonus but is P-256-only and deliberately not constant-time. Ubuntu
 GCC 15.2 + OpenSSL 4.0.2 (and system 3.5.5): KAT 4/4, `ctest` 6/6, evidence
-under `lab05/output/ubuntu/test_results/`. Benchmarks are scripted but not run;
-Windows is not verified. The +15 formula bonus and the separate +5 P-384 bonus
-are claimed. See `lab05/README.md` and `lab05/BENCHMARKS.md`.
+under `lab05/output/ubuntu/test_results/`. Windows MSVC 19.51, MinGW GCC 16.2,
+and MinGW Clang 22.1 + OpenSSL 4.0.3: KAT 4/4 and `ctest` 6/6, evidence under
+`lab05/output/windows/test_results/`; Windows benchmarks are scripted but not
+run. The +15 formula bonus and the separate +5 P-384 bonus are claimed. See
+`lab05/README.md` and `lab05/BENCHMARKS.md`.
 
 ## Quick start (Lab 6)
 
@@ -296,9 +404,20 @@ scripts/build_linux.sh gcc
 (cd build/ubuntu-gcc && ctest --output-on-failure)
 ```
 
-Lab 6 uses OpenSSL >= 3.5 (4.0.2 used here) for ML-DSA-44/65/87 and
-ML-KEM-512/768/1024, a JSON PQ certificate signed over a documented canonical
-encoding, negative tests, batch operations and benchmarks. Ubuntu GCC 15.2 +
-OpenSSL 4.0.2: KAT 2/2, `ctest` 6/6, evidence under
-`lab06/output/ubuntu/`. Windows scripts are included but not verified here.
-See `lab06/README.md` and `lab06/BENCHMARKS.md`.
+Windows:
+
+```bat
+cd lab06
+scripts\build_windows.bat msvc      rem or: gcc / clang
+.\build\windows-msvc\Release\pqtool.exe --kat kat\pq_vectors.json
+(cd build\windows-msvc && ctest -C Release --output-on-failure)
+```
+
+Lab 6 uses OpenSSL >= 3.5 (4.0.2 on Ubuntu, 4.0.3 on Windows) for
+ML-DSA-44/65/87 and ML-KEM-512/768/1024, a JSON PQ certificate signed over a
+documented canonical encoding, negative tests, batch operations and benchmarks.
+Ubuntu GCC 15.2 + OpenSSL 4.0.2: KAT 2/2, `ctest` 6/6, evidence under
+`lab06/output/ubuntu/`. Windows MSVC 19.51, MinGW GCC 16.2, and MinGW Clang
+22.1 + OpenSSL 4.0.3: KAT 2/2 and `ctest` 6/6, evidence under
+`lab06/output/windows/test_results/`; Windows benchmarks are scripted but not
+run. See `lab06/README.md` and `lab06/BENCHMARKS.md`.
