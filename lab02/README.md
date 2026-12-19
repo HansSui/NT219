@@ -248,14 +248,17 @@ security analysis and self-grade.
 | Windows MSVC / MinGW GCC / MinGW Clang KAT | 9/9 logged; valid (oracle-independent) |
 | Windows MSVC / MinGW GCC / MinGW Clang CTest + cross-validation | pre-OpenSSL logs; rerun with OpenSSL |
 | Windows MSVC benchmark | 30/100/30 rows (2026-12-09), summary + comparison plots, `AUDIT.md`; env log has unresolved OS/CPU/power fields |
-| Ubuntu test/KAT logs | committed, 9/9 KAT and 4/4 CTest on GCC 15.2 (2026-11-05) |
+| Ubuntu test/KAT logs | committed, 9/9 KAT and 4/4 CTest on GCC 15.2 (2026-11-05; post-AES-NI logs 2026-11-15); no separate Clang logs |
 | Ubuntu benchmark CSV | 30/100/30 runs (1000/1/1 ops) on GCC 15.2, 4 threads, CPUs 0-3, `bench_environment.txt`; 1 MiB CV 16.2% |
-| OpenSSL throughput comparison | Ubuntu data (2026-12-12) under `output/ubuntu/benchmarks/openssl/`; Windows data under `output/windows/benchmarks/openssl/` is stale (pre-`--ops`) and partly noisy |
+| OpenSSL throughput comparison | Ubuntu rerun (2026-12-17) and Windows rerun (2026-12-19, `--ops`: 30x1000 / 100x1 / 30x1) under `output/*/benchmarks/openssl/`; Windows 1 MiB/1 GiB flagged `noisy` (CV 25.6% / 36.1%), report uses median |
 | Plots | Summary + own-vs-OpenSSL comparison per platform; Windows-vs-Ubuntu comparison under `output/compare/` |
-| AES-NI (bonus C) | Ubuntu GCC 15.2, 1 thread, `--impl soft` vs `--impl ni` under `output/ubuntu/benchmarks/aesni/`; no Windows AES-NI run |
+| AES-NI (bonus C) | Ubuntu GCC 15.2, 1 thread, `--impl soft` vs `--impl ni` complete under `powersave` (12–13/12) under `output/ubuntu/benchmarks/aesni/`; optional `performance`/Windows rerun, no Windows AES-NI run |
 | PDF/archive | not generated; identity fields filled; academic-integrity statement in `REPORT.md` Appendix A |
 
-The Ubuntu run uses CPU pinning, 4 threads and the time-based warm-up; cite the
-1 MiB point with its 16.2%/22.5% CV caveat. Ubuntu uses 30/100/30 runs and
-Windows 30/100/30; all points have N >= 30. The blueprint's nominal
-1000/500/50 is optional.
+The main Ubuntu run uses CPU pinning, 4 threads and the time-based warm-up; cite
+the 1 MiB point with its 16.2%/22.5% CV caveat. Ubuntu and Windows main
+benchmarks use 30/100/30 runs; all points have N >= 30. The blueprint's nominal
+1000/500/50 is optional. Windows main-benchmark `bench_environment.txt`
+(2026-12-09) still has unresolved `!os_ver!`/`!cpu_name!`/`!active_plan!`
+placeholders; the Windows `.bat` script now expands them on rerun (optional
+clean rerun listed in `docs/missing/benchmarks.md`).

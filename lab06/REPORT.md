@@ -34,13 +34,13 @@ Lab 6 yêu cầu xây dựng công cụ dòng lệnh `pqtool` hỗ trợ chữ k
 
 Kết quả chính:
 
-- **Cài đặt:** `pqtool` dùng C++17/CMake và provider chuẩn của OpenSSL (>= 3.5; chạy kiểm chứng trên OpenSSL 4.0.2 và 3.5.5). Không tự cài lại primitive dạng lattice trong đường sản xuất (bonus +15 NTT từ đầu không được tuyên bố).
+- **Cài đặt:** `pqtool` dùng C++17/CMake và provider chuẩn của OpenSSL (>= 3.5; chạy kiểm chứng trên OpenSSL 4.0.2 và 3.5.5). Đường mặc định dùng OpenSSL EVP; phần bonus **+15** (`--impl formula`) tự cài đặt FIPS 203 **ML-KEM-512/768/1024** từ các primitive đại số (NTT, Barrett, `SampleNTT`, CBD, compress/decompress, FO transform và implicit rejection hằng số thời gian).
 - **Chứng chỉ hậu lượng tử (`pqcert`):** Định dạng JSON (`subject`, `public_key`, `issuer`, `signature`), ký trên biểu diễn chuẩn hóa có tiền tố độ dài `NT219-PQCERT-V1` (loại trừ trường `signature`), phát hiện mọi sửa đổi đối với chủ thể, khóa công khai hoặc issuer.
-- **Tính đúng đắn:** KAT đạt **2/2** vector hồi quy tất định FIPS 204/203; `ctest` đạt **6/6** (`mldsa`, `mlkem`, `pqcert`, `negative`, `kat`, `cli`) trên Ubuntu GCC 15.2, Ubuntu Clang 21.1.8 (stdlib GCC 15), và Windows MSVC / MinGW GCC / MinGW Clang. Bài kiểm thử ML-KEM xác minh **từ chối ngầm**: sửa ciphertext không gây crash/lỗi giả mà trả về bí mật chung giả ngẫu nhiên khác bí mật bên gửi.
+- **Tính đúng đắn:** KAT đạt **2/2** vector hồi quy tất định FIPS 204/203 (vector ML-KEM đối chiếu khớp từng byte cả EVP lẫn `--impl formula`); `ctest` đạt **7/7** (`mldsa`, `mlkem`, `pqcert`, `formula`, `negative`, `kat`, `cli`) trên Ubuntu GCC 15.2, Clang 21.1.8 (stdlib GCC 15) và ASan+UBSan, và đạt **6/6** trên Windows MSVC / MinGW GCC / MinGW Clang (bản chạy Windows trước khi thêm `formula`). Bài kiểm thử ML-KEM xác minh **từ chối ngầm**: sửa ciphertext không gây lỗi giả mà trả về bí mật chung giả ngẫu nhiên khác bí mật bên gửi (khớp từng byte giữa EVP và `formula`).
 - **Hiệu năng Ubuntu (GCC 15.2, OpenSSL 4.0.2, 17/12/2026, CPU 0):** Đủ **720 dòng** dữ liệu (30×1.000 đến 8 MiB, keygen 30×1). ML-DSA-44 keygen **0,116 ms**, sign 1 KiB **0,642 ms**, verify 1 KiB **0,126 ms**; ML-DSA-65 chậm hơn tương ứng (**0,197 / 1,038 / 0,199 ms**). Ở 8 MiB, chi phí băm nội bộ chiếm ưu thế (**21,5–22,4 ms**). ML-KEM rất nhẹ và nhanh: ML-KEM-512 encaps **0,016 ms** (~61.859 ops/s), decaps **0,025 ms**; ML-KEM-768 encaps **0,021 ms**, decaps **0,032 ms**.
 - **Hiệu năng Windows (MSVC, 19/12/2026):** Đủ **720 dòng** dữ liệu cùng ma trận 30×1.000 / 30×1. ML-DSA chậm hơn Ubuntu **1,19×–1,48×**; ML-KEM chậm hơn **2,00×–3,01×**. Riêng `mldsa-44 sign 8 MiB` có CV **28,0%** (median 27,230 ms, mean 30,403 ms).
 - **So sánh với Lab 5 (số đo thực tế, khác phiên):** Tạo khóa ML-DSA-44 nhanh hơn RSA-PSS-3072 hơn **1.400×** (0,116 ms vs 163,593 ms), nhưng chữ ký ML-DSA-44 (2.420 B) lớn gấp **37,8×** ECDSA-P256 raw (64 B) và **6,3×** RSA-PSS-3072 (384 B).
-- **Giới hạn:** KAT dùng vector hồi quy OpenSSL 4.0.2 (chưa phải NIST ACVP); private key và shared secret trên POSIX được khóa quyền **`0600`** (`util::writePrivateFile`, kiểm chứng trong `cli_test.sh`); peak RSS đo riêng đạt **17.500 KiB** (`mldsa-44`, buffer 8 MiB) và **9.476 KiB** (`mlkem-768`) tại `output/ubuntu/benchmarks/peak_rss_gcc.txt`; bản chạy benchmark Windows ngày 19/12/2026 thiếu `bench_environment.txt` và env log Ubuntu ngày 17/12 chưa ghi `governor:` (cả `.sh` và `.bat` đã sửa 19/12 để ghi đủ metadata, affinity, power plan và peak RSS); bonus NTT mức công thức (+15) **không** được tuyên bố.
+- **Giới hạn:** KAT dùng vector hồi quy OpenSSL 4.0.2 (chưa phải NIST ACVP); private key và shared secret trên POSIX được khóa quyền **`0600`** (`util::writePrivateFile`, kiểm chứng trong `cli_test.sh`); peak RSS đo riêng đạt **17.500 KiB** (`mldsa-44`, buffer 8 MiB) và **9.476 KiB** (`mlkem-768`) tại `output/ubuntu/benchmarks/peak_rss_gcc.txt`; bản chạy benchmark Windows ngày 19/12/2026 thiếu `bench_environment.txt` và env log Ubuntu ngày 17/12 chưa ghi `governor:` (cả `.sh` và `.bat` đã sửa 19/12 để ghi đủ metadata, affinity, power plan và peak RSS); cài đặt `mlkem_formula` là C++ tham khảo (không vector hóa AVX2), hằng số thời gian theo thiết kế nhưng chưa kiểm chứng bằng `dudect`/ctgrind, và chưa chạy lại trên Windows.
 
 ---
 
@@ -71,13 +71,13 @@ Theo đề bài `docs/Lab6.txt` và blueprint `docs/blueprint/labs/lab6.md`:
 | Kiểm thử âm & fail-closed | Sai msg/sig/pub/ct/priv, encoding hỏng, giả mạo cert | `test_negative`, `cli` | Đạt |
 | Benchmark 4 cỡ thông điệp | `pqtool bench` + `scripts/run_benchmarks.{sh,bat}` | CSV Ubuntu & Windows (720 dòng/nền tảng) | Đạt |
 | Cross-platform Linux + Windows | CMake + script build/test/bench cả hai HĐH | `output/{ubuntu,windows}/test_results/` | Đạt |
-| Bonus +15 NTT từ đầu | Không cài đặt | Không tuyên bố | Ngoài phạm vi |
+| Bonus +15 ML-KEM mức công thức (FIPS 203) | `src/mlkem_formula.{hpp,cpp}` (`--impl formula`, `timing`) | `test_formula` (93/6), `kat`, `cli`, `output/ubuntu/bonus/` | Đạt |
 
 ### 2.3 Phạm vi và giới hạn của báo cáo
 
-**Trong phạm vi:** CLI `pqtool`, thư viện `pqcore`, chứng chỉ giảng dạy `pqcert`, KAT hồi quy 2 vector, CTest 6 suite, benchmark Ubuntu GCC và Windows MSVC, so sánh với Lab 5, và phân tích bảo mật.
+**Trong phạm vi:** CLI `pqtool`, thư viện `pqcore` (gồm đường `mlkem_formula` bonus +15), chứng chỉ giảng dạy `pqcert`, KAT hồi quy 2 vector, CTest 7 suite trên Ubuntu (6 suite trên bản Windows cũ), benchmark Ubuntu GCC và Windows MSVC, bằng chứng bonus (`output/ubuntu/bonus/`), so sánh với Lab 5, và phân tích bảo mật.
 
-**Ngoài phạm vi:** Cài đặt lại NTT/giảm modulo từ đầu (+15 bonus), chuẩn X.509/PKIX thực thụ với chuỗi tin cậy/CRL/OCSP (chứng chỉ ở đây là định dạng JSON phục vụ giảng dạy), và phong bì mã hóa lai AES (đã làm ở Lab 3).
+**Ngoài phạm vi:** Cài đặt lại ML-DSA mức công thức, tối ưu SIMD/AVX2, kiểm chứng kênh kề bằng `dudect`/ctgrind, chuẩn X.509/PKIX thực thụ với chuỗi tin cậy/CRL/OCSP (chứng chỉ ở đây là định dạng JSON phục vụ giảng dạy), và phong bì mã hóa lai AES (đã làm ở Lab 3).
 
 ---
 
@@ -89,15 +89,16 @@ Theo đề bài `docs/Lab6.txt` và blueprint `docs/blueprint/labs/lab6.md`:
 lab06/
   CMakeLists.txt           build lib pqcore, CLI pqtool, 4 unit tests, KAT, CLI test
   src/
-    pq.{hpp,cpp}           OpenSSL EVP wrapper cho ML-DSA-44/65/87 & ML-KEM-512/768/1024
+    pq.{hpp,cpp}           OpenSSL EVP wrapper cho ML-DSA-44/65/87 & ML-KEM-512/768/1024 + raw key helpers
+    mlkem_formula.{hpp,cpp} cài đặt tham khảo FIPS 203 ML-KEM-512/768/1024 (+15 bonus, --impl formula)
     pqcert.{hpp,cpp}       định dạng chứng chỉ JSON và canonical input NT219-PQCERT-V1
     minijson.hpp           parser JSON tối giản
-    util.hpp               hex/base64 strict, file I/O nhị phân, kiểm tra lỗi
-    main.cpp               CLI parsing, batch verify/decaps, bench harness, KAT runner
+    util.hpp               hex/base64 strict, file I/O nhị phân, quyền 0600, kiểm tra lỗi
+    main.cpp               CLI parsing, --impl formula, timing, batch verify/decaps, bench harness, KAT runner
   kat/pq_vectors.json      2 vector hồi quy tất định (ML-DSA-44, ML-KEM-512)
-  tests/                   Catch2 (catch.hpp), test_{mldsa,mlkem,pqcert,negative}.cpp, cli_test.{sh,cmake}
-  scripts/                 build_{linux.sh,windows.bat}, run_benchmarks.{sh,bat}, summarize_bench.py, plot_bench.py
-  output/{ubuntu,windows}/ test_results/, benchmarks/
+  tests/                   Catch2 (catch.hpp), test_{mldsa,mlkem,pqcert,formula,negative}.cpp, cli_test.{sh,cmake}
+  scripts/                 build_{linux.sh,windows.bat}, run_benchmarks.{sh,bat}, run_bonus.sh, summarize_bench.py, plot_bench.py
+  output/{ubuntu,windows}/ test_results/, benchmarks/, ubuntu/bonus/
 ```
 
 ### 3.2 Đóng gói ML-DSA và ML-KEM trên OpenSSL EVP
@@ -163,19 +164,21 @@ Số assertion trích từ log Catch2 trong `output/windows/test_results/ctest_m
 | `mldsa` | 13 / 4 | Keygen/sign/verify ML-DSA-44/65, round-trip raw/base64 |
 | `mlkem` | 14 / 4 | Encaps/decaps ML-KEM-512/768, **implicit rejection** (sửa CT trả bí mật khác, không so exit code) |
 | `pqcert` | 11 / 3 | Ký, xác minh `NT219-PQCERT-V1`, phát hiện sửa subject/issuer/public_key |
+| `formula` | 93 / 6 | `barrettReduce` toàn bộ `[0, 2^24)`, NTT/invNTT, khớp OpenSSL từng byte (512/768/1024), implicit rejection, test âm, `fromRawPrivate` (Ubuntu) |
 | `negative` | 15 / 5 | Sai thông điệp/chữ ký/khóa công khai, sai thuật toán, CT cắt ngắn, encoding sai |
-| `kat` | 2 vector | `pqtool --kat kat/pq_vectors.json` |
-| `cli` | script | CLI end-to-end, `cert`, `batch verify`, `batch decaps` |
+| `kat` | 2 vector | `pqtool --kat kat/pq_vectors.json` (vector ML-KEM kiểm chéo cả `formula`) |
+| `cli` | script | CLI end-to-end, `cert`, `batch verify`, `batch decaps`, vòng lặp `--impl formula` & từ chối `sign --impl formula` |
 
 ### 4.3 Kết quả đa nền tảng
 
 | Nền tảng / Compiler | OpenSSL | KAT | CTest | Bằng chứng |
 |---|---|---|---|---|
-| Ubuntu GCC 15.2 (chạy lại 19/12/2026) | 4.0.2 (`libcrypto.so.4`) | 2/2 | 6/6 | `output/ubuntu/test_results/ctest_gcc.txt`, `kat_gcc.txt` |
-| Ubuntu Clang 21.1.8 (stdlib GCC 15, 19/12/2026) | 4.0.2 (`libcrypto.so.4`) | 2/2 | 6/6 | Chạy xác minh trong phiên audit 19/12/2026 |
-| Windows MSVC 19.51 | 4.0.x | 2/2 | 6/6 | `output/windows/test_results/ctest_msvc.txt`, `kat_msvc.txt` |
-| Windows MinGW GCC | 4.0.x | 2/2 | 6/6 | `output/windows/test_results/ctest_gcc.txt`, `kat_gcc.txt` |
-| Windows MinGW Clang | 4.0.x | 2/2 | 6/6 | `output/windows/test_results/ctest_clang.txt`, `kat_clang.txt` |
+| Ubuntu GCC 15.2 (19/12/2026) | 4.0.2 (`libcrypto.so.4`) | 2/2 | 7/7 | `output/ubuntu/bonus/ctest_formula.txt`, `kat_formula.txt` |
+| Ubuntu Clang 21.1.8 (stdlib GCC 15, 19/12/2026) | 4.0.2 (`libcrypto.so.4`) | 2/2 | 7/7 | Chạy xác minh trong phiên bonus 19/12/2026 |
+| Ubuntu ASan + UBSan (GCC 15.2, 19/12/2026) | 4.0.2 (`libcrypto.so.4`) | 2/2 | 7/7 | Không lỗi sanitizer trong phiên bonus 19/12/2026 |
+| Windows MSVC 19.51 | 4.0.x | 2/2 | 6/6 | `output/windows/test_results/ctest_msvc.txt` (trước khi thêm `formula`) |
+| Windows MinGW GCC | 4.0.x | 2/2 | 6/6 | `output/windows/test_results/ctest_gcc.txt` (trước khi thêm `formula`) |
+| Windows MinGW Clang | 4.0.x | 2/2 | 6/6 | `output/windows/test_results/ctest_clang.txt` (trước khi thêm `formula`) |
 
 > Ghi chú kỹ thuật: `lab06/scripts/build_linux.sh` đã được bổ sung tự động xóa `CMakeCache.txt` cũ khi đường dẫn `libcrypto.so` không còn tồn tại; `lab06/scripts/run_benchmarks.bat` đã được bổ sung ghi `bench_environment.txt` cho các lần chạy sau.
 
@@ -318,9 +321,20 @@ ML-KEM được xây dựng từ một sơ đồ PKE an toàn IND-CPA cộng bi�
 - **Vì sao ML-KEM không dùng để ký:** KEM chỉ thiết lập bí mật chung giữa bên có khóa công khai (tạo ngẫu nhiên) và bên có khóa riêng (giải bọc). Bất kỳ ai có khóa công khai đều tạo được ciphertext hợp lệ — không tồn tại ràng buộc không thể chối bỏ (unforgeability) gắn với thông điệp do chủ khóa riêng chứng thực.
 - **Chứng chỉ lai và di chuyển sang PQ TLS:** Trong giai đoạn chuyển tiếp, ngành công nghiệp kết hợp cổ điển + hậu lượng tử (ví dụ **X25519MLKEM768** cho trao đổi khóa TLS 1.3 và **chứng chỉ lai ECDSA + ML-DSA**) để bảo đảm an toàn chừng nào *ít nhất một* trong hai họ thuật toán chưa bị phá vỡ.
 
-### 7.4 Rủi ro kênh kề (Side-channel)
+### 7.4 Rủi ro kênh kề (Side-channel) và bonus +15 (`mlkem_formula`)
 
-Các cài đặt lattice dùng biến đổi NTT và giảm modulo phải tránh hoàn toàn nhánh rẽ và truy cập bảng phụ thuộc bí mật. Công cụ `pqtool` dựa vào provider OpenSSL đã được kiểm định thay vì tự viết lại NTT chưa hằng số thời gian. Đây cũng là lý do dự án không tuyên bố phần thưởng +15 cho code NTT học thuật.
+Các cài đặt lattice dùng biến đổi NTT và giảm modulo phải tránh hoàn toàn nhánh rẽ và truy cập bảng phụ thuộc bí mật. Đường mặc định của `pqtool` vẫn dùng provider OpenSSL đã được kiểm định; song song đó, phần bonus **+15** (`src/mlkem_formula.{hpp,cpp}`, cờ `--impl formula`) cài đặt đầy đủ **FIPS 203 ML-KEM-512/768/1024** từ các primitive đại số:
+
+- **Số học & lấy mẫu:** NTT/invNTT (Alg. 9/10), `multiplyNtts`, giảm Barrett (`barrettReduce`, kiểm thử vét cạn $2^{24}$ đầu vào), `SampleNTT` dùng `EVP_DigestSqueeze` (SHAKE128; chỉ rẽ nhánh trên seed công khai `rho`), CBD, `Compress_d` không nhánh bằng phép chia Barrett chính xác, và `ByteEncode_d`/`ByteDecode_d`.
+- **Kiểm chứng khớp từng byte:** với cùng `seed = d || z` và `ikme = m`, khóa công khai/khóa bí mật (`ek`/`dk`), bản mã, bí mật chung và kết quả implicit rejection đều khớp từng byte với OpenSSL trên cả ba bộ tham số (`test_formula`: 93 assertions / 6 cases).
+- **Bảo vệ kênh kề & đo timing xen kẽ:** `decapsulate` so sánh `c` và `c'` bằng OR tích lũy và chọn mặt nạ không nhánh, xóa bộ đệm bí mật bằng `OPENSSL_cleanse`. Đo xen kẽ `pqtool timing` (`30 × 1.000`, `mlkem-512`, `output/ubuntu/bonus/timing_summary.txt`) dưới `governor: powersave`, `load_average: 8.05, 10.14, 8.44`:
+
+| Cài đặt | Valid mean (ms) | Invalid mean (ms) | Rel diff | Welch `t` |
+|---|---:|---:|---:|---:|
+| OpenSSL EVP | 0,097191 | 0,097189 | -0,001% | -0,003 |
+| Formula (`--impl formula`) | 0,265170 | 0,266151 | +0,370% | +0,990 |
+
+Cả hai đều có $|t| < 4{,}5$ (không phát hiện rò rỉ thời gian ở cỡ mẫu này theo quy ước `dudect`). So sánh cùng phiên (`30 × 1.000`, keygen `30 × 1`): `formula` chậm hơn OpenSSL EVP **1,55–1,68×** (keygen), **3,04–3,72×** (encaps) và **2,73–3,64×** (decaps) trên 512/768/1024 — hợp lý vì `mlkem_formula` là C++ tham khảo không vector hóa AVX2.
 
 ---
 
@@ -336,17 +350,18 @@ Các cài đặt lattice dùng biến đổi NTT và giảm modulo phải tránh
 | Certificate implementation | 10 | 10 | JSON + `NT219-PQCERT-V1` length-prefixed, `test_pqcert` |
 | Negative tests & UX | 10 | 10 | `negative` (15/5), `batch`, `cli`, fail-closed |
 | Performance study & analysis | 15 | 14 | Đủ 720 dòng/HĐH (30×1.000 đến 8 MiB), so sánh Lab 5; trừ 1 do thiếu env log Windows & governor Ubuntu |
-| Cross-platform build & docs | 5 | 5 | Ubuntu GCC/Clang + Windows MSVC/MinGW GCC/Clang 6/6 + 2/2 |
+| Cross-platform build & docs | 5 | 5 | Ubuntu GCC/Clang/ASan 7/7 + Windows MSVC/MinGW GCC/Clang 6/6 (pre-bonus) + 2/2 |
 | Report quality | 10 | 10 | Báo cáo 11 mục đầy đủ số liệu & phân tích bảo mật |
 | **Cộng phần bắt buộc** | **100** | **99** | (Chú ý tổng trọng số đề gốc liệt kê 110; tự quy đổi theo 100 điểm core) |
 | Bonus: ML-DSA-65 | +5 | +5 | Đầy đủ keygen/sign/verify và benchmark |
-| Bonus: formula-level NTT | +15 | 0 | Không cài đặt; không tuyên bố |
+| Bonus: formula-level ML-KEM (FIPS 203) | +15 | +15 | `src/mlkem_formula.{hpp,cpp}`, `--impl formula`, `test_formula` (93/6), timing Welch `t` (tính **một lần**, không cộng đúp) |
 
 ### 8.2 Checklist nộp bài
 
 - [x] Mã nguồn C++17 + `CMakeLists.txt` độc lập, build ngoài source.
 - [x] `README.md` và `BENCHMARKS.md` đầy đủ phụ thuộc, build, CLI, giới hạn.
-- [x] KAT 2/2 (`kat/pq_vectors.json`), CTest 6/6 trên Ubuntu & Windows.
+- [x] KAT 2/2 (`kat/pq_vectors.json`), CTest 7/7 trên Ubuntu (`mldsa`, `mlkem`, `pqcert`, `formula`, `negative`, `kat`, `cli`) và 6/6 trên bản Windows trước bonus.
+- [x] Bonus +15 ML-KEM mức công thức (`src/mlkem_formula.{hpp,cpp}`, `--impl formula`, `timing`, `output/ubuntu/bonus/`).
 - [x] Chứng chỉ PQ `NT219-PQCERT-V1` + kiểm thử giả mạo + batch ops.
 - [x] Benchmark Ubuntu (17/12/2026) và Windows (19/12/2026), đủ 30×1.000 đến 8 MiB + đồ thị.
 - [x] Báo cáo `REPORT.md` đầy đủ 11 mục và so sánh thực tế với Lab 5.
@@ -371,7 +386,7 @@ Các cài đặt lattice dùng biến đổi NTT và giảm modulo phải tránh
 
 ### 9.3 Kết luận
 
-`pqtool` đáp ứng đầy đủ các yêu cầu bắt buộc của Lab 6 cùng phần mở rộng ML-DSA-65 (+5), vượt qua CTest 6/6 và KAT 2/2 trên cả Ubuntu (GCC, Clang) và Windows (MSVC, MinGW GCC, MinGW Clang). Dữ liệu hiệu năng 720 dòng/nền tảng minh họa rõ tốc độ vượt trội của ML-KEM so với RSA-3072, chi phí băm SHAKE256 ở thông điệp lớn, và sự đánh đổi giữa kích thước chữ ký với an toàn hậu lượng tử so với Lab 5.
+`pqtool` đáp ứng đầy đủ các yêu cầu bắt buộc của Lab 6 cùng phần mở rộng ML-DSA-65 (+5) và bonus **+15** ML-KEM mức công thức (`--impl formula`, FIPS 203 ML-KEM-512/768/1024 khớp OpenSSL từng byte), vượt qua CTest **7/7** và KAT **2/2** trên Ubuntu (GCC, Clang, ASan+UBSan) và **6/6** / **2/2** trên bản chạy Windows trước bonus. Dữ liệu hiệu năng 720 dòng/nền tảng minh họa rõ tốc độ vượt trội của ML-KEM so với RSA-3072, chi phí băm SHAKE256 ở thông điệp lớn, và sự đánh đổi giữa kích thước chữ ký với an toàn hậu lượng tử so với Lab 5.
 
 ---
 
@@ -435,7 +450,7 @@ scripts/build_linux.sh gcc
 | Đường dẫn | Nội dung |
 |---|---|
 | `kat/pq_vectors.json` | 2 vector hồi quy tất định (ML-DSA-44, ML-KEM-512) |
-| `output/ubuntu/test_results/ctest_gcc.txt`, `kat_gcc.txt` | CTest 6/6 và KAT 2/2 Ubuntu GCC |
+| `output/ubuntu/test_results/ctest_gcc.txt`, `kat_gcc.txt` | CTest 6/6 và KAT 2/2 Ubuntu GCC (bản lưu trước khi thêm `formula`) |
 | `output/windows/test_results/ctest_msvc.txt`, `ctest_gcc.txt`, `ctest_clang.txt` | CTest 6/6 Windows (kèm số assertion) |
 | `output/windows/test_results/kat_msvc.txt`, `kat_gcc.txt`, `kat_clang.txt` | KAT 2/2 Windows |
 | `output/ubuntu/benchmarks/bench_ubuntu_gcc_*.csv` | 4 tệp CSV thô (720 dòng) Ubuntu |
@@ -446,6 +461,7 @@ scripts/build_linux.sh gcc
 | `output/windows/benchmarks/graphs/*.png` | 4 đồ thị Windows |
 | `output/compare/cross_platform_summary.csv` | Bảng so sánh 24 dòng Ubuntu vs Windows (mean & median) |
 | `output/compare/graph/*.png` | 9 biểu đồ và heatmap so sánh đa nền tảng (sinh bằng `scripts/plot_crossplatform.py`) |
+| `output/ubuntu/bonus/` | Bằng chứng bonus +15: `bonus_environment.txt`, `ctest_formula.txt` (93/6), `kat_formula.txt`, `bench_{evp,formula}_mlkem*.csv`, `timing_{evp,formula}_mlkem512.csv`, `timing_summary.txt` |
 
 ### Phụ lục D — Cam kết liêm chính học thuật
 

@@ -1,0 +1,16 @@
+timestamp: 2026-12-19T14:37:27+07:00
+os: Linux 7.0.0-48-generic x86_64
+cpu: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+logical_cpus: 8
+governor: powersave
+openssl_lib: /home/han-sui/CryptoLib/lib/openssl/gcc/lib64/libcrypto.so.4
+compiler: gcc
+pin_cpus: 0
+load_average:  14:37:27 up  3:01,  1 user,  load average: 8.05, 10.14, 8.44
+runs: 30
+ops: 1000
+runs_keygen: 30
+warmup_s: 1.0
+timing_runs: 30
+timing_ops: 1000
+note: an external HashClash CPU job may be running concurrently; treat absolute timings accordingly and rely on interleaved/relative comparisons

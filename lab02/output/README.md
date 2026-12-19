@@ -11,15 +11,15 @@
 | `windows/test_results/unit_*.txt` | Catch2 unit tests | 351 assertions / 11 cases |
 | `windows/test_results/crossval_*.txt` | prior Crypto++ parity tests | stale; rerun with OpenSSL |
 | `windows/test_results/environment.txt` | prior Windows host/oracle versions | stale Crypto++ note; update after rerun |
-| `windows/benchmarks/` | Windows benchmark CSVs, summary, plots, audit | 1000/100/30 rows, 2026-11-10; combined summary + own-vs-OpenSSL comparison; see `AUDIT.md` |
-| `windows/benchmarks/openssl/` | Windows OpenSSL throughput oracle CSVs + summary | 4 threads, 2026-11-10; stale (pre-`--ops`), several points noisy |
+| `windows/benchmarks/` | Windows benchmark CSVs, summary, plots, audit | 30/100/30 runs (1000/1/1 ops), 2026-12-09; combined summary + own-vs-OpenSSL comparison; `bench_environment.txt` has unresolved OS/CPU/power placeholders; see `AUDIT.md` |
+| `windows/benchmarks/openssl/` | Windows OpenSSL throughput oracle CSVs + summary | 4 threads; rerun 2026-12-19 with `--ops` (30x1000/100x1/30x1); 1 MiB/1 GiB noisy (CV 25.6%/36.1%) |
 | `ubuntu/benchmarks/*.csv` | Ubuntu GCC benchmark rows | 30/100/30 runs, 1000/1/1 ops, 2026-12-09 |
 | `ubuntu/benchmarks/bench_environment.txt` | Ubuntu run-time protocol | 2026-12-09 |
 | `ubuntu/benchmarks/summary*.csv` | statistics | 2026-12-09 |
-| `ubuntu/benchmarks/graphs/` | combined throughput + latency summary and own-vs-OpenSSL comparison | all three sizes; summary regenerated 2026-12-12 |
+| `ubuntu/benchmarks/graphs/` | combined throughput + latency summary and own-vs-OpenSSL comparison | all three sizes; summary regenerated 2026-12-19 |
 | `compare/` | Windows-vs-Ubuntu robust-median summary CSV and throughput/latency charts | generate with `python3 scripts/plot_crossplatform.py` |
-| `ubuntu/benchmarks/openssl/` | OpenSSL throughput oracle CSVs + summary | 4 threads, 2026-12-12 |
-| `ubuntu/test_results/` | Ubuntu GCC KAT/CTest/unit/crossval/environment logs | 9/9 KAT, 4/4 CTest, OpenSSL oracle, 2026-11-05 |
+| `ubuntu/benchmarks/openssl/` | OpenSSL throughput oracle CSVs + summary | 4 threads, rerun 2026-12-17 with `--ops` |
+| `ubuntu/test_results/` | Ubuntu GCC KAT/CTest/unit/crossval/environment logs | 9/9 KAT, 4/4 CTest, OpenSSL oracle, 2026-11-05 (post-AES-NI 2026-11-15) |
 
 The Windows KAT and unit logs are oracle-independent and remain valid. The
 Windows `ctest_*` and `crossval_*` logs include the pre-OpenSSL
@@ -83,6 +83,8 @@ python scripts\summarize_bench.py --dir output\windows\benchmarks\openssl
 
 The Ubuntu data uses 30/100/30 runs (1000/1/1 ops) with 4 threads and CPUs
 0-3, and records the protocol in `bench_environment.txt`; the 1 MiB CV is
-16.2%/22.5%. The Windows data uses 1000/100/30 and has no run-time environment
-log; its benchmark CVs are 6.4–12.1%, and the Windows OpenSSL comparison is
-noisier than Ubuntu's.
+16.2%/22.5%. The Windows OpenSSL oracle rerun (2026-12-19) uses 30/100/30 runs
+(1000/1/1 ops) and its 1 MiB and 1 GiB points are flagged noisy (CV 25.6% /
+36.1%); use medians. The Windows main benchmark (2026-12-09) uses 30/100/30 and
+its committed `bench_environment.txt` still has unresolved OS/CPU/power
+placeholders.

@@ -1,0 +1,13 @@
+=== EVP mlkem-512 decaps timing (valid vs tampered) ===
+timing mlkem-512 impl=evp runs=30 ops=1000
+  valid:   mean=0.097191 ms  stddev=0.002239 ms
+  invalid: mean=0.097189 ms  stddev=0.001888 ms
+  rel_diff=-0.001%  welch_t=-0.003
+  note: |t| < 4.5 indicates no detectable timing leak at this sample size (dudect convention)
+
+=== Formula mlkem-512 decaps timing (valid vs tampered) ===
+timing mlkem-512 impl=formula runs=30 ops=1000
+  valid:   mean=0.265170 ms  stddev=0.003312 ms
+  invalid: mean=0.266151 ms  stddev=0.004302 ms
+  rel_diff=0.370%  welch_t=0.990
+  note: |t| < 4.5 indicates no detectable timing leak at this sample size (dudect convention)

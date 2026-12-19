@@ -129,9 +129,10 @@ noise (CV 77.6% / 14.9%).
    384-byte block. Relate size to storage and protocol overhead.
 5. **Memory.** Note that the harness builds one in-memory message per size
    (8 MiB is the largest) and that RSA keys/modulus arithmetic need larger
-   working buffers than P-256/P-384. No separate peak-RSS measurement is currently
-   scripted; if one is required, record it with `/usr/bin/time -v` on a single
-   run and state the command.
+   working buffers than P-256/P-384. A separate `/usr/bin/time -v` probe on
+   Ubuntu GCC (2026-12-19, timing excluded) measured **17,844 KiB** peak RSS
+   (`output/ubuntu/benchmarks/peak_rss_gcc.txt`). The scripts now append
+   `peak_rss_kb` to `bench_environment.txt` on reruns.
 6. **Lab 6 comparison.** Use measured Lab 6 numbers if that tool exists;
    otherwise compare sizes and algorithmic structure only and label the
    comparison as theoretical.

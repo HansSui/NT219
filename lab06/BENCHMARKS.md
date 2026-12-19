@@ -125,3 +125,36 @@ Windows env log mean ratios are indicative, not an OS-only experiment.
 - **Statistical caveat.** The 1 MiB/8 MiB cases are memory-bandwidth sensitive;
   95% CIs and CV are reported so the reader can judge stability. No outliers
   were trimmed.
+
+## Bonus (+15): Formula-level ML-KEM vs OpenSSL EVP & Timing Check
+
+Measured separately by `scripts/run_bonus.sh gcc` into `output/ubuntu/bonus/`
+(2026-12-19, GCC 15.2, OpenSSL 4.0.2, `taskset -c 0`, `governor: powersave`,
+`load_average: 8.05, 10.14, 8.44` from an external HashClash job — absolute
+timings are elevated relative to the idle 17/12 run, so compare only same-session
+ratios and interleaved valid-vs-invalid timings).
+
+### Same-session Formula vs EVP (`30 × 1000`, keygen `30 × 1`)
+
+| Algo | Op | EVP mean (ms) | Formula mean (ms) | Formula / EVP |
+|---|---|---:|---:|---:|
+| mlkem-512 | keygen | 0.0990 | 0.1654 | 1.67× |
+| mlkem-512 | encaps | 0.0610 | 0.2266 | 3.72× |
+| mlkem-512 | decaps | 0.0735 | 0.2678 | 3.64× |
+| mlkem-768 | keygen | 0.1395 | 0.2339 | 1.68× |
+| mlkem-768 | encaps | 0.0828 | 0.2516 | 3.04× |
+| mlkem-768 | decaps | 0.1076 | 0.2936 | 2.73× |
+| mlkem-1024 | keygen | 0.2153 | 0.3332 | 1.55× |
+| mlkem-1024 | encaps | 0.1082 | 0.3979 | 3.68× |
+| mlkem-1024 | decaps | 0.1652 | 0.5689 | 3.44× |
+
+### Interleaved decaps timing (`mlkem-512`, valid vs tampered ciphertext, `30 × 1000`)
+
+| Impl | Valid mean (ms) | Valid SD (ms) | Invalid mean (ms) | Invalid SD (ms) | Rel diff | Welch `t` |
+|---|---:|---:|---:|---:|---:|---:|
+| OpenSSL EVP | 0.097191 | 0.002239 | 0.097189 | 0.001888 | -0.001% | -0.003 |
+| Formula | 0.265170 | 0.003312 | 0.266151 | 0.004302 | +0.370% | +0.990 |
+
+Both implementations satisfy `|t| < 4.5` (no detectable timing difference at
+this sample size under the dudect convention). Raw CSVs and logs are under
+`output/ubuntu/bonus/`.

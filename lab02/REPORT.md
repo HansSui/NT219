@@ -14,8 +14,9 @@
 > `lab02/output/windows/benchmarks/` (chính 09/12/2026, khôi phục khớp SHA-256
 > `AUDIT.md`; OpenSSL oracle 19/12/2026 đủ 30×1.000/100×1/30×1), và nhật ký
 > kiểm thử trong `lab02/output/*/test_results/`. Không có số liệu hiệu năng nào
-> được tạo thủ công. Nhật ký KAT/CTest Ubuntu GCC/Clang đã chạy lại ngày
-> 19/12/2026 (4/4 CTest, 9/9 KAT). Log CTest/cross-validation Windows vẫn là
+> được tạo thủ công. Nhật ký KAT/CTest Ubuntu GCC đã lưu gồm bản 05/11/2026 và
+> bản sau AES-NI 15/11/2026 (4/4 CTest, 9/9 KAT); không có log Clang riêng
+> trong `output/ubuntu/test_results/`. Log CTest/cross-validation Windows vẫn là
 > log trước khi đổi oracle sang OpenSSL, và `bench_environment.txt` Windows
 > ngày 09/12 còn chuỗi `!os_ver!` chưa expand (lỗi script
 > `scripts/run_benchmarks.bat` đã được sửa ngày 19/12/2026).

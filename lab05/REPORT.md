@@ -308,7 +308,7 @@ Bộ biểu đồ so sánh đa nền tảng (sinh bằng `python3 scripts/plot_c
 | ECDSA-P384 | ~97 B / ~120 B | 96 B / ~102–104 B | Lớn hơn P-256 ~50%, vẫn rất gọn |
 | RSA-PSS-3072 | 384 B / ~422 B | **384 B** (cố định) | Cần buffer số nguyên lớn 3072-bit khi lũy thừa |
 
-Harness tạo một bộ đệm thông điệp duy nhất trong RAM (lớn nhất 8 MiB) dùng chung suốt vòng lặp. Chưa có phép đo peak RSS tự động (`/usr/bin/time -v`); nếu cần đo bộ nhớ tiến trình, chạy độc lập một lần và ghi kèm lệnh đo.
+Harness tạo một bộ đệm thông điệp duy nhất trong RAM (lớn nhất 8 MiB) dùng chung suốt vòng lặp. Peak RSS đã đo riêng ngày 19/12/2026 bằng `/usr/bin/time -v` (một lượt probe không tính timing): **17.844 KiB** cho tiến trình Ubuntu GCC, lưu trong `output/ubuntu/benchmarks/peak_rss_gcc.txt`. Các script `.sh`/`.bat` đã được sửa để ghi thêm `peak_rss_kb` khi chạy lại.
 
 ### 6.5 So sánh thực tế với Lab 6 (PQC — ML-DSA)
 

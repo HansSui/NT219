@@ -237,6 +237,19 @@ test_pqcert/fast:
 .PHONY : test_pqcert/fast
 
 #=============================================================================
+# Target rules for targets named test_formula
+
+# Build rule for target.
+test_formula: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 test_formula
+.PHONY : test_formula
+
+# fast build rule for target.
+test_formula/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_formula.dir/build.make CMakeFiles/test_formula.dir/build
+.PHONY : test_formula/fast
+
+#=============================================================================
 # Target rules for targets named test_negative
 
 # Build rule for target.
@@ -272,6 +285,30 @@ src/main.s: src/main.cpp.s
 src/main.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/pqtool.dir/build.make CMakeFiles/pqtool.dir/src/main.cpp.s
 .PHONY : src/main.cpp.s
+
+src/mlkem_formula.o: src/mlkem_formula.cpp.o
+.PHONY : src/mlkem_formula.o
+
+# target to build an object file
+src/mlkem_formula.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/pqcore.dir/build.make CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.o
+.PHONY : src/mlkem_formula.cpp.o
+
+src/mlkem_formula.i: src/mlkem_formula.cpp.i
+.PHONY : src/mlkem_formula.i
+
+# target to preprocess a source file
+src/mlkem_formula.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/pqcore.dir/build.make CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.i
+.PHONY : src/mlkem_formula.cpp.i
+
+src/mlkem_formula.s: src/mlkem_formula.cpp.s
+.PHONY : src/mlkem_formula.s
+
+# target to generate assembly for a file
+src/mlkem_formula.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/pqcore.dir/build.make CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.s
+.PHONY : src/mlkem_formula.cpp.s
 
 src/pq.o: src/pq.cpp.o
 .PHONY : src/pq.o
@@ -320,6 +357,30 @@ src/pqcert.s: src/pqcert.cpp.s
 src/pqcert.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/pqcore.dir/build.make CMakeFiles/pqcore.dir/src/pqcert.cpp.s
 .PHONY : src/pqcert.cpp.s
+
+tests/test_formula.o: tests/test_formula.cpp.o
+.PHONY : tests/test_formula.o
+
+# target to build an object file
+tests/test_formula.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_formula.dir/build.make CMakeFiles/test_formula.dir/tests/test_formula.cpp.o
+.PHONY : tests/test_formula.cpp.o
+
+tests/test_formula.i: tests/test_formula.cpp.i
+.PHONY : tests/test_formula.i
+
+# target to preprocess a source file
+tests/test_formula.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_formula.dir/build.make CMakeFiles/test_formula.dir/tests/test_formula.cpp.i
+.PHONY : tests/test_formula.cpp.i
+
+tests/test_formula.s: tests/test_formula.cpp.s
+.PHONY : tests/test_formula.s
+
+# target to generate assembly for a file
+tests/test_formula.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_formula.dir/build.make CMakeFiles/test_formula.dir/tests/test_formula.cpp.s
+.PHONY : tests/test_formula.cpp.s
 
 tests/test_mldsa.o: tests/test_mldsa.cpp.o
 .PHONY : tests/test_mldsa.o
@@ -432,6 +493,7 @@ help:
 	@echo "... test"
 	@echo "... pqcore"
 	@echo "... pqtool"
+	@echo "... test_formula"
 	@echo "... test_mldsa"
 	@echo "... test_mlkem"
 	@echo "... test_negative"
@@ -439,12 +501,18 @@ help:
 	@echo "... src/main.o"
 	@echo "... src/main.i"
 	@echo "... src/main.s"
+	@echo "... src/mlkem_formula.o"
+	@echo "... src/mlkem_formula.i"
+	@echo "... src/mlkem_formula.s"
 	@echo "... src/pq.o"
 	@echo "... src/pq.i"
 	@echo "... src/pq.s"
 	@echo "... src/pqcert.o"
 	@echo "... src/pqcert.i"
 	@echo "... src/pqcert.s"
+	@echo "... tests/test_formula.o"
+	@echo "... tests/test_formula.i"
+	@echo "... tests/test_formula.s"
 	@echo "... tests/test_mldsa.o"
 	@echo "... tests/test_mldsa.i"
 	@echo "... tests/test_mldsa.s"

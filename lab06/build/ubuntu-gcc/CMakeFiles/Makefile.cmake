@@ -56,5 +56,6 @@ set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/test_mldsa.dir/DependInfo.cmake"
   "CMakeFiles/test_mlkem.dir/DependInfo.cmake"
   "CMakeFiles/test_pqcert.dir/DependInfo.cmake"
+  "CMakeFiles/test_formula.dir/DependInfo.cmake"
   "CMakeFiles/test_negative.dir/DependInfo.cmake"
   )

@@ -1,13 +1,17 @@
 # Lab 6 — Post-Quantum Signatures and Certificates
 
 `pqtool` is a C++17/OpenSSL CLI for ML-DSA (FIPS 204) and ML-KEM (FIPS 203),
-plus a minimal ML-DSA-signed certificate. It uses OpenSSL's vetted provider
-implementations; no lattice primitive is reimplemented.
+plus a minimal ML-DSA-signed certificate. The default path uses OpenSSL's
+vetted provider implementations; an optional `--impl formula` path implements
+FIPS 203 ML-KEM-512/768/1024 from primitives (+15 bonus).
 
-> **Status:** implemented and verified on Ubuntu (2026-12-11, GCC 15.2 +
-> OpenSSL 4.0.2) and Windows (MSVC 19.51, MinGW GCC 16.2, MinGW Clang 22.1 +
-> OpenSSL 4.0.3). Unit tests, KAT, and CLI tests pass on both platforms;
-> benchmarks are Ubuntu-only.
+> **Status:** implemented and verified on Ubuntu (GCC 15.2 +
+> OpenSSL 4.0.2, Clang 21.1.8, ASan+UBSan; CTest `7/7`, KAT `2/2`) and Windows
+> (MSVC 19.51, MinGW GCC 16.2, MinGW Clang 22.1 + OpenSSL 4.0.3; CTest `6/6`
+> from pre-bonus run, KAT `2/2`). Benchmarks exist for Ubuntu (2026-12-17) and
+> Windows MSVC (2026-12-19), 720 rows each (the 19/12 Windows run lacks
+> `bench_environment.txt`; script fixed). Bonus evidence lives in
+> `output/ubuntu/bonus/`.
 
 ---
 
@@ -38,8 +42,10 @@ scripts/build_linux.sh gcc           # or: scripts/build_linux.sh clang
 (cd build/ubuntu-gcc && ctest --output-on-failure)
 ```
 
-Current counts: KAT `2/2`, CTest `6/6`. Windows (from an x64 Native Tools prompt
-for MSVC, or with MinGW on `PATH`):
+Current counts: KAT `2/2` (ML-KEM vector also cross-checks `--impl formula`),
+CTest `7/7` on Ubuntu (`mldsa`, `mlkem`, `pqcert`, `formula`, `negative`,
+`kat`, `cli`). Windows last passed CTest `6/6` prior to adding `formula`.
+Windows (from an x64 Native Tools prompt for MSVC, or with MinGW on `PATH`):
 
 ```bat
 cd lab06
@@ -71,10 +77,12 @@ pqtool keygen --algo mldsa-44 --pub pub.pem --priv priv.pem
 pqtool sign   --algo mldsa-44 --in msg.bin --priv priv.pem --out sig.bin
 pqtool verify --algo mldsa-44 --in msg.bin --sig sig.bin --pub pub.pem
 
-pqtool keygen --algo mlkem-512 --pub kem.pub --priv kem.priv
-pqtool encaps --algo mlkem-512 --pub kem.pub --ct ct.bin --ss ss.bin
-pqtool decaps --algo mlkem-512 --priv kem.priv --ct ct.bin --ss ss.bin
+pqtool keygen --algo mlkem-512 --pub kem.pub --priv kem.priv [--impl evp|formula]
+pqtool encaps --algo mlkem-512 --pub kem.pub --ct ct.bin --ss ss.bin [--impl evp|formula]
+pqtool decaps --algo mlkem-512 --priv kem.priv --ct ct.bin --ss ss.bin [--impl evp|formula]
 cmp ss.bin ss.bin   # decapsulated secret must equal the sender's secret
+
+pqtool timing --algo mlkem-512 [--impl evp|formula] [--runs 30] [--ops 1000] [--out CSV]
 ```
 
 Algorithms: `mldsa-44`, `mldsa-65`, `mldsa-87`, `mlkem-512`, `mlkem-768`,
@@ -174,7 +182,37 @@ python3 scripts/plot_bench.py --dir output/ubuntu/benchmarks \
   --out-dir output/ubuntu/benchmarks/graphs --platform ubuntu-gcc
 ```
 
-Results and interpretation are in [BENCHMARKS.md](BENCHMARKS.md).
+Results and interpretation are in [BENCHMARKS.md](BENCHMARKS.md). Committed
+evidence is 720 rows per platform: Ubuntu GCC (2026-12-17) and Windows MSVC
+(2026-12-19). The 19/12 Windows run has no `bench_environment.txt`; the `.bat`
+script now writes it on rerun. Cross-OS comparison is observational (different
+hosts/compilers); Peak RSS on Ubuntu was measured separately at 17,500 KiB
+(`mldsa-44`) / 9,476 KiB (`mlkem-768`) in
+`output/ubuntu/benchmarks/peak_rss_gcc.txt`.
+
+## Bonus (+15): Formula-level ML-KEM (FIPS 203)
+
+`src/mlkem_formula.{hpp,cpp}` implements ML-KEM-512, ML-KEM-768 and ML-KEM-1024
+from lattice primitives behind `--impl formula` (default remains `evp`):
+
+- **Lattice math:** NTT/inverse NTT (FIPS 203 Alg. 9/10), negacyclic
+  `multiplyNtts`, Barrett reduction (`barrettReduce`, exhaustively tested for
+  all `a < 2^24`), `SampleNTT` rejection sampling over `EVP_DigestSqueeze`
+  (SHAKE128), CBD sampling, branch-free `Compress_d` / `Decompress_d`,
+  `ByteEncode_d` / `ByteDecode_d`, and the Fujisaki–Okamoto transform.
+- **Constant-time design:** no secret-dependent branches in NTT, CBD,
+  compress/decompress, or decode; `decapsulate` uses an OR-accumulated
+  comparison and branch-free mask select between `K'` and `J(z || c)`;
+  temporary secrets are wiped with `OPENSSL_cleanse`. Only `SampleNTT` branches,
+  and solely on public matrix seed `rho`.
+- **Cross-validation:** byte-for-byte parity with OpenSSL EVP across all three
+  parameter sets for deterministic keygen (`seed = d || z`), encaps (`ikme = m`),
+  and implicit rejection (`test_formula`: 93 assertions / 6 cases, plus `kat`
+  and `cli`). `--impl formula` rejects ML-DSA commands fail-closed.
+- **Timing check (supporting evidence, not double-counted):** `pqtool timing`
+  runs interleaved valid-vs-tampered decapsulation timings (30 × 1000 ops) and
+  reports Welch's `t` (dudect convention `|t| < 4.5`). Run `scripts/run_bonus.sh
+  gcc` to regenerate `output/ubuntu/bonus/`.
 
 ## Security discussion
 
@@ -198,14 +236,22 @@ Results and interpretation are in [BENCHMARKS.md](BENCHMARKS.md).
 - **Hybrid migration:** combine X25519/ECDSA with ML-KEM/ML-DSA (as in
   X25519MLKEM768) so a break in either family does not break the session.
 - **Side channels:** table/lattice implementations must avoid secret-dependent
-  branches and memory access. OpenSSL's provider path is the vetted choice
-  here; constant-time NTT code is a +15 bonus path and is not claimed.
+  branches and memory access. OpenSSL's provider path remains the default
+  production choice; `--impl formula` is a portable reference implementation
+  built constant-time by construction for the +15 bonus (see section above).
 
 ## Limitations
 
 - Windows builds, CTest (`6/6`), and KAT (`2/2`) pass for MSVC, MinGW GCC,
-  and MinGW Clang (`output/windows/test_results/`); Windows benchmarks were not run.
-- The benchmark numbers are CPU-, compiler- and OpenSSL-build-specific.
+  and MinGW Clang (`output/windows/test_results/`), predating the
+  `--impl formula` bonus (`test_formula` has not yet been rerun on Windows).
+  Windows MSVC benchmarks (720 rows, 2026-12-19) pass the matrix but lack that
+  run's `bench_environment.txt`; the `.bat` script now records it on rerun.
+- `mlkem_formula` is portable scalar C++ (not AVX2/vectorised); it is
+  constant-time by construction but has not been verified with `dudect` or
+  `valgrind`/ctgrind tooling.
+- The benchmark numbers are CPU-, compiler- and OpenSSL-build-specific;
+  Windows-vs-Ubuntu comparison is observational across different hosts.
 - The certificate is a teaching format (JSON + length-prefixed signing
   input), not X.509 and not a replacement for a real PKI.
 - No AES/hybrid envelope is implemented here; Lab 3 covers hybrid encryption.

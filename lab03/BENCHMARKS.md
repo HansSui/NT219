@@ -1,5 +1,12 @@
 # Lab 3 benchmarks
 
+> **Status note (2026-12-19):** committed CSVs/logs were rerun on 17–18/12
+> (Ubuntu 17/12, Windows 18/12) with 100 MiB = **100 × 1** (820 rows/platform).
+> The environment and tables below retain the earlier 2026-12-08 Ubuntu
+> (30 × 1 at 100 MiB) and 2026-12-11 Windows records; use `REPORT.md` §6 and
+> the committed CSVs for current results. Optional clean rerun: see
+> `docs/missing/benchmarks.md`.
+
 ## Environment (Ubuntu)
 
 | Item | Value |

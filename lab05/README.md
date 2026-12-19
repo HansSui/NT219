@@ -273,11 +273,18 @@ numbers are claimed here.
 - The formula path supports P-256 only and is not constant-time; P-384 uses
   OpenSSL EVP.
 - Benchmarks are single-threaded and cover the required message sizes only;
-  see `BENCHMARKS.md`.
+  see `BENCHMARKS.md`. Ubuntu (2026-12-17, 810 rows) and Windows (2026-12-19,
+  810 rows, MSVC) both satisfy 30 x 1000 ops through 8 MiB; Windows P-256
+  1/8 MiB show throttling noise (CV 77.6% / 14.9%). The 17/12 Ubuntu env log
+  lacks `governor:` and the 19/12 Windows env log lacks timestamp/OS/CPU/power
+  metadata; scripts now write them on rerun (`docs/missing/benchmarks.md`).
+- Peak RSS measured separately on Ubuntu GCC: 17,844 KiB
+  (`output/ubuntu/benchmarks/peak_rss_gcc.txt`).
 - Windows MSVC, MinGW GCC, and MinGW Clang build/CTest/KAT logs are saved under
-  `output/windows/test_results/`; benchmark evidence is Ubuntu only.
-- A separate `REPORT.md` is intentionally not included; the required security
-  discussion is in this README.
+  `output/windows/test_results/`; benchmark evidence is committed for both
+  Ubuntu (2026-12-17, 810 rows) and Windows (2026-12-19, 810 rows, CPU 0).
+- A separate `REPORT.md` is included and covers the security discussion and full
+  performance analysis; this README is the shorter guide.
 
 ## Self-grade checklist
 
@@ -287,9 +294,9 @@ numbers are claimed here.
 | Correct RSA-PSS sign/verify | 20 | salt-32 randomness test, KAT verify, `rsapss` tests |
 | Robust key handling and formats | 15 | PEM/DER, DER/raw/base64 signatures, algorithm validation |
 | Negative tests and UX | 10 | `negative` suite and `cli` test fail closed |
-| Performance study and analysis | 20 | scripts and method in `BENCHMARKS.md`; 8 MiB rerun pending |
+| Performance study and analysis | 20 | scripts and method in `BENCHMARKS.md`; 30 x 1000 ops through 8 MiB complete on Ubuntu and Windows (Windows P-256 1/8 MiB noisy) |
 | Cross-platform build and documentation | 5 | Ubuntu and Windows (MSVC, MinGW GCC, MinGW Clang) built and tested |
-| Report quality | 10 | this README carries the required discussion; no separate `REPORT.md` |
+| Report quality | 10 | `REPORT.md` covers 11 sections, security discussion and Peak RSS (17,844 KiB) |
 | Bonus: formula-level implementation | +15 | `--impl formula` and `formula` test suite |
 | Bonus: ECDSA P-384/SHA-384 | +5 | keygen/sign/verify, RFC 6979 A.2.6 KAT, raw/DER tests |
 

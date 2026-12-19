@@ -61,6 +61,23 @@ if cmp -s ss.bin sswrong.bin; then
     fail "wrong private key recovered the sender shared secret"
 fi
 
+# --- ML-KEM formula bonus cross-check --------------------------------------
+"$tool" keygen --algo mlkem-512 --impl formula --pub fkem.pub --priv fkem.priv
+[[ "$(stat -c '%a' fkem.priv)" == "600" ]] || fail "formula private key is not 0600"
+"$tool" encaps --algo mlkem-512 --pub fkem.pub --ct fct1.bin --ss fss1.bin
+"$tool" decaps --algo mlkem-512 --impl formula --priv fkem.priv --ct fct1.bin --ss fss1d.bin
+[[ "$(stat -c '%a' fss1d.bin)" == "600" ]] || fail "formula decaps secret is not 0600"
+cmp -s fss1.bin fss1d.bin || fail "EVP encaps -> formula decaps mismatch"
+
+"$tool" encaps --algo mlkem-512 --impl formula --pub fkem.pub --ct fct2.bin --ss fss2.bin
+[[ "$(stat -c '%a' fss2.bin)" == "600" ]] || fail "formula encaps secret is not 0600"
+"$tool" decaps --algo mlkem-512 --priv fkem.priv --ct fct2.bin --ss fss2d.bin
+cmp -s fss2.bin fss2d.bin || fail "formula encaps -> EVP decaps mismatch"
+
+if "$tool" sign --algo mldsa-44 --impl formula --text "nope" --priv dsa.priv --out bad.sig >/dev/null 2>&1; then
+    fail "sign --impl formula accepted for ML-DSA"
+fi
+
 # --- PQ certificate --------------------------------------------------------
 "$tool" keygen --algo mldsa-44 --pub ca.pub --priv ca.priv
 "$tool" keygen --algo mldsa-44 --pub subject.pub --priv subject.priv

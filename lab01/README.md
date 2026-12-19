@@ -32,8 +32,8 @@ scripts/
   build_windows.bat     MSVC, MinGW GCC or MinGW Clang build + ctest
   verify_windows.bat    refresh Windows KAT/ctest/GUI/nonce-race evidence
   package_lab1.py       stage and zip the submission
-  run_benchmarks.sh     all modes x all sizes x 1000 runs (Linux)
-  run_benchmarks.bat    all modes x all sizes x 1000 runs (Windows)
+  run_benchmarks.sh     all modes x all sizes x 50 runs x 1000 ops (Linux)
+  run_benchmarks.bat    all modes x all sizes x 50 runs x 1000 ops (Windows)
   plot_compare.py       combined comparison charts from all benchmark CSVs
   plot_crossplatform.py Windows-vs-Linux charts, ratios and heatmaps
   summarize_bench.py    mean/median/SD/CI95 tables and class/tag summaries
@@ -262,14 +262,14 @@ Benchmark AES-256-GCM at 16 KiB and write one CSV row per run:
 
 ```bash
 ./build/ubuntu-gcc/aestool bench --mode gcm --key key.bin --size 16384 \
-    --runs 1000 --out output/ubuntu/benchmarks/bench_gcc_gcm_16KB.csv
+    --runs 50 --ops 1000 --out output/ubuntu/benchmarks/bench_gcc_gcm_16KB.csv
 ```
 
 `--threads N` (default 1) measures runs on N worker threads. It is only valid
 with `bench`; `encrypt` and `decrypt` reject it instead of silently ignoring it.
 Timings at N > 1 include thread contention, so keep the default for report data.
 
-Run the full matrix (8 modes x 6 sizes x 1000 runs):
+Run the full matrix (8 modes x 6 sizes x 50 runs x 1000 ops):
 
 ```bash
 scripts/run_benchmarks.sh gcc
@@ -448,12 +448,16 @@ KAT JSON shape (all crypto fields are hex, `aad` and `tag` may be empty):
 | Benchmark | 48 CSVs (GCC 15.2) | 48 CSVs (MSVC 19.51) | `output/ubuntu/benchmarks/`, `output/windows/benchmarks/` |
 | GUI `--self-test` | 8/8 modes, negative cases | 8/8 modes, negative cases | `output/*/test_results/gui_selftest.txt` |
 
-Only the Ubuntu GCC benchmark matrix is present; Clang was built and tested but
-not benchmarked. The Windows matrix comes from the controlled 25/10 run
-(AC power, High performance, logical CPU 2, high priority, 1000 runs, 5 s
-warm-up/cooldown, 30 s pilot warm-up). `summary_robust.csv` flags 5 of the 48
-Windows configurations as noisy in at least one direction, so use its medians
-and trimmed means rather than presenting the matrix as perfectly noise-free.
+Both Ubuntu GCC 15.2 and Windows MSVC 19.51 have the full 48-CSV matrix
+(50 runs x 1000 ops per CSV); Clang was built and tested but not benchmarked.
+The Ubuntu environment log records `governor: performance` and pinned CPUs 0-3;
+the committed Windows `bench_environment.txt` records 50 runs, 1000 ops and 4
+threads but lacks timestamp/OS/CPU/power/affinity, and the separate
+`power_scheme.txt` only records High performance. `summary_robust.csv` flags 10
+of the 48 Windows configurations (and 5 of 48 Ubuntu) as noisy in at least one
+direction, so use medians and trimmed means rather than presenting the matrix as
+perfectly noise-free. A clean optional rerun is tracked in
+`docs/missing/benchmarks.md`.
 
 The Windows KAT, `ctest`, GUI, non-ASCII-path and nonce-race logs were rerun on
 2026-11-02 against the 29-vector KAT with MSVC 19.51, MinGW GCC 16.2.0 and

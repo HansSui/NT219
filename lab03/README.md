@@ -206,8 +206,10 @@ python3 scripts/plot_crossplatform.py
 ## Known limitations
 
 - The whole input is held in memory; there is no streaming envelope writer.
-- Private keys are written unencrypted PEM/DER (`0600` is not enforced by the
-  tool). This is test-key handling only.
+- Private keys are written unencrypted PEM/DER; there is no passphrase
+  encryption. On POSIX the tool creates private-key files with mode `0600`
+  (`util::writePrivateFile`, checked in `tests/cli_test.sh`); Windows uses the
+  default ACL. This is test-key handling only.
 - Direct RSA provides no forward secrecy; hybrid mode still uses long-term RSA
   for the key wrap. Production TLS should use ECDHE/ML-KEM.
 - OpenSSL is the only implementation; there is no second crypto library for a
@@ -216,8 +218,10 @@ python3 scripts/plot_crossplatform.py
   default. The AES-CTR+HMAC comparison is unit-tested and benchmarked
   separately with `scripts/bench_ctrhmac.sh` (see REPORT §6.11).
 - Benchmarks are from two hosts (Ubuntu GCC and Windows MSVC), pinned to
-  CPUs 0–3 with four worker threads; the CSVs and environment table are the
-  evidence. The Windows run has no run-time log.
+  CPUs 0–3 with four worker threads; the CSVs and environment tables are the
+  evidence. Windows has its 18/12 environment log; the committed Ubuntu log
+  (17/12) predates governor logging, which the scripts now record (optional
+  clean rerun in `docs/missing/benchmarks.md`).
 
 ## References
 

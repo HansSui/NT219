@@ -100,19 +100,35 @@ CMakeFiles/pqcore.dir/src/pqcert.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/pqcore.dir/src/pqcert.cpp.s"
 	/usr/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/han-sui/Downloads/NT219/lab06/src/pqcert.cpp -o CMakeFiles/pqcore.dir/src/pqcert.cpp.s
 
+CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.o: CMakeFiles/pqcore.dir/flags.make
+CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.o: /home/han-sui/Downloads/NT219/lab06/src/mlkem_formula.cpp
+CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.o: CMakeFiles/pqcore.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.o"
+	/usr/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.o -MF CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.o.d -o CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.o -c /home/han-sui/Downloads/NT219/lab06/src/mlkem_formula.cpp
+
+CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.i"
+	/usr/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/han-sui/Downloads/NT219/lab06/src/mlkem_formula.cpp > CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.i
+
+CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.s"
+	/usr/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/han-sui/Downloads/NT219/lab06/src/mlkem_formula.cpp -o CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.s
+
 # Object files for target pqcore
 pqcore_OBJECTS = \
 "CMakeFiles/pqcore.dir/src/pq.cpp.o" \
-"CMakeFiles/pqcore.dir/src/pqcert.cpp.o"
+"CMakeFiles/pqcore.dir/src/pqcert.cpp.o" \
+"CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.o"
 
 # External object files for target pqcore
 pqcore_EXTERNAL_OBJECTS =
 
 libpqcore.a: CMakeFiles/pqcore.dir/src/pq.cpp.o
 libpqcore.a: CMakeFiles/pqcore.dir/src/pqcert.cpp.o
+libpqcore.a: CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.o
 libpqcore.a: CMakeFiles/pqcore.dir/build.make
 libpqcore.a: CMakeFiles/pqcore.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Linking CXX static library libpqcore.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Linking CXX static library libpqcore.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/pqcore.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/pqcore.dir/link.txt --verbose=$(VERBOSE)
 

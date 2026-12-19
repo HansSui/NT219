@@ -507,7 +507,7 @@ Ubuntu: `ctest` 6/6, trong đó test `cli` chạy script trên và test
 - MinGW Clang: `ctest` 5/5 và KAT 2/2 ngày 09/12/2026.
 - Cả ba toolchain Windows đều chạy 5 test, chưa có test thứ sáu
   `bench_ctrhmac` (suite này chỉ có trong log Ubuntu).
-- Benchmark Windows có `bench_environment.txt` ngày 11/12/2026: affinity mask
+- Benchmark Windows có `bench_environment.txt` ngày 18/12/2026: affinity mask
   `F`, power plan High performance, priority high, 4 thread.
 
 Lệnh tái lập Ubuntu:
@@ -540,8 +540,8 @@ scripts/build_linux.sh gcc
   toàn bộ không gian; OpenSSL CLI chỉ kiểm tra một số trường hợp.
 - KAT chỉ có 2 vector; không phủ hết các tổ hợp label/độ dài.
 - Chưa có fuzz test tự động cho parser envelope; các ca âm là hữu hạn.
-- Log Windows (MSVC, MinGW GCC, MinGW Clang) chưa có test thứ sáu
-  `bench_ctrhmac`; đây là smoke test riêng của Linux.
+- `scripts/bench_ctrhmac.bat` was added on 19/12 but has not been run on
+  Windows; the `bench_ctrhmac` smoke test therefore has Ubuntu evidence only.
 - Chưa có timing study cho đường OAEP thủ công.
 - Chưa có kiểm thử với khóa RSA 8192 bit hoặc modulus không chuẩn; ngoài phạm
   vi yêu cầu.
@@ -567,8 +567,8 @@ case,bits,size_bytes,threads,run,ops,elapsed_ms,mbps
 
 Mỗi case có warm-up 1 giây mỗi worker trước khi đo; mỗi dòng CSV là mean của
 `ops` thao tác trong một lần chạy. Số lần đã đo: 30 lần × 1.000 phép cho RSA
-và AES/hybrid 1 KiB/1 MiB; 30 lần × 1 phép cho 100 MiB. Lần đo 100 MiB chỉ
-chạy 30 lần (quy định 100 lần) và được nêu rõ ở §6.3. `elapsed_ms` là thời
+và AES/hybrid 1 KiB/1 MiB; 100 lần × 1 phép cho 100 MiB theo đúng chính sách.
+`elapsed_ms` là thời
 gian một thao tác dưới 4-way concurrency, không phải tổng thời gian của cả
 4 worker. Vì vậy throughput aggregate = per-op MB/s × 4.
 
@@ -666,9 +666,9 @@ mang tính quan sát thực nghiệm.
    kết quả 100 MiB phụ thuộc cấu hình RAM.
 5. **OpenSSL build:** Ubuntu dùng custom prefix 4.0.2; Windows dùng host
    install không rõ build flags. AES-NI/GCM có thể khác.
-6. **Power/affinity Windows:** `bench_environment.txt` có affinity mask `F`,
-   priority high và 4 thread, nhưng power plan còn placeholder; không thể quy
-   chênh lệch hoàn toàn cho compiler/OS.
+6. **Power/affinity Windows:** `bench_environment.txt` ngày 18/12 có affinity
+   mask `F`, priority high, power plan High performance và 4 thread; khác biệt
+   compiler/OS vẫn không thể tách hoàn toàn vì hai host khác nhau.
 7. **Thứ tự case:** các case chạy tuần tự; thermal và cache state có thể ảnh
    hưởng case sau.
 
@@ -878,8 +878,8 @@ bày. Lệnh tạo ở §5.
   của 1.000 lần sinh khoá; dao động prime search nằm trong SD của từng phép.
 - CV của các case còn lại nằm trong 2–25%, trừ AES-GCM 1 KiB Ubuntu (100% do
   giá trị mean 0,001 ms bị làm tròn ở độ phân giải ms).
-- 100 MiB không còn là điểm ổn định nhất: CV 5–16% vì chỉ 30 lần chạy và mỗi
-  lần đọc/ghi 100 MiB. 1 MiB có CV 2–12%.
+- 100 MiB không còn là điểm ổn định nhất: CV 5–16% dù đã đủ 100 lần × 1 phép,
+  do mỗi lần xử lý 100 MiB. 1 MiB có CV 2–12%.
 - Không có outlier được đánh dấu riêng trong summary Lab 3; báo cáo dùng
   mean/median/SD/CI như CSV cung cấp, không thêm ngưỡng outlier tự tạo.
 
@@ -1013,8 +1013,9 @@ kẻ tấn công đo thời gian phản hồi chính xác.
 
 ### 7.6 Quản lý khóa
 
-- Private key được ghi PEM/DER không mã hóa; công cụ không đặt quyền `0600`.
-- Không có password-based encryption cho private key.
+- Private key được ghi PEM/DER không mã hóa. Trên POSIX, `util::writePrivateFile`
+  tạo tệp với quyền `0600` (kiểm chứng trong `tests/cli_test.sh`); Windows dùng
+  ACL mặc định. Không có password-based encryption cho private key.
 - OpenSSL quản lý bộ nhớ của `EVP_PKEY`; các buffer tạm trong manual OAEP và
   khóa AES trong hybrid được `OPENSSL_cleanse` trước khi giải phóng. Đây là
   best-effort, không chống được core dump/swap.

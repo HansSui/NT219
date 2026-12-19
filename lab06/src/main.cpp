@@ -1,7 +1,10 @@
 #include "minijson.hpp"
+#include "mlkem_formula.hpp"
 #include "pq.hpp"
 #include "pqcert.hpp"
 #include "util.hpp"
+
+#include <openssl/rand.h>
 
 #include <algorithm>
 #include <chrono>
@@ -41,6 +44,7 @@ struct Options {
     std::string decode;
     std::string sizes = "1024,16384,1048576,8388608";
     std::string format = "pem";
+    std::string impl = "evp";
     int runs = 30;
     int runsKeygen = 30;
     int ops = 1000;
@@ -54,24 +58,26 @@ struct Options {
 const char* kUsage = R"(pqtool - ML-DSA (FIPS 204) and ML-KEM (FIPS 203) tool
 
 Usage:
-  pqtool keygen --algo ALGO --pub FILE --priv FILE [--format pem|der]
+  pqtool keygen --algo ALGO --pub FILE --priv FILE [--format pem|der] [--impl evp|formula]
   pqtool sign   --algo ALGO --in FILE | --text STRING --priv KEY --out FILE
-                [--encode raw|base64]
+                [--encode raw|base64] [--impl evp|formula]
   pqtool verify --algo ALGO --in FILE | --text STRING --sig FILE --pub KEY
-                [--decode raw|base64]
-  pqtool encaps --algo ALGO --pub KEY --ct FILE --ss FILE
-  pqtool decaps --algo ALGO --priv KEY --ct FILE --ss FILE
+                [--decode raw|base64] [--impl evp|formula]
+  pqtool encaps --algo ALGO --pub KEY --ct FILE --ss FILE [--impl evp|formula]
+  pqtool decaps --algo ALGO --priv KEY --ct FILE --ss FILE [--impl evp|formula]
   pqtool cert sign --algo ALGO --ca-priv KEY --subject TEXT --subject-pub KEY
                    [--issuer TEXT] --out CERT.json
   pqtool cert verify --algo ALGO --ca-pub KEY --cert CERT.json
   pqtool batch verify --algo ALGO --pub KEY --in LIST
   pqtool batch decaps --algo ALGO --priv KEY --in LIST
-  pqtool bench --algo ALGO [--sizes LIST] [--runs N] [--runs-keygen N]
-               [--ops N] [--warmup SECONDS] [--out CSV] [--verbose]
+  pqtool bench --algo ALGO [--impl evp|formula] [--sizes LIST] [--runs N]
+               [--runs-keygen N] [--ops N] [--warmup SECONDS] [--out CSV] [--verbose]
+  pqtool timing --algo ALGO [--impl evp|formula] [--runs N] [--ops N] [--out CSV]
   pqtool --kat FILE
   pqtool help
 
 ALGO: mldsa-44, mldsa-65, mldsa-87, mlkem-512, mlkem-768, mlkem-1024.
+--impl formula selects the bonus FIPS 203 ML-KEM reference implementation.
 Keys: PEM (default) or DER. Signatures: raw by default. KEM ciphertexts: raw.
 A LIST line is "message<TAB>signature" for batch verify or "ciphertext<TAB>secret"
 for batch decaps.
@@ -142,6 +148,7 @@ Options parseOptions(int argc, char** argv) {
         else if (arg == "--decode") options.decode = value("--decode");
         else if (arg == "--sizes") options.sizes = value("--sizes");
         else if (arg == "--format") options.format = value("--format");
+        else if (arg == "--impl") options.impl = value("--impl");
         else if (arg == "--runs") options.runs = parseInt(value("--runs"), "--runs");
         else if (arg == "--runs-keygen") options.runsKeygen = parseInt(value("--runs-keygen"), "--runs-keygen");
         else if (arg == "--ops") options.ops = parseInt(value("--ops"), "--ops");
@@ -168,6 +175,19 @@ void requireMlDsa(const pq::Algorithm algo) {
 void requireKem(const pq::Algorithm algo) {
     if (!pq::isKem(algo))
         throw std::runtime_error("algorithm " + pq::algorithmName(algo) + " is a signature, not a KEM");
+}
+
+bool useFormula(const Options& options) {
+    if (options.impl == "evp") return false;
+    if (options.impl == "formula") return true;
+    throw std::runtime_error("--impl must be evp or formula");
+}
+
+std::string randomBytes(std::size_t n) {
+    std::string buf(n, '\0');
+    util::require(RAND_bytes(reinterpret_cast<unsigned char*>(&buf[0]), static_cast<int>(n)) == 1,
+                  "RAND_bytes failed");
+    return buf;
 }
 
 pq::Key loadValidated(const std::string& path, pq::Algorithm algo, bool isPrivate) {
@@ -201,7 +221,17 @@ void commandKeygen(const Options& options) {
     if (options.format != "pem" && options.format != "der")
         throw std::runtime_error("--format must be pem or der");
     const pq::Algorithm algo = pq::parseAlgorithm(options.algo);
-    const pq::Key key = pq::generate(algo);
+    const bool formula = useFormula(options);
+    pq::Key key;
+    if (formula) {
+        if (!pq::isKem(algo))
+            throw std::runtime_error("formula implementation supports ML-KEM only");
+        const auto kp = mlkem_formula::keygen(algo, randomBytes(64));
+        key = pq::fromRawPrivate(algo, kp.dk);
+        util::require(pq::rawPublic(key) == kp.ek, "formula keygen public key mismatch");
+    } else {
+        key = pq::generate(algo);
+    }
     if (options.format == "pem") {
         util::writeFile(options.pubPath, pq::publicPem(key));
         util::writePrivateFile(options.privPath, pq::privatePem(key));
@@ -215,6 +245,8 @@ void commandSign(const Options& options) {
     if (options.privPath.empty()) throw std::runtime_error("sign requires --priv FILE");
     const pq::Algorithm algo = pq::parseAlgorithm(options.algo);
     requireMlDsa(algo);
+    if (useFormula(options))
+        throw std::runtime_error("formula implementation supports ML-KEM only");
     const std::string message = readInput(options);
     const pq::Key key = loadValidated(options.privPath, algo, true);
     const std::string signature = pq::sign(key, message);
@@ -230,6 +262,8 @@ void commandVerify(const Options& options) {
         throw std::runtime_error("verify requires --pub FILE and --sig FILE");
     const pq::Algorithm algo = pq::parseAlgorithm(options.algo);
     requireMlDsa(algo);
+    if (useFormula(options))
+        throw std::runtime_error("formula implementation supports ML-KEM only");
     const std::string message = readInput(options);
     const pq::Key key = loadValidated(options.pubPath, algo, false);
     const std::string signature = decodeSignature(util::readFile(options.sigPath), options.decode);
@@ -245,8 +279,11 @@ void commandEncaps(const Options& options) {
         throw std::runtime_error("encaps requires --pub, --ct and --ss");
     const pq::Algorithm algo = pq::parseAlgorithm(options.algo);
     requireKem(algo);
+    const bool formula = useFormula(options);
     const pq::Key key = loadValidated(options.pubPath, algo, false);
-    const pq::Encapsulation result = pq::encapsulate(key);
+    const pq::Encapsulation result = formula
+        ? mlkem_formula::encapsulate(algo, pq::rawPublic(key), randomBytes(32))
+        : pq::encapsulate(key);
     util::writeFile(options.ctPath, result.ciphertext);
     util::writePrivateFile(options.ssPath, result.secret);
 }
@@ -256,8 +293,12 @@ void commandDecaps(const Options& options) {
         throw std::runtime_error("decaps requires --priv, --ct and --ss");
     const pq::Algorithm algo = pq::parseAlgorithm(options.algo);
     requireKem(algo);
+    const bool formula = useFormula(options);
     const pq::Key key = loadValidated(options.privPath, algo, true);
-    const std::string secret = pq::decapsulate(key, util::readFile(options.ctPath));
+    const std::string ct = util::readFile(options.ctPath);
+    const std::string secret = formula
+        ? mlkem_formula::decapsulate(algo, pq::rawPrivate(key), ct)
+        : pq::decapsulate(key, ct);
     util::writePrivateFile(options.ssPath, secret);
 }
 
@@ -388,6 +429,9 @@ void measure(const std::string& operation, std::size_t size, int runs, int ops,
 
 void commandBench(const Options& options) {
     const pq::Algorithm algo = pq::parseAlgorithm(options.algo);
+    const bool formula = useFormula(options);
+    if (formula && !pq::isKem(algo))
+        throw std::runtime_error("formula implementation supports ML-KEM only");
     const std::vector<std::size_t> sizes = parseSizes(options.sizes);
     std::vector<Row> rows;
 
@@ -405,6 +449,18 @@ void commandBench(const Options& options) {
             measure("verify", size, options.runs, ops, options.warmup,
                     [&] { (void)pq::verify(publicKey, message, signature); }, rows, options.verbose);
         }
+    } else if (formula) {
+        const std::string seed = randomBytes(64);
+        const std::string m = randomBytes(32);
+        const auto kp = mlkem_formula::keygen(algo, seed);
+        const pq::Encapsulation sample = mlkem_formula::encapsulate(algo, kp.ek, m);
+        measure("keygen", 0, options.runsKeygen, 1, options.warmup,
+                [&] { (void)mlkem_formula::keygen(algo, seed); }, rows, options.verbose);
+        measure("encaps", 0, options.runs, options.ops, options.warmup,
+                [&] { (void)mlkem_formula::encapsulate(algo, kp.ek, m); }, rows, options.verbose);
+        measure("decaps", 0, options.runs, options.ops, options.warmup,
+                [&] { (void)mlkem_formula::decapsulate(algo, kp.dk, sample.ciphertext); },
+                rows, options.verbose);
     } else {
         const pq::Key privateKey = pq::generate(algo);
         const pq::Key publicKey = pq::loadPublic(pq::publicPem(privateKey));
@@ -425,14 +481,107 @@ void commandBench(const Options& options) {
         if (!file) throw std::runtime_error("cannot open " + options.outPath);
         out = &file;
     }
+    const std::string algoLabel =
+        (formula ? "formula-" : "") + pq::algorithmName(algo);
     *out << "algo,operation,size_bytes,run,ops,elapsed_ms,ops_per_sec\n";
     *out << std::fixed << std::setprecision(6);
     for (const Row& row : rows) {
-        *out << pq::algorithmName(algo) << ',' << row.operation << ',' << row.size << ','
+        *out << algoLabel << ',' << row.operation << ',' << row.size << ','
              << row.run << ',' << row.ops << ',' << row.elapsedMs << ','
              << row.opsPerSec << '\n';
     }
-    std::cerr << "bench: " << pq::algorithmName(algo) << " wrote " << rows.size() << " rows\n";
+    std::cerr << "bench: " << algoLabel << " wrote " << rows.size() << " rows\n";
+}
+
+void commandTiming(const Options& options) {
+    const pq::Algorithm algo = pq::parseAlgorithm(options.algo);
+    requireKem(algo);
+    const bool formula = useFormula(options);
+    const std::string implName = formula ? "formula" : "evp";
+
+    const pq::Key privateKey = pq::generate(algo);
+    const pq::Key publicKey = pq::loadPublic(pq::publicPem(privateKey));
+    const std::string rawDk = pq::rawPrivate(privateKey);
+    const pq::Encapsulation sample = pq::encapsulate(publicKey);
+    std::string tampered = sample.ciphertext;
+    tampered.back() = static_cast<char>(tampered.back() ^ 0x01);
+
+    auto runDecaps = [&](const std::string& ct) {
+        volatile char sink = 0;
+        if (formula) {
+            const std::string ss = mlkem_formula::decapsulate(algo, rawDk, ct);
+            sink = ss[0];
+        } else {
+            const std::string ss = pq::decapsulate(privateKey, ct);
+            sink = ss[0];
+        }
+        (void)sink;
+    };
+
+    // Short warmup before interleaved valid/invalid measurements.
+    for (int i = 0; i < 50; ++i) {
+        runDecaps(sample.ciphertext);
+        runDecaps(tampered);
+    }
+
+    std::vector<double> validMs;
+    std::vector<double> invalidMs;
+    validMs.reserve(static_cast<std::size_t>(options.runs));
+    invalidMs.reserve(static_cast<std::size_t>(options.runs));
+
+    for (int run = 0; run < options.runs; ++run) {
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int op = 0; op < options.ops; ++op) runDecaps(sample.ciphertext);
+        validMs.push_back(secondsSince(t0) * 1000.0 / options.ops);
+
+        const auto t1 = std::chrono::steady_clock::now();
+        for (int op = 0; op < options.ops; ++op) runDecaps(tampered);
+        invalidMs.push_back(secondsSince(t1) * 1000.0 / options.ops);
+    }
+
+    auto meanOf = [](const std::vector<double>& v) {
+        double s = 0.0;
+        for (double x : v) s += x;
+        return s / static_cast<double>(v.size());
+    };
+    auto varOf = [&](const std::vector<double>& v, double m) {
+        if (v.size() < 2) return 0.0;
+        double s = 0.0;
+        for (double x : v) s += (x - m) * (x - m);
+        return s / static_cast<double>(v.size() - 1);
+    };
+
+    const double meanV = meanOf(validMs);
+    const double meanI = meanOf(invalidMs);
+    const double varV = varOf(validMs, meanV);
+    const double varI = varOf(invalidMs, meanI);
+    const double sdV = std::sqrt(varV);
+    const double sdI = std::sqrt(varI);
+    const double relDiff = meanV > 0.0 ? ((meanI - meanV) / meanV) * 100.0 : 0.0;
+    const double denom = std::sqrt((varV / validMs.size()) + (varI / invalidMs.size()));
+    const double tStat = denom > 0.0 ? (meanI - meanV) / denom : 0.0;
+
+    if (options.hasOut) {
+        std::ofstream file(options.outPath);
+        if (!file) throw std::runtime_error("cannot open " + options.outPath);
+        file << "algo,impl,case,run,ops,elapsed_ms_per_op\n";
+        file << std::fixed << std::setprecision(6);
+        for (int run = 0; run < options.runs; ++run) {
+            file << pq::algorithmName(algo) << ',' << implName << ",valid," << run << ','
+                 << options.ops << ',' << validMs[static_cast<std::size_t>(run)] << '\n';
+            file << pq::algorithmName(algo) << ',' << implName << ",invalid," << run << ','
+                 << options.ops << ',' << invalidMs[static_cast<std::size_t>(run)] << '\n';
+        }
+    }
+
+    std::cout << std::fixed << std::setprecision(6)
+              << "timing " << pq::algorithmName(algo) << " impl=" << implName
+              << " runs=" << options.runs << " ops=" << options.ops << '\n'
+              << "  valid:   mean=" << meanV << " ms  stddev=" << sdV << " ms\n"
+              << "  invalid: mean=" << meanI << " ms  stddev=" << sdI << " ms\n"
+              << std::setprecision(3)
+              << "  rel_diff=" << relDiff << "%  welch_t=" << tStat << '\n'
+              << "  note: |t| < 4.5 indicates no detectable timing leak at this sample size (dudect convention)\n";
 }
 
 void runKat(const std::string& path) {
@@ -448,13 +597,23 @@ void runKat(const std::string& path) {
             const pq::Key privateKey = pq::generate(algo, util::fromHex(vector.getString("seed")));
             const pq::Key publicKey = pq::loadPublic(pq::publicPem(privateKey));
             if (pq::isKem(algo)) {
-                const pq::Encapsulation result =
-                    pq::encapsulate(publicKey, util::fromHex(vector.getString("ikme")));
+                const std::string seed = util::fromHex(vector.getString("seed"));
+                const std::string ikme = util::fromHex(vector.getString("ikme"));
+                const pq::Encapsulation result = pq::encapsulate(publicKey, ikme);
                 if (util::toHex(result.ciphertext) != vector.getString("ciphertext") ||
                     util::toHex(result.secret) != vector.getString("secret"))
                     throw std::runtime_error("ciphertext/secret mismatch");
                 if (pq::decapsulate(privateKey, result.ciphertext) != result.secret)
                     throw std::runtime_error("decapsulation mismatch");
+                const auto fkp = mlkem_formula::keygen(algo, seed);
+                if (fkp.ek != pq::rawPublic(privateKey) || fkp.dk != pq::rawPrivate(privateKey))
+                    throw std::runtime_error("formula mismatch (keygen)");
+                const pq::Encapsulation fres = mlkem_formula::encapsulate(algo, fkp.ek, ikme);
+                if (util::toHex(fres.ciphertext) != vector.getString("ciphertext") ||
+                    util::toHex(fres.secret) != vector.getString("secret"))
+                    throw std::runtime_error("formula mismatch (encaps)");
+                if (mlkem_formula::decapsulate(algo, fkp.dk, fres.ciphertext) != fres.secret)
+                    throw std::runtime_error("formula mismatch (decaps)");
             } else {
                 const std::string signature =
                     pq::sign(privateKey, util::fromHex(vector.getString("message")), true);
@@ -496,6 +655,8 @@ int main(int argc, char** argv) {
             commandBatch(options);
         } else if (options.command == "bench") {
             commandBench(options);
+        } else if (options.command == "timing") {
+            commandTiming(options);
         } else {
             throw std::runtime_error("unknown command '" + options.command + "'");
         }

@@ -68,6 +68,7 @@ all: CMakeFiles/pqtool.dir/all
 all: CMakeFiles/test_mldsa.dir/all
 all: CMakeFiles/test_mlkem.dir/all
 all: CMakeFiles/test_pqcert.dir/all
+all: CMakeFiles/test_formula.dir/all
 all: CMakeFiles/test_negative.dir/all
 .PHONY : all
 
@@ -77,6 +78,7 @@ codegen: CMakeFiles/pqtool.dir/codegen
 codegen: CMakeFiles/test_mldsa.dir/codegen
 codegen: CMakeFiles/test_mlkem.dir/codegen
 codegen: CMakeFiles/test_pqcert.dir/codegen
+codegen: CMakeFiles/test_formula.dir/codegen
 codegen: CMakeFiles/test_negative.dir/codegen
 .PHONY : codegen
 
@@ -90,6 +92,7 @@ clean: CMakeFiles/pqtool.dir/clean
 clean: CMakeFiles/test_mldsa.dir/clean
 clean: CMakeFiles/test_mlkem.dir/clean
 clean: CMakeFiles/test_pqcert.dir/clean
+clean: CMakeFiles/test_formula.dir/clean
 clean: CMakeFiles/test_negative.dir/clean
 .PHONY : clean
 
@@ -100,12 +103,12 @@ clean: CMakeFiles/test_negative.dir/clean
 CMakeFiles/pqcore.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/pqcore.dir/build.make CMakeFiles/pqcore.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/pqcore.dir/build.make CMakeFiles/pqcore.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=1,2,3 "Built target pqcore"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=1,2,3,4 "Built target pqcore"
 .PHONY : CMakeFiles/pqcore.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/pqcore.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 3
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 4
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/pqcore.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 0
 .PHONY : CMakeFiles/pqcore.dir/rule
@@ -117,7 +120,7 @@ pqcore: CMakeFiles/pqcore.dir/rule
 # codegen rule for target.
 CMakeFiles/pqcore.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/pqcore.dir/build.make CMakeFiles/pqcore.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=1,2,3 "Finished codegen for target pqcore"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=1,2,3,4 "Finished codegen for target pqcore"
 .PHONY : CMakeFiles/pqcore.dir/codegen
 
 # clean rule for target.
@@ -132,12 +135,12 @@ CMakeFiles/pqcore.dir/clean:
 CMakeFiles/pqtool.dir/all: CMakeFiles/pqcore.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/pqtool.dir/build.make CMakeFiles/pqtool.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/pqtool.dir/build.make CMakeFiles/pqtool.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=4,5 "Built target pqtool"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=5,6 "Built target pqtool"
 .PHONY : CMakeFiles/pqtool.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/pqtool.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 5
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 6
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/pqtool.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 0
 .PHONY : CMakeFiles/pqtool.dir/rule
@@ -149,7 +152,7 @@ pqtool: CMakeFiles/pqtool.dir/rule
 # codegen rule for target.
 CMakeFiles/pqtool.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/pqtool.dir/build.make CMakeFiles/pqtool.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=4,5 "Finished codegen for target pqtool"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=5,6 "Finished codegen for target pqtool"
 .PHONY : CMakeFiles/pqtool.dir/codegen
 
 # clean rule for target.
@@ -164,12 +167,12 @@ CMakeFiles/pqtool.dir/clean:
 CMakeFiles/test_mldsa.dir/all: CMakeFiles/pqcore.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_mldsa.dir/build.make CMakeFiles/test_mldsa.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_mldsa.dir/build.make CMakeFiles/test_mldsa.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=6,7 "Built target test_mldsa"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=9,10 "Built target test_mldsa"
 .PHONY : CMakeFiles/test_mldsa.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/test_mldsa.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 5
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 6
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/test_mldsa.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 0
 .PHONY : CMakeFiles/test_mldsa.dir/rule
@@ -181,7 +184,7 @@ test_mldsa: CMakeFiles/test_mldsa.dir/rule
 # codegen rule for target.
 CMakeFiles/test_mldsa.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_mldsa.dir/build.make CMakeFiles/test_mldsa.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=6,7 "Finished codegen for target test_mldsa"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=9,10 "Finished codegen for target test_mldsa"
 .PHONY : CMakeFiles/test_mldsa.dir/codegen
 
 # clean rule for target.
@@ -196,12 +199,12 @@ CMakeFiles/test_mldsa.dir/clean:
 CMakeFiles/test_mlkem.dir/all: CMakeFiles/pqcore.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_mlkem.dir/build.make CMakeFiles/test_mlkem.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_mlkem.dir/build.make CMakeFiles/test_mlkem.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=8,9 "Built target test_mlkem"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=11,12 "Built target test_mlkem"
 .PHONY : CMakeFiles/test_mlkem.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/test_mlkem.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 5
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 6
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/test_mlkem.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 0
 .PHONY : CMakeFiles/test_mlkem.dir/rule
@@ -213,7 +216,7 @@ test_mlkem: CMakeFiles/test_mlkem.dir/rule
 # codegen rule for target.
 CMakeFiles/test_mlkem.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_mlkem.dir/build.make CMakeFiles/test_mlkem.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=8,9 "Finished codegen for target test_mlkem"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=11,12 "Finished codegen for target test_mlkem"
 .PHONY : CMakeFiles/test_mlkem.dir/codegen
 
 # clean rule for target.
@@ -228,12 +231,12 @@ CMakeFiles/test_mlkem.dir/clean:
 CMakeFiles/test_pqcert.dir/all: CMakeFiles/pqcore.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_pqcert.dir/build.make CMakeFiles/test_pqcert.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_pqcert.dir/build.make CMakeFiles/test_pqcert.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=12,13 "Built target test_pqcert"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=15,16 "Built target test_pqcert"
 .PHONY : CMakeFiles/test_pqcert.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/test_pqcert.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 5
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 6
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/test_pqcert.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 0
 .PHONY : CMakeFiles/test_pqcert.dir/rule
@@ -245,7 +248,7 @@ test_pqcert: CMakeFiles/test_pqcert.dir/rule
 # codegen rule for target.
 CMakeFiles/test_pqcert.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_pqcert.dir/build.make CMakeFiles/test_pqcert.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=12,13 "Finished codegen for target test_pqcert"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=15,16 "Finished codegen for target test_pqcert"
 .PHONY : CMakeFiles/test_pqcert.dir/codegen
 
 # clean rule for target.
@@ -254,18 +257,50 @@ CMakeFiles/test_pqcert.dir/clean:
 .PHONY : CMakeFiles/test_pqcert.dir/clean
 
 #=============================================================================
+# Target rules for target CMakeFiles/test_formula.dir
+
+# All Build rule for target.
+CMakeFiles/test_formula.dir/all: CMakeFiles/pqcore.dir/all
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_formula.dir/build.make CMakeFiles/test_formula.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_formula.dir/build.make CMakeFiles/test_formula.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=7,8 "Built target test_formula"
+.PHONY : CMakeFiles/test_formula.dir/all
+
+# Build rule for subdir invocation for target.
+CMakeFiles/test_formula.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 6
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/test_formula.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 0
+.PHONY : CMakeFiles/test_formula.dir/rule
+
+# Convenience name for target.
+test_formula: CMakeFiles/test_formula.dir/rule
+.PHONY : test_formula
+
+# codegen rule for target.
+CMakeFiles/test_formula.dir/codegen:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_formula.dir/build.make CMakeFiles/test_formula.dir/codegen
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=7,8 "Finished codegen for target test_formula"
+.PHONY : CMakeFiles/test_formula.dir/codegen
+
+# clean rule for target.
+CMakeFiles/test_formula.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_formula.dir/build.make CMakeFiles/test_formula.dir/clean
+.PHONY : CMakeFiles/test_formula.dir/clean
+
+#=============================================================================
 # Target rules for target CMakeFiles/test_negative.dir
 
 # All Build rule for target.
 CMakeFiles/test_negative.dir/all: CMakeFiles/pqcore.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_negative.dir/build.make CMakeFiles/test_negative.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_negative.dir/build.make CMakeFiles/test_negative.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=10,11 "Built target test_negative"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=13,14 "Built target test_negative"
 .PHONY : CMakeFiles/test_negative.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/test_negative.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 5
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 6
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/test_negative.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles 0
 .PHONY : CMakeFiles/test_negative.dir/rule
@@ -277,7 +312,7 @@ test_negative: CMakeFiles/test_negative.dir/rule
 # codegen rule for target.
 CMakeFiles/test_negative.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_negative.dir/build.make CMakeFiles/test_negative.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=10,11 "Finished codegen for target test_negative"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles --progress-num=13,14 "Finished codegen for target test_negative"
 .PHONY : CMakeFiles/test_negative.dir/codegen
 
 # clean rule for target.

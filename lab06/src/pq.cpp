@@ -210,6 +210,44 @@ std::string privatePem(const Key& key) { return writePem(key, true); }
 std::string publicDer(const Key& key) { return writeDer(key, false); }
 std::string privateDer(const Key& key) { return writeDer(key, true); }
 
+namespace {
+
+std::string getOctetParam(const Key& key, const char* paramName) {
+    std::size_t length = 0;
+    util::require(EVP_PKEY_get_octet_string_param(key.get(), paramName, nullptr, 0, &length) == 1 &&
+                      length > 0,
+                  std::string("cannot query raw key parameter ") + paramName);
+    std::string out(length, '\0');
+    util::require(EVP_PKEY_get_octet_string_param(
+                      key.get(), paramName, reinterpret_cast<unsigned char*>(&out[0]),
+                      out.size(), &length) == 1,
+                  std::string("cannot read raw key parameter ") + paramName);
+    out.resize(length);
+    return out;
+}
+
+}  // namespace
+
+std::string rawPublic(const Key& key) { return getOctetParam(key, OSSL_PKEY_PARAM_PUB_KEY); }
+std::string rawPrivate(const Key& key) { return getOctetParam(key, OSSL_PKEY_PARAM_PRIV_KEY); }
+
+Key fromRawPrivate(Algorithm algo, const std::string& rawPriv) {
+    PkeyCtx ctx;
+    ctx.value = EVP_PKEY_CTX_new_from_name(nullptr, opensslName(algo), nullptr);
+    util::require(ctx.value != nullptr, "cannot create fromdata context");
+    util::require(EVP_PKEY_fromdata_init(ctx.value) > 0, "cannot initialise fromdata");
+    OSSL_PARAM params[] = {
+        OSSL_PARAM_construct_octet_string(
+            OSSL_PKEY_PARAM_PRIV_KEY, const_cast<char*>(rawPriv.data()), rawPriv.size()),
+        OSSL_PARAM_construct_end(),
+    };
+    EVP_PKEY* key = nullptr;
+    util::require(EVP_PKEY_fromdata(ctx.value, &key, EVP_PKEY_KEYPAIR, params) > 0 &&
+                      key != nullptr,
+                  "cannot construct key from raw private bytes");
+    return Key(key);
+}
+
 std::string sign(const Key& privateKey, const std::string& message, bool deterministic) {
     SignatureAlg alg;
     alg.value = EVP_SIGNATURE_fetch(nullptr, EVP_PKEY_get0_type_name(privateKey.get()), nullptr);

@@ -3,6 +3,7 @@
 /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/test_mldsa.dir
 /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/test_mlkem.dir
 /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/test_pqcert.dir
+/home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/test_formula.dir
 /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/test_negative.dir
 /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/test.dir
 /home/han-sui/Downloads/NT219/lab06/build/ubuntu-gcc/CMakeFiles/edit_cache.dir

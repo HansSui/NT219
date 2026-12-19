@@ -1,4 +1,6 @@
 file(REMOVE_RECURSE
+  "CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.o"
+  "CMakeFiles/pqcore.dir/src/mlkem_formula.cpp.o.d"
   "CMakeFiles/pqcore.dir/src/pq.cpp.o"
   "CMakeFiles/pqcore.dir/src/pq.cpp.o.d"
   "CMakeFiles/pqcore.dir/src/pqcert.cpp.o"

@@ -1,155 +1,87 @@
-# Missing / misrun benchmarks — audit and rerun plan
+# Missing / misrun benchmarks — audit and rerun status
 
-Audited 2026-12-18 against `AGENTS.md` §4 (benchmark matrix) and each lab's
-`BENCHMARKS.md`. Covers committed evidence under `lab0N/output/ubuntu/` and
-`lab0N/output/windows/`.
+Initially audited 2026-12-18; **updated 2026-12-19** after Windows reruns, Ubuntu
+script fixes, Lab 5/6 Peak RSS probes, and combined report rebuild (83 pages).
+Per-lab limitation dispositions (fixed docs/tests vs accepted vs deferred) are
+in [`limitations.md`](limitations.md).
 
-Matrix policy used here:
+Matrix policy (`AGENTS.md` §4):
 
 - Labs 2, 3, 5, 6: 30 runs × 1000 ops at sizes ≤ 8 MiB; 100 runs × 1 op at
-  100 MiB; 30 runs × 1 op at 1 GiB where the lab measures that size.
+  100 MiB; 30 runs × 1 op at 1 GiB where measured.
 - Lab 4: 30 × 1000 at 1 MiB, 100 × 1 at 100 MiB, 30 × 1 at 1 GiB.
 - Lab 1: 50 runs × 1000 ops across 8 modes × 6 sizes.
-- Bonus benchmarks (Lab 2 AES-NI, Lab 3 CTR+HMAC) are optional and follow
-  their own documented matrix, not the base requirement.
+- Bonus benchmarks (Lab 2 AES-NI, Lab 3 CTR+HMAC) follow their own documented matrix.
 
-## 1. Required reruns (missing or wrong matrix)
+## 1. Status of Dec 18 required reruns (all DONE)
 
-| # | Lab | Platform | Issue | Evidence | Rerun |
-|---|---|---|---|---|---|
-| 1 | Lab 02 | Windows | OpenSSL oracle 1 MiB is **1000 runs × 1 op** (old CSV without an `ops` column), not 30 × 1000. 100 MiB / 1 GiB row counts (100 / 30) are fine. | `lab02/output/windows/benchmarks/openssl/bench_openssl_msvc_ctr_1048576.csv` has 1000 rows and header `run,mode,size_bytes,encrypt_us,...` (no `ops`). `lab02/README.md` also calls this data stale/pre-`--ops`. | `scripts\run_openssl.bat msvc` |
-| 2 | Lab 03 | Windows | 100 MiB uses **30 runs × 1 op**; policy is 100 × 1 (`runs_large=30` in env log). Ubuntu is already fixed (100 × 1). | `lab03/output/windows/benchmarks/bench_environment.txt` (`runs_large: 30`), CSV has 30 rows for each 100 MiB case. | `scripts\run_benchmarks.bat msvc` (default `RUNS_LARGE=100`) |
-| 3 | Lab 05 | Windows | **Never run** — benchmark directory is empty. | `lab05/output/windows/benchmarks/` has no files. | `scripts\run_benchmarks.bat msvc` |
-| 4 | Lab 06 | Windows | **Never run** — benchmark directory is empty. | `lab06/output/windows/benchmarks/` has no files. | `scripts\run_benchmarks.bat msvc` |
-
-Notes for the Windows runs:
-
-- Run from an x64 Native Tools prompt (MSVC) on the Windows host; each
-  `run_benchmarks.bat` builds the binary first if it is missing.
-- `lab03/scripts/run_benchmarks.bat` defaults to `RUNS_RSA=30`,
-  `RUNS_SMALL=30`, `RUNS_LARGE=100`, `OPS_RSA=1000`, `OPS_SMALL=1000`,
-  `OPS_LARGE=1`; it writes to `output\windows\benchmarks\`.
-- `lab05/scripts/run_benchmarks.bat` defaults to `RUNS=30`,
-  `RUNS_KEYGEN=30`, `OPS=1000`, `PIN_MASK=1` (CPU 0), High performance plan,
-  restores the previous plan afterwards.
-- `lab06/scripts/run_benchmarks.bat` defaults to `RUNS=30`, `OPS=1000`,
-  `RUNS_KEYGEN=30`, sizes `1024,16384,1048576,8388608`, algos
-  `mldsa-44 mldsa-65 mlkem-512 mlkem-768`.
-- `lab02/scripts/run_openssl.bat` rewrites
-  `output\windows\benchmarks\openssl\` with 30×1000 (1 MiB), 100×1 (100 MiB),
-  30×1 (1 GiB).
-
-Optional metadata rerun (not a matrix error): Lab 02 Windows main benchmark
-(`lab02/output/windows/benchmarks/bench_environment.txt`) has unresolved
-`!os_ver!`, `!cpu_name!`, `!active_plan!`. Cause: `run_benchmarks.bat` uses
-`!var!` delayed expansion without `setlocal EnableDelayedExpansion` (or should
-use `%var%`). Rerunning `scripts\run_benchmarks.bat msvc` fixes the CSV/env
-only after that script line is fixed.
+| # | Lab | Platform | Dec 18 issue | Status (2026-12-19) |
+|---|---|---|---|---|
+| 1 | Lab 02 | Windows | OpenSSL oracle 1 MiB was 1000×1 (no `ops` column) | **DONE** (19/12/2026): rerun with `--ops` (30×1000 / 100×1 / 30×1). Note 1 MiB & 1 GiB flagged `noisy` (CV 25.6% / 36.1%); report uses median. |
+| 2 | Lab 03 | Windows | 100 MiB was 30×1 | **DONE** (18/12/2026): rerun `100×1` (820 rows, full `bench_environment.txt`). |
+| 3 | Lab 05 | Windows | Benchmark directory empty | **DONE** (19/12/2026): 810 rows committed (`affinity_mask: 1`, `priority: high`). Note P-256 1/8 MiB throttling noise (CV 77.6% / 14.9%). |
+| 4 | Lab 06 | Windows | Benchmark directory empty | **DONE** (19/12/2026): 720 rows committed (`bench_environment.txt` missing from that run; script fixed 19/12). |
 
 ## 2. Optional / bonus benchmarks
 
-### Lab 02 AES-NI (Bonus C) — not required unless claiming the bonus
+- **Lab 02 AES-NI (Bonus C):**
+  - Ubuntu `1t/soft/` (12/12/2026, restored from `f750628`) and `1t/ni/`
+    (13/12/2026) are complete 3-size pairs under the **same `powersave` governor**.
+  - Optional: rerun both under `performance` (`scripts/run_aesni.sh gcc`) or on Windows (`scripts\run_aesni.bat msvc`).
+- **Lab 03 CTR+HMAC bonus:**
+  - Ubuntu exists (30×1000 at 1 KiB/1 MiB, 30×1 at 100 MiB, `pin_cpus: 0`).
+  - Windows runner **`lab03/scripts/bench_ctrhmac.bat` added 2026-12-19** (not yet executed on Windows). Run: `scripts\bench_ctrhmac.bat msvc`.
 
-Current evidence is incomplete and mixed:
+## 3. Compliant matrix inventory
 
-- `output/ubuntu/benchmarks/aesni/1t/soft/`: only the 1 MiB CSV exists now.
-  The tracked `bench_ubuntu_gcc_ctr_104857600.csv`,
-  `bench_ubuntu_gcc_ctr_1073741824.csv`, `summary.csv`,
-  `summary_robust.csv` are currently **deleted in the working tree** (git
-  status `D`) because the last run at 2026-12-17 21:08 stopped after 1 MiB.
-  The new 1 MiB CSV/env was run under `performance`.
-- `1t/ni/`: complete 3 sizes, but the env log says `governor: powersave`.
-- `4t/soft/` and `4t/ni/`: 2026-11-15 runs, `powersave`, no own env file.
-- Windows: never run.
+| Lab | Platform | Rows / Status | Peak RSS / Notes |
+|---|---|---|---|
+| 01 | Ubuntu + Windows | 48/48 CSVs each (50×1000) | Boundary `{0,1,15,16,17}` B & 4096 B AAD unit tests added 19/12 |
+| 02 | Ubuntu + Windows | Main 30×1000 / 100×1 / 30×1 + OpenSSL oracle | Windows Dec 9 CSVs match `AUDIT.md`; Dec 9 env has `!os_ver!` (script fixed) |
+| 03 | Ubuntu + Windows | 820 rows each (100 MiB = `100×1`) | POSIX `0600` private keys verified; `BENCHMARKS.md` updated |
+| 04 | Ubuntu + Windows | 1,280 rows each (30×1000 / 100×1 / 30×1) | `REPORT.md` fixed to `21/24` Win<Ubu; `cpc_work/` live (`step1.log`) |
+| 05 | Ubuntu + Windows | 810 rows each (`≤ 8 MiB` = `30×1000`) | Ubuntu Peak RSS **17,844 KiB** (`peak_rss_gcc.txt`); POSIX `0600` keys |
+| 06 | Ubuntu + Windows | 720 rows each (`≤ 8 MiB` = `30×1000`) | Ubuntu Peak RSS **17,500 KiB** (`mldsa-44`) / **9,476 KiB** (`mlkem-768`); `0600` keys/SS |
 
-To claim Bonus C, rerun a complete 1-thread `soft`/`ni` pair under
-`performance` (and the 4-thread pair if reporting it):
+## 4. Environment logging & script status (FIXED 2026-12-19)
 
-```bash
-cd lab02
-sudo cpupower frequency-set -g performance
-scripts/run_aesni.sh gcc        # runs 1t soft + ni under out/.../aesni/1t
-# or by hand:
-THREADS=1 IMPL=soft OUT_DIR=output/ubuntu/benchmarks/aesni/1t/soft scripts/run_benchmarks.sh gcc
-THREADS=1 IMPL=ni   OUT_DIR=output/ubuntu/benchmarks/aesni/1t/ni   scripts/run_benchmarks.sh gcc
-python3 scripts/plot_aesni.py
-```
+All benchmark scripts now log complete metadata (`timestamp`, `kernel`/`os`,
+`cpu`, `logical_cpus`, `governor`/`power_plan`, `pin_cpus`/`affinity_mask`,
+`openssl_lib` on Linux, and `peak_rss_kb` on Labs 5–6):
 
-Do not commit the deleted CSVs unless deliberately dropping the AES-NI claim.
-For Windows AES-NI (optional): `scripts\run_aesni.bat msvc`.
+| Lab | Ubuntu `.sh` script | Windows `.bat` script | Historical committed logs note |
+|---|---|---|---|
+| 01 | Logs `governor`, `pin_cpus` | **Fixed 19/12:** adds `timestamp`, `os`, `cpu`, `power_plan`, `priority`, `affinity_mask` | Dec 9 Windows log predates fix |
+| 02 | Logs `governor`, `pin_cpus` | **Fixed 19/12:** `%var%` replaces unexpanded `!os_ver!` | Dec 9 Windows log still shows `!os_ver!` |
+| 03 | **Fixed 19/12:** adds `governor`, `openssl_lib` (`run_benchmarks.sh` + `bench_ctrhmac.sh`) | Full metadata + **new `bench_ctrhmac.bat`** | Dec 17 Ubuntu log lacks `governor:` |
+| 04 | **Fixed 19/12:** adds `PIN_CPU` (`taskset`), `governor`, `pin_cpus`, `openssl_lib` | **Fixed 19/12:** adds `PIN_MASK`, `PRIORITY`, `SCHEME_MIN` + full metadata | Dec 9 Win & Dec 17 Ubu lack those lines |
+| 05 | **Fixed 19/12:** adds `governor`, `openssl_lib`, `peak_rss_kb` | **Fixed 19/12:** adds `timestamp`, `os`, `cpu`, `logical_cpus`, `power_plan` | Dec 17 Ubu lacks `governor:`; Dec 19 Win P-256 noisy |
+| 06 | **Fixed 19/12:** adds `governor`, `peak_rss_kb` | **Fixed 19/12:** adds `PIN_MASK`, `PRIORITY`, `SCHEME_MIN` + full metadata | Dec 19 Win run lacks `bench_environment.txt` |
 
-### Lab 03 CTR+HMAC bonus
+> **Do NOT run timed Ubuntu benchmarks while `lab04/demos/chosen_prefix_cert/cpc_work/` HashClash is active.**
+> Optional clean reruns once `cpc_work/` completes (Linux) and on Windows:
+>
+> - Linux (after `cpc_work/` finishes): `sudo cpupower frequency-set -g performance`, then `scripts/run_benchmarks.sh gcc` in `lab03`–`lab06`.
+> - Windows (x64 Native Tools prompt):
+  - `lab01` `run_benchmarks.bat msvc` (optional clean env metadata; 50×1000),
+    `lab02` `run_benchmarks.bat msvc` (fixes `!os_ver!`)
+  - `lab02` `scripts\run_aesni.bat msvc` (optional AES-NI Windows),
+    `lab03` `bench_ctrhmac.bat msvc`
+  - `lab04` `run_benchmarks.bat msvc`, `lab05` `run_benchmarks.bat msvc`
+    (clean P-256), `lab06` `run_benchmarks.bat msvc` (adds
+    `bench_environment.txt`)
+- Linux optional AES-NI clean pair under `performance`: `lab02/scripts/run_aesni.sh gcc`.
+- Windows test (not benchmark) rerun: `lab02` `ctest`/`crossval` after the
+  OpenSSL oracle switch (see `limitations.md`).
 
-- Ubuntu exists: 30 × 1000 at 1 KiB/1 MiB and 30 × 1 at 100 MiB; this matches
-  the bonus matrix documented in `lab03/BENCHMARKS.md` (it is not a policy
-  misrun; the 100 × 1 policy figure applies to the main Lab 3 matrix).
-- Windows CTR+HMAC run is missing: `scripts\bench_ctrhmac.sh` is Linux-only
-  here; run on Windows only if claiming the bonus.
+## 5. One-liner chạy lại benchmark Ubuntu qua đêm
 
-## 3. Already compliant (no rerun needed)
-
-| Lab | Platform | Status |
-|---|---|---|
-| 01 | Ubuntu + Windows | 48/48 CSVs, 50 runs × 1000 ops; Windows power scheme `High performance` recorded (note: old prose saying 25/10 is stale). |
-| 02 | Ubuntu | Main 30×1000 / 100×1 / 30×1, OpenSSL oracle 30×1000 / 100×1 / 30×1, `governor: performance`. |
-| 02 | Windows | Main 30×1000 / 100×1 / 30×1 counts correct; only env metadata unresolved (see above). |
-| 03 | Ubuntu | 100 MiB now 100 × 1 after the 2026-12-17 rerun; RSA/≤1 MiB 30 × 1000. (`BENCHMARKS.md` prose still says the old run used 30 — update the note.) |
-| 04 | Ubuntu + Windows | 1280 rows each: 30×1000 / 100×1 / 30×1 for 4 algos × 2 I/O modes. See fairness caveat below. |
-| 05 | Ubuntu | 30 × 1000 including 8 MiB after the 2026-12-17 rerun. |
-| 06 | Ubuntu | 30 × 1000 including 8 MiB after the 2026-12-17 rerun (all 4 algos). |
-
-## 4. Why governor / pinning is not in the logs
-
-The logging gap is in the scripts, not in the CPU settings you applied. The
-governor change itself is system-wide (`/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor`)
-and works for the benchmark, but only labs that explicitly read and print the
-governor put it in `bench_environment.txt`:
-
-| Lab | Script writes `governor:`? | Script pins CPU? / logs `pin_cpus:`? |
-|---|---|---|
-| 01 | Yes — reads `scaling_governor` and logs it | Yes (`taskset`), logs `pin_cpus` |
-| 02 | Yes — reads and logs governor (main + AESNI) | Yes, logs `pin_cpus` |
-| 03 | **No** — env block has no governor line | Yes (`PIN_CPU=0-3`), logs `pin_cpus` |
-| 04 | **No** — env block has no governor line | **No** — `run_benchmarks.sh` never calls `taskset`; env has no `pin_cpus` |
-| 05 | **No** — env block has no governor line | Yes (`PIN_CPU=0`), logs `pin_cpus` |
-| 06 | **No** — env block has no governor line | Yes (`PIN_CPU=0`), logs `pin_cpus` |
-
-So if you ran `sudo cpupower frequency-set -g performance` and pinned CPUs
-for Labs 03–06, the runs used them, but `bench_environment.txt` for Labs 03–06
-has no `governor:` field to prove it. Lab 04 additionally has no pinning at
-all (documented limitation in `lab04/BENCHMARKS.md`).
-
-Verification commands:
+Chạy một dòng sau trong bash tại repo root (cần `sudo` cho `cpupower` ngay từ
+đầu để không bị hỏi mật khẩu sau khi chờ). Lệnh đặt governor `performance`,
+chờ `cpc.sh`/`run_demo.sh --chosen-prefix` của HashClash kết thúc, rồi chạy lại
+matrix Lab 01–06 + OpenSSL oracle Lab 02 + bonus AES-NI Lab 02 + CTR+HMAC
+Lab 03; log ghi vào `docs/missing/overnight_rerun.log`.
 
 ```bash
-# governor currently applied? (should print performance)
-cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
-
-# what was logged for each lab?
-for l in 01 02 03 04 05 06; do
-  echo "== lab$l"
-  grep -E "^(governor|pin_cpus|power_plan):" lab$l/output/ubuntu/benchmarks/bench_environment.txt 2>/dev/null
-done
+cd /home/han-sui/Downloads/NT219 && sudo cpupower frequency-set -g performance && { while pgrep -f '[h]ashclash/scripts/cpc.sh|[r]un_demo.sh --chosen-prefix' >/dev/null; do echo "[$(date -Is)] waiting for HashClash"; sleep 60; done; ( set -o pipefail; { for lab in lab01 lab02 lab03 lab04 lab05 lab06; do (cd "$lab" && scripts/run_benchmarks.sh gcc) || exit 1; done; (cd lab02 && scripts/run_openssl.sh gcc) && (cd lab02 && scripts/run_aesni.sh gcc) && (cd lab03 && scripts/bench_ctrhmac.sh gcc); } 2>&1 | tee docs/missing/overnight_rerun.log ); }
 ```
-
-What was logged at audit time:
-
-- Lab 01 Ubuntu: `governor: performance`, `pin_cpus: 0-3`
-- Lab 02 Ubuntu: `governor: performance`, `pin_cpus: 0-3`
-- Lab 03 Ubuntu: `pin_cpus: 0-3` (no governor line)
-- Lab 04 Ubuntu: neither (no governor, no `pin_cpus`)
-- Lab 05 Ubuntu: `pin_cpus: 0` (no governor line)
-- Lab 06 Ubuntu: `pin_cpus: 0` (no governor line)
-
-To make future logs prove the settings, each of `lab03`–`lab06` needs the
-governor read in its env block, e.g.:
-
-```bash
-echo "governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo unknown)"
-```
-
-and `lab04/scripts/run_benchmarks.sh` needs a `taskset` launcher (like
-`lab03`/`lab05`/`lab06`) plus `pin_cpus:` in the env block. Until then, treat
-the missing governor/pinning lines as a **metadata/proof gap**: rerun only if
-the submission must show governor/pinning in the committed logs, or note the
-governor and pinning in the report as unlogged manual setup.

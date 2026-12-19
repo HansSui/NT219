@@ -63,6 +63,9 @@ std::string publicPem(const Key& key);
 std::string privatePem(const Key& key);
 std::string publicDer(const Key& key);
 std::string privateDer(const Key& key);
+std::string rawPublic(const Key& key);
+std::string rawPrivate(const Key& key);
+Key fromRawPrivate(Algorithm algo, const std::string& rawPriv);
 
 std::string sign(const Key& privateKey, const std::string& message, bool deterministic = false);
 bool verify(const Key& publicKey, const std::string& message, const std::string& signature);

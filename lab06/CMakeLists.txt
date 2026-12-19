@@ -44,6 +44,7 @@ message(STATUS "OpenSSL: ${OPENSSL_VERSION}")
 add_library(pqcore STATIC
     src/pq.cpp
     src/pqcert.cpp
+    src/mlkem_formula.cpp
 )
 target_include_directories(pqcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(pqcore PUBLIC OpenSSL::Crypto)
@@ -68,7 +69,7 @@ endif()
 if(BUILD_TESTING)
     enable_testing()
 
-    foreach(suite mldsa mlkem pqcert negative)
+    foreach(suite mldsa mlkem pqcert formula negative)
         add_executable(test_${suite} tests/test_${suite}.cpp)
         target_include_directories(test_${suite} PRIVATE
             "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -103,7 +104,7 @@ if(BUILD_TESTING)
             list(APPEND _test_path_mods "PATH=path_list_prepend:${_mingw_bin_dir}")
         endif()
         if(_test_path_mods)
-            set_tests_properties(mldsa mlkem pqcert negative kat cli PROPERTIES
+            set_tests_properties(mldsa mlkem pqcert formula negative kat cli PROPERTIES
                 ENVIRONMENT_MODIFICATION "${_test_path_mods}")
         endif()
     endif()

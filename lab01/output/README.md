@@ -55,21 +55,23 @@ run,mode,size_bytes,encrypt_us,decrypt_us,throughput_encrypt_MBps,throughput_dec
 |---|---|
 | Modes | `ecb cbc ofb cfb ctr xts ccm gcm` |
 | Payload sizes | 1 KB, 4 KB, 16 KB, 256 KB, 1 MB, 8 MB |
-| Runs per CSV | 1000 |
+| Runs per CSV | 50 (each row averages 1000 operations) |
 | Platforms | Ubuntu GCC 15.2, Windows MSVC 19.51 x64 |
-| CSV count | 48 Ubuntu + 48 Windows = 96 (96,000 encrypt/decrypt pairs) |
+| CSV count | 48 Ubuntu + 48 Windows = 96 (4,800 run rows/platform) |
 
 Ubuntu Clang 21.1.8 was built and tested but not benchmarked. MinGW GCC 16.2.0
 and MinGW Clang 22.1.8 also build and pass KAT/`ctest`; they were not
 benchmarked, so the matrix stays at 96 CSVs.
 
-The Windows rows come from the controlled 25/10/2026 run (AC power, High
-performance, logical CPU 2, high priority, 5 s warm-up/cooldown, 30 s pilot
-warm-up). `summary_robust.csv` flags 5 of the 48 configurations as noisy in at
-least one direction (43/48 stable both ways; median CV 0.071 encrypt / 0.068
-decrypt). Use the medians or trimmed means for those rows and disclose the
-flags. The report also uses a post-hoc 30-block analysis of the same Windows
-rows; that analysis does not add new files to this directory.
+The committed Windows `bench_environment.txt` records 50 runs, 1000 ops and
+4 threads but lacks timestamp/OS/CPU/power-plan/affinity; `power_scheme.txt`
+separately records High performance but is from an older capture. Ubuntu records
+`governor: performance` and pinned CPUs 0-3. `summary_robust.csv` flags 10 of
+the 48 Windows configurations (and 5 of 48 Ubuntu) as noisy in at least one
+direction; use medians or trimmed means for those rows and disclose the flags.
+The report also uses a post-hoc 30-block analysis of the same Windows rows;
+that analysis does not add new files to this directory. Optional clean rerun:
+`docs/missing/benchmarks.md`.
 
 ## Regenerate
 

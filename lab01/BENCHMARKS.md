@@ -27,19 +27,21 @@ the per-run CI95 reflects only within-run timer noise, not the run-to-run drift
 visible at block level. Keep that distinction when quoting CI95 from
 `summary.csv`.
 
-The Windows MSVC set was regenerated in the controlled run on 25/10/2026
-00:45–00:59 (AC power, High performance, logical CPU 2, high priority, 50 runs,
-1 s warm-up, 5 s cooldown). 43/48 configurations are stable in
-both directions; 4 encrypt and 3 decrypt configurations are flagged noisy, with
-2 of those noisy in both directions (CCM 8 MB, GCM 256 KB). Median CV is 0.071
-encrypt / 0.068 decrypt; the largest are 0.68 / 0.61. The remaining flags are
-short-payload scheduler tails plus CCM/GCM; quote medians/trimmed means from
-`summary_robust.csv` and disclose the flags instead of calling the matrix
-noise-free.
+The Windows MSVC evidence is 48 CSVs of 50 runs x 1000 ops; its environment
+log (`output/windows/benchmarks/bench_environment.txt`) records 50 runs, 1000
+ops and 4 threads but lacks timestamp/OS/CPU/power-plan/affinity fields. A
+separate historical `power_scheme.txt` records the High performance plan, but
+the committed matrix was not collected in the same controlled session as
+Ubuntu. `summary_robust.csv` marks 38/48 Windows configurations `ok`; 10/48 are
+`noisy` in at least one direction (6 encrypt, 10 decrypt), concentrated at 1 KB,
+4 KB and GCM/CCM, with Windows ECB 1 MB decryption also flagged. Quote medians
+and trimmed means instead of calling the matrix noise-free. The Windows runner
+(`scripts/run_benchmarks.bat`) now writes the missing metadata fields on rerun;
+a clean rerun is optional and tracked in `docs/missing/benchmarks.md`.
 
 The 8 MB case processes about 8 GB for encryption and 8 GB for decryption per
 mode, so a full run takes minutes. Start with a smaller smoke run if needed.
-Each completed CSV has one header plus 1000 run rows (1001 lines). ECB prints a
+Each completed CSV has one header plus 50 run rows (51 lines). ECB prints a
 security warning for every invocation; the runner logs stderr to `bench.log`
 instead of repeating the warning in the terminal.
 
@@ -198,8 +200,10 @@ The runners accept environment variables:
 | `PRIORITY` | `high` (Windows controlled) | process priority |
 | `FORCE` | unset | set to `1` to continue despite a failed preflight |
 
-The final reported Windows run used `RUNS=50 WARMUP=1 COOLDOWN=5 PIN_MASK=4
-PRIORITY=high`.
+The final reported Windows matrix used `RUNS=50 WARMUP=1` (4 threads). The
+committed `bench_environment.txt` does not record affinity, priority, power
+plan or cooldown; those values apply only when the controlled runner is used
+and its environment block is written.
 
 Examples:
 
@@ -251,9 +255,8 @@ Before running it:
 
 The runner first executes a 300-run CTR 1 MB pilot and aborts if the pilot is
 noisy. It then runs the full matrix at high priority with a cooldown between
-configurations (default 2 s; the final reported run used 5 s warm-up and 5 s
-cooldown). `FORCE=1` overrides the guard, but a forced run is not suitable for
-report data.
+configurations (default 5 s, override `COOLDOWN`). `FORCE=1` overrides the
+guard, but a forced run is not suitable for report data.
 
 Do **not** use `powercfg /setactive SCHEME_MIN`: on Windows that alias selects
 Power saver, not High performance. The correct High performance GUID is

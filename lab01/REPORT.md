@@ -77,10 +77,11 @@ Kết quả chính:
   CCM mất thêm 471,0% và 285,4%. Trên Windows MSVC, mức tăng tương ứng của GCM là
   92,5% và 59,3%; của CCM là 144,9% và 144,4%.
 - **Hạn chế lớn nhất:** hai bộ dữ liệu Ubuntu và Windows không được thu trong cùng một
-  phiên. Lần đo Ubuntu có pin CPU 0-3, governor `performance`, 4 thread; phía Windows
-  không ghi nhận power plan hay affinity, và không có baseline tắt hardware
-  acceleration ở cả hai nền tảng. Vì vậy không thể quy toàn bộ chênh lệch cho hệ
-  điều hành.
+  phiên. Lần đo Ubuntu có pin CPU 0-3, governor `performance`, 4 thread; file
+  `power_scheme.txt` phía Windows ghi High performance nhưng
+  `bench_environment.txt` của ma trận đã commit thiếu timestamp/OS/CPU/power/affinity,
+  và không có baseline tắt hardware acceleration ở cả hai nền tảng. Vì vậy không
+  thể quy toàn bộ chênh lệch cho hệ điều hành.
 
 ---
 
@@ -622,8 +623,11 @@ lịch chạy của hệ điều hành.
 
 ### 4.5 Hạn chế của phần kiểm chứng
 
-- AES-192/256 mới có ECB một khối; XTS đã có AES-128/256 nhưng chưa có KAT nhiều
-  sector. AES-256 GCM/CCM đã có KAT, nhưng chưa có AAD dài hơn 32 byte.
+- AES-192/256 mới có ECB một khối; XTS đã có AES-128/256 nhưng chỉ xử lý một
+  data unit mỗi lần gọi (`CryptoPP::XTS_Mode`), nên chưa có ngữ nghĩa nhiều
+  sector. Ở cấp KAT, AES-256 GCM/CCM chưa có AAD dài hơn 32 byte; unit test đã
+  phủ độ dài biên `{0, 1, 15, 16, 17}` byte và AAD 4096 byte cho GCM/CCM (kèm
+  sửa 1 bit AAD).
 - Chưa có fuzzing cho parser container/minijson.
 - Chưa có test với tệp lớn hơn 8 MB; `--threads` mới được smoke-test qua CLI test,
   chưa có benchmark nhiều luồng đầy đủ.
@@ -695,7 +699,7 @@ trong báo cáo.
 | CMake | Không ghi trong log | 4.3.1 (VS bundled); tối thiểu dự án 3.16 |
 | Crypto++ | 8.9.0 | 8.9.0 (CRYPTOPP_VERSION 890) |
 | Build | Release | Release, `/O2 /Ob2`, static CRT `/MT` |
-| Governor / power | `performance`, pin CPU 0-3, 4 thread | Không ghi nhận |
+| Governor / power | `performance`, pin CPU 0-3, 4 thread | `power_scheme.txt`: High performance; `bench_environment.txt` không ghi timestamp/OS/CPU/power/affinity |
 | Host | Host riêng của lần chạy Ubuntu | Host Windows của lần chạy hiện tại |
 
 Hai bộ dữ liệu không được thu trong cùng một phiên có kiểm soát. Vì vậy, mọi so sánh
@@ -709,8 +713,9 @@ Windows/Ubuntu dưới đây là **quan sát**, không phải thí nghiệm nhâ
    và có thể bật AES-NI/PCLMUL; bản Windows dùng `cryptlib.lib` tĩnh với cờ build
    không được ghi lại. Đây là giả thuyết chính cho khoảng cách lớn ở giải mã.
 3. **Governor và tần số CPU.** Lần đo Ubuntu dùng governor `performance` và pin
-   CPU 0-3 (ghi trong `bench_environment.txt`); Windows không ghi nhận power plan
-   hay affinity. DVFS vẫn có thể làm thay đổi latency theo thời gian.
+   CPU 0-3 (ghi trong `bench_environment.txt`); Windows có `power_scheme.txt` ghi
+   High performance nhưng `bench_environment.txt` của ma trận thiếu power
+   plan/affinity. DVFS vẫn có thể làm thay đổi latency theo thời gian.
 4. **Scheduler và background load.** Cả hai host đều không được cô lập; Windows có
    thể có antivirus, indexing, update.
 5. **Bộ nhớ đệm.** 1 KB và 16 KB nằm trong cache; 1 MB và 8 MB bị giới hạn bởi băng
@@ -1310,9 +1315,10 @@ Các điểm hoàn thiện chính:
 - **Performance (20/20):** Bổ sung `scripts/bench_io.py` đo end-to-end có syscall/I/O
   (`output/ubuntu/benchmarks/io_overhead.csv`, mục 6.10); số liệu lấy từ bản chạy có
   kiểm soát trên Ubuntu (`PIN_CPUS=0-3`, governor `performance`, 4 thread, ghi trong
-  `bench_environment.txt`). Phía Windows không ghi nhận affinity/power plan, và hai
-  host vẫn khác nhau nên so sánh Windows/Ubuntu được trình bày như quan sát
-  (mục 5.4, 6.2), không phải thí nghiệm nhân quả.
+  `bench_environment.txt`). Phía Windows có `power_scheme.txt` High performance
+  nhưng `bench_environment.txt` của ma trận thiếu affinity/power plan; hai host
+  vẫn khác nhau nên so sánh Windows/Ubuntu được trình bày như quan sát (mục 5.4,
+  6.2), không phải thí nghiệm nhân quả.
 - **Điểm trừ còn lại:**
   - **Report (−1):** Chưa xuất PDF/DOCX từ Markdown.
 
