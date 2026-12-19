@@ -85,3 +85,19 @@ Lab 03; log ghi vào `docs/missing/overnight_rerun.log`.
 ```bash
 cd /home/han-sui/Downloads/NT219 && sudo cpupower frequency-set -g performance && { while pgrep -f '[h]ashclash/scripts/cpc.sh|[r]un_demo.sh --chosen-prefix' >/dev/null; do echo "[$(date -Is)] waiting for HashClash"; sleep 60; done; ( set -o pipefail; { for lab in lab01 lab02 lab03 lab04 lab05 lab06; do (cd "$lab" && scripts/run_benchmarks.sh gcc) || exit 1; done; (cd lab02 && scripts/run_openssl.sh gcc) && (cd lab02 && scripts/run_aesni.sh gcc) && (cd lab03 && scripts/bench_ctrhmac.sh gcc); } 2>&1 | tee docs/missing/overnight_rerun.log ); }
 ```
+
+## 6. One-liner chạy lại benchmark Windows qua đêm
+
+Chạy một dòng sau trong Windows PowerShell (đổi `C:\NT219` nếu repo nằm
+chỗ khác), lý tưởng là sau khi mở “x64 Native Tools Command Prompt for VS”
+rồi gõ `powershell` để môi trường MSVC có sẵn nếu script phải build bù. Cần
+`python` trên `PATH` (kèm `matplotlib`; Lab 05–06 gọi trực tiếp `python`).
+Lệnh tạm đặt power plan **High performance** (các script Lab 02–06 cũng tự
+chuyển/khôi phục plan) và luôn khôi phục plan cũ trong `finally`, rồi chạy lại
+matrix Lab 01–06 bằng MSVC + OpenSSL oracle Lab 02 + bonus AES-NI Lab 02 +
+CTR+HMAC Lab 03; log ghi vào `docs\missing\overnight_rerun_windows.log`.
+Không cần chờ HashClash vì đây là host Windows riêng.
+
+```powershell
+Set-Location C:\NT219; $log='docs\missing\overnight_rerun_windows.log'; Remove-Item $log -ErrorAction SilentlyContinue; $old=[regex]::Match((powercfg /getactivescheme | Out-String),'[0-9a-fA-F-]{36}').Value; powercfg /setactive SCHEME_MIN | Out-Null; try { $cmds=@('lab01\scripts\run_benchmarks.bat msvc','lab02\scripts\run_benchmarks.bat msvc','lab03\scripts\run_benchmarks.bat msvc','lab04\scripts\run_benchmarks.bat msvc','lab05\scripts\run_benchmarks.bat msvc','lab06\scripts\run_benchmarks.bat msvc','lab02\scripts\run_openssl.bat msvc','lab02\scripts\run_aesni.bat msvc','lab03\scripts\bench_ctrhmac.bat msvc'); "=== $(Get-Date -Format o) Windows benchmark rerun ===" | Tee-Object -FilePath $log; foreach($c in $cmds){ "[$(Get-Date -Format o)] $c" | Tee-Object -FilePath $log -Append; cmd.exe /c "$c 2>&1" | Tee-Object -FilePath $log -Append; if($LASTEXITCODE -ne 0){ $msg="FAILED ($LASTEXITCODE): $c"; $msg | Tee-Object -FilePath $log -Append; throw $msg } }; "[$(Get-Date -Format o)] ALL DONE" | Tee-Object -FilePath $log -Append } finally { if($old){ powercfg /setactive $old | Out-Null } }
+```
