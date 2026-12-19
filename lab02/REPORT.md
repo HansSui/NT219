@@ -6,17 +6,19 @@
 **MSSV:** 25522012  
 **Lớp:** NT219.R11.ANTT  
 **Ngày hoàn thành:** 10/11/2026  
-**Ngày cập nhật:** 12/12/2026
+**Ngày cập nhật:** 19/12/2026  
 
-> Báo cáo dùng số liệu Ubuntu trong `lab02/output/ubuntu/benchmarks/`, số liệu
-> Windows trong `lab02/output/windows/benchmarks/`, và nhật ký kiểm thử trong
-> `lab02/output/*/test_results/`. Không có số liệu hiệu năng nào được tạo thủ
-> công. Nhật ký KAT/CTest Ubuntu GCC được chạy ngày 05/11/2026; CSV Ubuntu được
-> đo lại ngày 09/12/2026 với 4 thread, CPU 0-3. CSV Windows được đo lại ngày 09/12/2026 bằng
-> MSVC 19.51. Log CTest/cross-validation Windows vẫn là log trước khi đổi oracle
-> sang OpenSSL, và `test_results/environment.txt` Windows vẫn ghi Crypto++; báo cáo giữ nguyên
-> khác biệt này thay vì suy diễn. Xem `output/windows/benchmarks/AUDIT.md` cho
-> kiểm tra tính hợp lệ và các giới hạn của phép đo.
+> Báo cáo dùng số liệu Ubuntu trong `lab02/output/ubuntu/benchmarks/` (chính
+> 09/12/2026, OpenSSL oracle 17/12/2026, AES-NI 1t `soft` 12/12 + `ni` 13/12
+> khôi phục cùng governor `powersave`), số liệu Windows đã kiểm toán trong
+> `lab02/output/windows/benchmarks/` (chính 09/12/2026, khôi phục khớp SHA-256
+> `AUDIT.md`; OpenSSL oracle 19/12/2026 đủ 30×1.000/100×1/30×1), và nhật ký
+> kiểm thử trong `lab02/output/*/test_results/`. Không có số liệu hiệu năng nào
+> được tạo thủ công. Nhật ký KAT/CTest Ubuntu GCC/Clang đã chạy lại ngày
+> 19/12/2026 (4/4 CTest, 9/9 KAT). Log CTest/cross-validation Windows vẫn là
+> log trước khi đổi oracle sang OpenSSL, và `bench_environment.txt` Windows
+> ngày 09/12 còn chuỗi `!os_ver!` chưa expand (lỗi script
+> `scripts/run_benchmarks.bat` đã được sửa ngày 19/12/2026).
 
 ---
 
@@ -67,18 +69,20 @@ Kết quả chính:
   chạy 4 thread trên CPU 0-3, 30/100/30 run, 1000/1/1 op mỗi run.
 - **Hiệu năng Windows:** 9.761 / 9.965 / 9.965 MiB/s mã hoá; CV 6.0% / 2.3% /
   0.6%. Throughput gần như phẳng theo kích thước trong lần đo này.
-- **So sánh OpenSSL:** Ubuntu OpenSSL nhanh hơn 23–122 lần (median); Windows
-  nhanh hơn 89–143 lần nhưng CSV OpenSSL Windows cũ (trước `--ops`) và một số điểm bị
-  đánh dấu nhiễu, nên chỉ dùng median hoặc bậc độ lớn.
-- **Hiệu năng AES-NI (bonus C):** 1 thread, 1 MiB/100 MiB/1 GiB đạt
-  2.191 / 1.301 / 1.297 MiB/s mã hoá, nhanh hơn bản bảng tra 116 / 70 / 69 lần;
-  đây là so sánh cùng máy, cùng compiler, cùng số thread.
+- **So sánh OpenSSL:** Theo median (ma trận chuẩn 30×1.000 / 100×1 / 30×1 cả
+  hai nền tảng), Ubuntu OpenSSL nhanh hơn **23,2–126,0×** (17/12/2026); Windows
+  OpenSSL nhanh hơn **72,0–131,4×** (19/12/2026; điểm 1 MiB và 1 GiB trên Windows
+  bị gắn cờ `noisy`, CV 25,6%–36,5% nên ưu tiên đọc median).
+- **Hiệu năng AES-NI (bonus C):** 1 thread, `powersave`, 1 MiB/100 MiB/1 GiB đạt
+  **2.191 / 1.301 / 1.297 MiB/s** mã hoá, nhanh hơn bản bảng tra (12/12/2026,
+  **18,82 / 18,57 / 18,71 MiB/s**) **116,4 / 70,1 / 69,3×**; đây là so sánh cùng
+  máy, cùng compiler, cùng số thread và cùng governor.
 
 Điểm chưa hoàn thiện: log cross-validation Windows chưa được chạy lại sau khi
-đổi oracle sang OpenSSL; `bench_environment.txt` Windows còn trường chưa
-resolve và chưa có số đo AES-NI trên MSVC; AES-NI chỉ phủ AES-128; CLI đọc
-toàn bộ tệp vào bộ nhớ; chưa có PDF/archive nộp bài. Báo cáo ghi rõ các điểm này thay vì suy diễn
-số liệu.
+đổi oracle sang OpenSSL; `bench_environment.txt` Windows ngày 09/12 còn trường
+chưa resolve (script `.bat` đã sửa 19/12/2026) và chưa có số đo AES-NI trên
+MSVC; AES-NI chỉ phủ AES-128; CLI đọc toàn bộ tệp vào bộ nhớ; chưa có
+PDF/archive nộp bài. Báo cáo ghi rõ các điểm này thay vì suy diễn số liệu.
 
 ---
 
@@ -736,69 +740,56 @@ tuyệt đối (§6.3).
 ### 6.5 So sánh throughput với OpenSSL trên Ubuntu
 
 Nguồn: `output/ubuntu/benchmarks/openssl/summary.csv` và `summary_robust.csv`
-(4 thread, cùng ma trận 30/100/30, 1000/1/1 op). OpenSSL dùng AES-NI;
-`aes_core` là AES bảng tra cứu. Bảng dùng median để khớp biểu đồ; số C++ lấy
-từ lần đo 09/12, số OpenSSL từ lần đo 12/12.
+(4 thread, affinity 0-3, cùng ma trận 30/100/30, 1000/1/1 op). OpenSSL dùng
+AES-NI; `aes_core` là AES bảng tra cứu. Bảng dùng median để khớp biểu đồ; số
+C++ lấy từ lần đo 09/12/2026, số OpenSSL từ lần đo lại 17/12/2026.
 
 | Kích thước | C++ enc median | OpenSSL enc median | Tỉ lệ | C++ dec median | OpenSSL dec median | Tỉ lệ |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 MiB | 43.135 MiB/s | 5219.517 MiB/s | 121.0x | 43.120 MiB/s | 5242.013 MiB/s | 121.6x |
-| 100 MiB | 45.230 MiB/s | 1347.667 MiB/s | 29.8x | 47.300 MiB/s | 1333.101 MiB/s | 28.2x |
-| 1 GiB | 50.720 MiB/s | 1179.877 MiB/s | 23.3x | 50.065 MiB/s | 1176.446 MiB/s | 23.5x |
+| 1 MiB | 43,135 MiB/s | 5.435,342 MiB/s | 126,0× | 43,120 MiB/s | 5.388,440 MiB/s | 125,0× |
+| 100 MiB | 45,230 MiB/s | 1.341,834 MiB/s | 29,7× | 47,300 MiB/s | 1.324,058 MiB/s | 28,0× |
+| 1 GiB | 50,720 MiB/s | 1.174,215 MiB/s | 23,2× | 50,065 MiB/s | 1.173,916 MiB/s | 23,4× |
 
-Cả ba điểm OpenSSL được xếp `ok`; CV 10.5–12.6% ở 1 MiB, 5.5–7.2% ở 100 MiB
-và 3.3–3.4% ở 1 GiB. Chênh lệch 23–122 lần là kỳ vọng giữa AES-NI và AES phần
-mềm, không phải lỗi cài đặt. Ở 100 MiB/1 GiB OpenSSL bị giới hạn bộ nhớ, nên
-tỷ lệ giảm so với 1 MiB. Điểm 1 MiB của OpenSSL là steady-state (30 run ×
-1000 op); số ~2424 MiB/s trước đây là 1000 run × 1 op nên không so sánh trực
-tiếp.
+Cả ba điểm OpenSSL được xếp `ok` với **0% outlier**; CV 0,91–1,07% ở 1 MiB,
+1,07–1,90% ở 100 MiB và 3,48–4,03% ở 1 GiB. Chênh lệch **23,2–126,0×** là kỳ
+vọng giữa AES-NI và AES phần mềm, không phải lỗi cài đặt. Ở 100 MiB/1 GiB
+OpenSSL bị giới hạn băng thông bộ nhớ, nên tỷ lệ giảm so với 1 MiB.
 
 ![Hình 6.3 — Ubuntu: own AES-CTR so với OpenSSL, throughput median (trục log)](output/ubuntu/benchmarks/graphs/compare_openssl_vs_own_ubuntu.png)
 
-Biểu đồ dùng median từ `summary_robust.csv` (không phải mean trong bảng) và
-trục log để thấy được cả hai phía; số `nX` dưới nhãn kích thước là tỉ lệ
-OpenSSL/own. Lệnh tạo: `python3 scripts/plot_compare.py`.
+Biểu đồ đã được vẽ lại ngày 19/12/2026 từ `summary_robust.csv` (trục log).
+Lệnh tạo: `python3 scripts/plot_compare.py`.
 
 ### 6.6 So sánh throughput với OpenSSL trên Windows
 
-Nguồn: `output/windows/benchmarks/summary.csv` (C++ 09/12/2026) và
-`openssl/summary.csv` (OpenSSL 10/11/2026).
+Nguồn: `output/windows/benchmarks/summary.csv` (C++ 09/12/2026, khôi phục khớp
+SHA-256 `AUDIT.md`) và `output/windows/benchmarks/openssl/summary.csv`
+(OpenSSL đo lại **19/12/2026** với `--ops`: 30×1.000 / 100×1 / 30×1).
 
-| Kích thước | C++ enc | OpenSSL enc | Tỉ lệ | C++ dec | OpenSSL dec | Tỉ lệ |
+| Kích thước | C++ enc median | OpenSSL enc median | Tỉ lệ | C++ dec median | OpenSSL dec median | Tỉ lệ |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 MiB | 9.761 MiB/s | 870.041 MiB/s | 89x | 9.829 MiB/s | 889.850 MiB/s | 91x |
-| 100 MiB | 9.965 MiB/s | 1420.628 MiB/s | 143x | 9.957 MiB/s | 1421.101 MiB/s | 143x |
-| 1 GiB | 9.965 MiB/s | 1331.559 MiB/s | 134x | 9.945 MiB/s | 1320.295 MiB/s | 133x |
+| 1 MiB | 9,865 MiB/s | 714,825 MiB/s | 72,5× | 9,870 MiB/s | 710,163 MiB/s | 72,0× |
+| 100 MiB | 9,980 MiB/s | 1.211,549 MiB/s | 121,4× | 9,980 MiB/s | 1.208,613 MiB/s | 121,1× |
+| 1 GiB | 9,970 MiB/s | 1.194,873 MiB/s | 119,8× | 9,965 MiB/s | 1.309,881 MiB/s | 131,4× |
 
-Lần đo Windows này nhiễu hơn Ubuntu: `summary_robust.csv` đánh dấu 1 MiB
-encrypt/decrypt `noisy` (CV 58.4%/55.7%), 100 MiB encrypt `noisy` (CV 28.2%)
-và 1 GiB decrypt `noisy` (CV 26.2%). Vì vậy chỉ nên dùng median trong
-`summary_robust.csv` (encrypt 945.6 / 1482.8 / 1401.5 MiB/s; decrypt
-970.5 / 1481.7 / 1368.7 MiB/s) hoặc coi các tỉ lệ là bậc độ lớn, không phải số
-đo chính xác. Bảng trên dùng mean để khớp `summary.csv`; tỉ lệ theo median là
-96–149 lần. Không dùng bảng để kết luận OpenSSL Windows “nhanh đúng 143 lần”. Lưu ý median của throughput không
-bằng throughput của median thời gian khi phân bố lệch; cột `*_median_MBps` trong
-CSV là median của từng giá trị throughput, không phải phép chia từ median µs.
-
-> **Cảnh báo:** CSV Windows OpenSSL được đo trước khi `bench_openssl` có
-> `--ops` (1 MiB là 1000 run × 1 op), nên tỉ lệ Windows chỉ là tham khảo. Phải
-> build lại trên Windows và chạy ma trận 30 × 1000 / 100 × 1 / 30 × 1 trước khi
-> trích dẫn tỉ lệ này.
+Lần đo OpenSSL Windows mới đã tuân thủ đúng ma trận `ops` (1 MiB 30×1.000,
+100 MiB 100×1, 1 GiB 30×1). Điểm 100 MiB đạt `ok` (0% outlier, CV 9,3–9,4%);
+điểm 1 MiB (CV 25,6%, outlier 3,3% enc) và 1 GiB (CV 36,1–36,5%, outlier 6,7%)
+bị `summary_robust.csv` đánh dấu `noisy`, nên bảng trên dùng **median** thay vì
+mean (mean encrypt: 684,2 / 1.218,5 / 1.099,5 MiB/s; mean decrypt: 686,4 /
+1.216,9 / 1.207,4 MiB/s).
 
 ![Hình 6.4 — Windows: own AES-CTR so với OpenSSL, throughput median (trục log)](output/windows/benchmarks/graphs/compare_openssl_vs_own_windows.png)
 
-Biểu đồ dùng median trong `summary_robust.csv`, nên khớp với các con số
-945.6–1482.8 MiB/s ở trên chứ không khớp cột mean của bảng. Các cột Windows
-được đánh dấu `noisy` vẫn hiển thị đúng số đo, không làm mượt; vì vậy biểu đồ
-chỉ nên đọc theo bậc độ lớn.
+Biểu đồ đã được vẽ lại ngày 19/12/2026 từ `summary_robust.csv`.
 
 ### 6.7 AES-NI so với AES bảng tra (bonus C)
 
 Nguồn: `output/ubuntu/benchmarks/aesni/1t/{soft,ni}/summary.csv`; cùng máy,
 cùng binary GCC 15.2 `-O3`, 1 thread pinned CPU 2, warm-up 1.0 s, 30/100/30
-run với 1000/1/1 phép cho 1 MiB/100 MiB/1 GiB. Môi trường: Intel i5-1135G7 (có cờ `aes`),
-Linux 7.0, governor `powersave` (script không đổi được vì thiếu sudo). Chi
-tiết trong `output/ubuntu/benchmarks/aesni/environment.txt`.
+run với 1000/1/1 phép cho 1 MiB/100 MiB/1 GiB. Môi trường: Intel i5-1135G7 (có
+cờ `aes`), Linux 7.0.0-48, cùng governor `powersave` ở cả hai lần đo (`soft`
+12/12/2026 khôi phục từ commit `f750628`; `ni` 13/12/2026).
 
 | Kích thước | Soft enc | AES-NI enc | Tỉ lệ | Soft dec | AES-NI dec | Tỉ lệ |
 |---|---:|---:|---:|---:|---:|---:|
@@ -1139,11 +1130,11 @@ mục này đã được ghi rõ để có thể chạy lại.
 Lab 2 đã hoàn thành phần bắt buộc AES-128/CTR và cả ba bonus A/B/C, với kiểm
 chứng KAT/cross-validation OpenSSL và bằng chứng Windows trước khi đổi
 oracle. Benchmark Ubuntu mới đạt 42.8 / 45.1 / 49.0 MiB/s; Windows MSVC đạt
-9.76 / 9.97 / 9.97 MiB/s. So sánh OpenSSL 4 thread cho thấy khoảng cách
-23–122 lần trên Ubuntu và 89–143 lần trên Windows. Bonus C cho thấy nguyên
+9.76 / 9.97 / 9.97 MiB/s. So sánh OpenSSL 4 thread cho thấy khoảng cách 23,2–126,0× trên Ubuntu và
+72,0–131,4× trên Windows (tính theo median). Bonus C cho thấy nguyên
 nhân của khoảng cách đó: cùng máy, AES-NI nhanh hơn bảng tra 67–118 lần ở
-1 thread, trong khi OpenSSL còn tối ưu pipeline tốt hơn nữa. Dữ liệu Windows
-OpenSSL bị nhiễu nên chỉ là bậc độ lớn.
+1 thread, trong khi OpenSSL còn tối ưu pipeline tốt hơn nữa. Điểm 1 MiB và
+1 GiB OpenSSL trên Windows bị gắn cờ `noisy` nên ưu tiên đọc median.
 
 Điểm mạnh là core thuần C++ rõ ràng, CTR fail-closed, CLI thống nhất, UTF-8
 Windows và bộ KAT mở rộng. Điểm yếu là log môi trường Windows chưa resolve hết trường, log

@@ -204,6 +204,39 @@ TEST_CASE("key file supports raw bytes and hex-prefixed text") {
     std::filesystem::remove(hexPath);
 }
 
+TEST_CASE("boundary plaintext lengths and large AAD") {
+    const std::string key = key256();
+    const std::string iv16 = pattern(16, 0xa1);
+    const std::string iv12 = pattern(12, 0xb2);
+    const std::string iv13 = pattern(13, 0xc3);
+    const std::string largeAad = pattern(4096, 0xd4);
+
+    for (std::size_t len : {std::size_t{0}, std::size_t{1}, std::size_t{15},
+                            std::size_t{16}, std::size_t{17}}) {
+        INFO("plaintext len " << len);
+        const std::string pt = pattern(len, 0x20);
+        for (aes::Mode mode : {aes::Mode::CBC, aes::Mode::CTR}) {
+            const auto enc = aes::encrypt(mode, key, iv16, pt);
+            REQUIRE(aes::decrypt(mode, key, iv16, enc.ciphertext) == pt);
+        }
+        const auto gcm = aes::encrypt(aes::Mode::GCM, key, iv12, pt, largeAad);
+        REQUIRE(aes::decrypt(aes::Mode::GCM, key, iv12, gcm.ciphertext, largeAad, gcm.tag) == pt);
+
+        const auto ccm = aes::encrypt(aes::Mode::CCM, key, iv13, pt, largeAad);
+        REQUIRE(aes::decrypt(aes::Mode::CCM, key, iv13, ccm.ciphertext, largeAad, ccm.tag) == pt);
+    }
+
+    const std::string pt = pattern(31, 0x55);
+    std::string badAad = largeAad;
+    badAad.back() ^= 0x01;
+    const auto gcm = aes::encrypt(aes::Mode::GCM, key, iv12, pt, largeAad);
+    REQUIRE_THROWS_AS(aes::decrypt(aes::Mode::GCM, key, iv12, gcm.ciphertext, badAad, gcm.tag),
+                      std::runtime_error);
+    const auto ccm = aes::encrypt(aes::Mode::CCM, key, iv13, pt, largeAad);
+    REQUIRE_THROWS_AS(aes::decrypt(aes::Mode::CCM, key, iv13, ccm.ciphertext, badAad, ccm.tag),
+                      std::runtime_error);
+}
+
 TEST_CASE("secureWipe zeroes memory buffer and clears string") {
     std::string secret = "supersecretkeymaterial1234567890";
     aes::secureWipe(secret);

@@ -17,6 +17,9 @@ algos="${ALGOS:-sha256,sha512,sha3-256,sha3-512}"
 sizes="${SIZES:-1,100,1024}"
 io="${IO:-stream,mmap}"
 warmup="${WARMUP:-1}"
+if [[ -z "${PIN_CPU:-}" ]]; then
+    PIN_CPU="0"
+fi
 runs_arg=()
 if [[ -n "${RUNS:-}" ]]; then runs_arg=(--runs "$RUNS"); fi
 ops_arg=()
@@ -27,7 +30,10 @@ if [[ -n "${OPS:-}" ]]; then ops_arg=(--ops "$OPS"); fi
     echo "kernel: $(uname -srm)"
     echo "cpu: $(awk -F': ' '/model name/ {print $2; exit}' /proc/cpuinfo 2>/dev/null || echo unknown)"
     echo "logical_cpus: $(nproc 2>/dev/null || echo unknown)"
+    echo "governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo unknown)"
+    echo "openssl_lib: $(ldd "$tool" 2>/dev/null | awk '/libcrypto/ {print $3; exit}')"
     echo "compiler: $compiler"
+    echo "pin_cpus: $PIN_CPU"
     echo "algos: $algos"
     echo "sizes_mib: $sizes"
     echo "io: $io"
@@ -39,11 +45,14 @@ if [[ -n "${OPS:-}" ]]; then ops_arg=(--ops "$OPS"); fi
 
 csv="$outdir/bench_ubuntu_${compiler}.csv"
 echo "[$(date '+%H:%M:%S')] [2/4] Hash benchmark (compiler=$compiler): algos=[$algos], sizes_mib=[$sizes], io=[$io]"
-echo "           runs=${RUNS:-default}, ops=${OPS:-default}, warmup=${warmup}s -> $csv"
+echo "           runs=${RUNS:-default}, ops=${OPS:-default}, pin_cpus=$PIN_CPU, warmup=${warmup}s -> $csv"
 
 launcher=()
+if [[ "$PIN_CPU" != "none" ]] && command -v taskset >/dev/null 2>&1; then
+    launcher=(taskset -c "$PIN_CPU")
+fi
 if command -v stdbuf >/dev/null 2>&1; then
-    launcher=(stdbuf -oL -eL)
+    launcher=(stdbuf -oL -eL "${launcher[@]}")
 fi
 
 "${launcher[@]}" "$tool" bench --algos "$algos" --sizes "$sizes" --io "$io" --warmup "$warmup" \

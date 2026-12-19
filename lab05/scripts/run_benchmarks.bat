@@ -47,8 +47,22 @@ echo Running Lab 5 signature benchmarks using %compiler%...
 echo Matrix: runs %RUNS%, ops %OPS% (<=8 MiB), keygen %RUNS_KEYGEN%, warm-up %WARMUP%s
 echo Priority: %PRIORITY%, affinity mask: %PIN_MASK%
 
+set "ts=unknown"
+for /f "delims=" %%T in ('powershell -NoProfile -Command "Get-Date -Format o" 2^>nul') do set "ts=%%T"
+set "cpu_name=unknown"
+for /f "delims=" %%C in ('powershell -NoProfile -Command "(Get-CimInstance Win32_Processor | Select-Object -First 1 -ExpandProperty Name).Trim()" 2^>nul') do set "cpu_name=%%C"
+set "os_ver=unknown"
+for /f "delims=" %%O in ('ver') do set "os_ver=%%O"
+set "active_plan=unknown"
+for /f "tokens=2 delims=()" %%P in ('powercfg /getactivescheme 2^>nul') do set "active_plan=%%P"
+
 (
+    echo timestamp: %ts%
     echo platform: windows
+    echo os: %os_ver%
+    echo cpu: %cpu_name%
+    echo logical_cpus: %NUMBER_OF_PROCESSORS%
+    echo power_plan: %active_plan%
     echo compiler: %compiler%
     echo priority: %PRIORITY%
     echo affinity_mask: %PIN_MASK%

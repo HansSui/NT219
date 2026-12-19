@@ -29,6 +29,8 @@ mkdir -p "$out_dir"
     echo "kernel: $(uname -srm)"
     echo "cpu: $(awk -F': ' '/model name/ {print $2; exit}' /proc/cpuinfo 2>/dev/null || echo unknown)"
     echo "logical_cpus: $(nproc 2>/dev/null || echo unknown)"
+    echo "governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo unknown)"
+    echo "openssl_lib: $(ldd "$bin" 2>/dev/null | awk '/libcrypto/ {print $3; exit}')"
     echo "compiler: $compiler"
     echo "pin_cpus: $PIN_CPU"
     echo "runs: $runs"
@@ -42,8 +44,16 @@ mkdir -p "$out_dir"
 csv="$out_dir/bench_ubuntu_${compiler}_signatures.csv"
 echo "Lab 5 benchmark: ECDSA-P256/P384 + RSA-PSS-3072, runs=$runs, ops=$ops (<=8 MiB), keygen=$runs_keygen"
 echo "affinity=$PIN_CPU, warmup=${warmup}s -> $csv"
-"${launcher[@]}" "$bin" bench --runs "$runs" --runs-keygen "$runs_keygen" --ops "$ops" \
-    --warmup "$warmup" --out "$csv" --verbose
+if [[ -x /usr/bin/time ]]; then
+    /usr/bin/time -f "%M" -o "$out_dir/.rss_tmp" \
+        "${launcher[@]}" "$bin" bench --runs "$runs" --runs-keygen "$runs_keygen" --ops "$ops" \
+        --warmup "$warmup" --out "$csv" --verbose
+    echo "peak_rss_kb: $(cat "$out_dir/.rss_tmp" 2>/dev/null || echo unknown)" >> "$out_dir/bench_environment.txt"
+    rm -f "$out_dir/.rss_tmp"
+else
+    "${launcher[@]}" "$bin" bench --runs "$runs" --runs-keygen "$runs_keygen" --ops "$ops" \
+        --warmup "$warmup" --out "$csv" --verbose
+fi
 
 python3 "$root/scripts/summarize_bench.py" --input "$csv" --out "$out_dir/summary_${compiler}.csv"
 python3 "$root/scripts/plot_bench.py" --input "$csv" --out-dir "$out_dir/graph" --platform "ubuntu-$compiler"

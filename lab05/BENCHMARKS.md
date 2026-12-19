@@ -1,8 +1,8 @@
 # Lab 5 — Benchmark method and matrix
 
-Ubuntu results are committed under `output/ubuntu/benchmarks/`; the Windows
-scripts exist but were not run here. The report prose is intentionally left for
-later.
+Ubuntu (2026-12-17, GCC 15.2, CPU 0) and Windows (2026-12-19, MSVC, CPU 0)
+results are committed under `output/ubuntu/benchmarks/` and
+`output/windows/benchmarks/`, with cross-OS comparisons under `output/compare/`.
 
 ## What is measured
 
@@ -44,11 +44,9 @@ Defaults chosen by `scripts/run_benchmarks.sh`:
   above 8 MiB use 1 operation per run. Key generation uses 1 operation per run.
 
 This matches the Lab 2/Lab 6 operation-count rule. The actual counts are
-recorded in `output/ubuntu/benchmarks/bench_environment.txt` and the `ops`
-column of the CSV.
-
-The committed 2026-12-12 8 MiB rows were measured before this threshold change
-(they used 1 op/run). Rerun `scripts/run_benchmarks.sh` before quoting them.
+recorded in `output/ubuntu/benchmarks/bench_environment.txt`,
+`output/windows/benchmarks/bench_environment.txt`, and the `ops` column of each
+CSV (both platforms now cover 30 × 1000 through 8 MiB).
 
 ```bash
 cd lab05
@@ -87,6 +85,34 @@ runs, ops, elapsed_{mean,median,sd,ci95}_ms, ops_{mean,median,sd,ci95}
 - sign latency vs message size (log scale, 95% CI)
 - verify latency vs message size (log scale, 95% CI)
 - keygen latency by algorithm (log scale, 95% CI)
+
+## Ubuntu vs Windows comparison
+
+`scripts/plot_crossplatform.py` reads the per-platform summary CSVs and writes
+Lab 1-style comparison charts and ratio heatmaps under `output/compare/`:
+
+```bash
+cd lab05
+python3 scripts/plot_crossplatform.py              # mean (default)
+python3 scripts/plot_crossplatform.py --stat median
+```
+
+Outputs:
+
+- `output/compare/cross_platform_summary.csv` (27 matched rows, mean + median)
+- `output/compare/graph/cross_throughput_by_algo_1MB.png`
+- `output/compare/graph/cross_latency_by_algo_16KB.png`
+- `output/compare/graph/cross_keygen_by_algo.png`
+- `output/compare/graph/cross_throughput_vs_size.png`
+- `output/compare/graph/cross_latency_vs_size.png`
+- `output/compare/graph/heatmap_throughput_ubuntu.png`
+- `output/compare/graph/heatmap_throughput_windows.png`
+- `output/compare/graph/heatmap_throughput_ratio_windows_vs_ubuntu.png`
+- `output/compare/graph/heatmap_latency_ratio_windows_vs_ubuntu.png`
+
+Note: different hosts/compilers/sessions, so ratios are indicative rather than
+an OS-only experiment; Windows `ecdsa-p256` 1 MiB and 8 MiB show throttling
+noise (CV 77.6% / 14.9%).
 
 ## What the analysis must cover
 

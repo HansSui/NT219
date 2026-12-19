@@ -17,6 +17,7 @@ printf 'different payload' > msg2.bin
 "$tool" keygen --algo rsa-pss-3072 --pub rsa.pub --priv rsa.priv
 "$tool" keygen --algo ecdsa-p256 --format der --pub ec.pub.der --priv ec.priv.der
 [[ -s ec.pub && -s ec.priv && -s ec384.pub && -s ec384.priv && -s rsa.pub && -s rsa.priv && -s ec.pub.der && -s ec.priv.der ]]
+[[ "$(stat -c '%a' ec.priv)" == "600" && "$(stat -c '%a' ec384.priv)" == "600" && "$(stat -c '%a' rsa.priv)" == "600" && "$(stat -c '%a' ec.priv.der)" == "600" ]]
 
 # ECDSA DER, raw and base64.
 "$tool" sign --algo ecdsa-p256 --in msg.bin --priv ec.priv --out ec.sig

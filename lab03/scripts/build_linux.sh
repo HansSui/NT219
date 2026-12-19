@@ -54,7 +54,8 @@ if [[ -f "$build/CMakeCache.txt" ]]; then
     cached="$(sed -n 's/^OPENSSL_CRYPTO_LIBRARY:FILEPATH=//p' "$build/CMakeCache.txt" | head -n1)"
     want="${OPENSSL_ROOT_DIR:-}"
     if [[ -n "$cached" ]] &&
-       { [[ -n "$want" && "$cached" != "$want/"* ]] ||
+       { [[ ! -e "$cached" ]] ||
+         [[ -n "$want" && "$cached" != "$want/"* ]] ||
          [[ -z "$want" && "$cached" == "$HOME"/* ]]; }; then
         rm -f "$build/CMakeCache.txt"
     fi

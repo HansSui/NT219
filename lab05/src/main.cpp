@@ -218,10 +218,10 @@ void commandKeygen(const Options& options) {
     const keyio::Key key = keyio::generate(algo);
     if (options.format == "pem") {
         util::writeFile(options.pubPath, keyio::publicPem(key));
-        util::writeFile(options.privPath, keyio::privatePem(key));
+        util::writePrivateFile(options.privPath, keyio::privatePem(key));
     } else {
         util::writeFile(options.pubPath, keyio::publicDer(key));
-        util::writeFile(options.privPath, keyio::privateDer(key));
+        util::writePrivateFile(options.privPath, keyio::privateDer(key));
     }
     if (options.verbose)
         std::cerr << "wrote " << options.pubPath << " and " << options.privPath

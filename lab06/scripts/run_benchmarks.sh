@@ -31,6 +31,7 @@ rm -f "$out_dir"/bench_ubuntu_${compiler}_*.csv "$out_dir"/summary.csv "$out_dir
     echo "kernel: $(uname -srm)"
     echo "cpu: $(awk -F': ' '/model name/ {print $2; exit}' /proc/cpuinfo 2>/dev/null || echo unknown)"
     echo "logical_cpus: $(nproc 2>/dev/null || echo unknown)"
+    echo "governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo unknown)"
     echo "openssl_lib: $(ldd "$bin" 2>/dev/null | awk '/libcrypto/ {print $3; exit}')"
     echo "compiler: $compiler"
     echo "pin_cpus: $PIN_CPU"
@@ -43,13 +44,29 @@ rm -f "$out_dir"/bench_ubuntu_${compiler}_*.csv "$out_dir"/summary.csv "$out_dir
     echo "warmup_s: $warmup"
 } > "$out_dir/bench_environment.txt"
 
+max_rss_kb=0
 for algo in $algos; do
     csv="$out_dir/bench_ubuntu_${compiler}_${algo}.csv"
     echo "Benchmarking $algo: runs=$runs ops=$ops keygen=$runs_keygen -> $csv"
-    "${launcher[@]}" "$bin" bench --algo "$algo" --sizes "$sizes" \
-        --runs "$runs" --runs-keygen "$runs_keygen" --ops "$ops" \
-        --warmup "$warmup" --out "$csv" --verbose
+    if [[ -x /usr/bin/time ]]; then
+        /usr/bin/time -f "%M" -o "$out_dir/.rss_tmp" \
+            "${launcher[@]}" "$bin" bench --algo "$algo" --sizes "$sizes" \
+            --runs "$runs" --runs-keygen "$runs_keygen" --ops "$ops" \
+            --warmup "$warmup" --out "$csv" --verbose
+        rss_now="$(cat "$out_dir/.rss_tmp" 2>/dev/null || echo 0)"
+        if [[ "$rss_now" =~ ^[0-9]+$ ]] && (( rss_now > max_rss_kb )); then
+            max_rss_kb="$rss_now"
+        fi
+        rm -f "$out_dir/.rss_tmp"
+    else
+        "${launcher[@]}" "$bin" bench --algo "$algo" --sizes "$sizes" \
+            --runs "$runs" --runs-keygen "$runs_keygen" --ops "$ops" \
+            --warmup "$warmup" --out "$csv" --verbose
+    fi
 done
+if (( max_rss_kb > 0 )); then
+    echo "peak_rss_kb: $max_rss_kb" >> "$out_dir/bench_environment.txt"
+fi
 python3 "$root/scripts/summarize_bench.py" --dir "$out_dir"
 python3 "$root/scripts/plot_bench.py" --dir "$out_dir" \
     --out-dir "$out_dir/graphs" --platform "ubuntu-$compiler"

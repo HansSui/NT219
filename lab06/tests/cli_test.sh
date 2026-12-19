@@ -10,6 +10,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 
 # --- ML-DSA sign/verify and negative cases ---------------------------------
 "$tool" keygen --algo mldsa-44 --pub dsa.pub --priv dsa.priv
+[[ "$(stat -c '%a' dsa.priv)" == "600" ]]
 printf 'NT219 ML-DSA CLI message' > msg.bin
 "$tool" sign --algo mldsa-44 --in msg.bin --priv dsa.priv --out sig.bin
 "$tool" verify --algo mldsa-44 --in msg.bin --sig sig.bin --pub dsa.pub >/dev/null
@@ -41,8 +42,10 @@ fi
 
 # --- ML-KEM encaps/decaps and negative cases -------------------------------
 "$tool" keygen --algo mlkem-512 --pub kem.pub --priv kem.priv
+[[ "$(stat -c '%a' kem.priv)" == "600" ]]
 "$tool" encaps --algo mlkem-512 --pub kem.pub --ct ct.bin --ss ss.bin
 "$tool" decaps --algo mlkem-512 --priv kem.priv --ct ct.bin --ss ss2.bin
+[[ "$(stat -c '%a' ss.bin)" == "600" && "$(stat -c '%a' ss2.bin)" == "600" ]]
 cmp -s ss.bin ss2.bin || fail "valid ciphertext did not recover the shared secret"
 
 cp ct.bin bad.ct

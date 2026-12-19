@@ -22,5 +22,13 @@ scripts/run_benchmarks.sh gcc
 ## Windows
 
 Windows MSVC, MinGW GCC, and MinGW Clang CTest (`6/6`) and KAT (`2/2`) results
-from `scripts/build_windows.bat` are saved under `windows/test_results/`;
-Windows benchmark results remain open.
+from `scripts/build_windows.bat` are saved under `windows/test_results/`.
+Windows benchmark CSVs (720 rows, 2026-12-19), `summary.csv`, and `graphs/` are
+saved under `windows/benchmarks/` (note: `bench_environment.txt` was missing for
+that run; `scripts/run_benchmarks.bat` now writes it).
+
+## Cross-OS Comparison (`compare/`)
+
+- `compare/cross_platform_summary.csv` — 24 matched Ubuntu vs Windows rows (mean + median)
+- `compare/graph/*.png` — 9 Lab 1-style comparison charts and ratio heatmaps
+- Regenerate: `python3 scripts/plot_crossplatform.py`

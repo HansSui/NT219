@@ -9,6 +9,7 @@ cd "$tmp"
 
 "$tool" keygen --bits 3072 --pub pub.pem --priv priv.pem
 [[ -s pub.pem && -s priv.pem && -s pub.der && -s priv.der && -s priv.json ]]
+[[ "$(stat -c '%a' priv.pem)" == "600" && "$(stat -c '%a' priv.der)" == "600" ]]
 grep -q '"modulus_bits": 3072' priv.json
 
 printf 'direct OAEP payload' > small.txt

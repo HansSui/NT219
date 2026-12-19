@@ -223,9 +223,9 @@ void commandKeygen(const Options& options) {
         ? replaceExtension(options.privPath, ".json") : options.metadataPath;
 
     util::writeFile(options.pubPath, rsa::publicPem(key));
-    util::writeFile(options.privPath, rsa::privatePem(key));
+    util::writePrivateFile(options.privPath, rsa::privatePem(key));
     util::writeFile(pubDer, rsa::publicDer(key));
-    util::writeFile(privDer, rsa::privateDer(key));
+    util::writePrivateFile(privDer, rsa::privateDer(key));
 
     std::ostringstream json;
     json << "{\n"

@@ -7,6 +7,11 @@
 #include <iterator>
 #include <stdexcept>
 #include <string>
+#ifndef _WIN32
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 namespace util {
 
@@ -30,6 +35,32 @@ inline void writeFile(const std::string& path, const std::string& data) {
     if (!file.good()) throw std::runtime_error("cannot open output file: " + path);
     file.write(data.data(), static_cast<std::streamsize>(data.size()));
     if (!file.good()) throw std::runtime_error("failed while writing output file: " + path);
+}
+
+// Create sensitive outputs (private keys, shared secrets) with mode 0600 on POSIX.
+inline void writePrivateFile(const std::string& path, const std::string& data) {
+#ifdef _WIN32
+    writeFile(path, data);
+#else
+    const std::filesystem::path target = std::filesystem::u8path(path);
+    if (target.has_parent_path()) {
+        std::error_code error;
+        std::filesystem::create_directories(target.parent_path(), error);
+    }
+    const int fd = ::open(target.c_str(), O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR);
+    if (fd < 0) throw std::runtime_error("cannot open output file: " + path);
+    const bool chmodOk = ::fchmod(fd, S_IRUSR | S_IWUSR) == 0;
+    std::size_t written = 0;
+    bool writeOk = chmodOk;
+    while (writeOk && written < data.size()) {
+        const ssize_t n = ::write(fd, data.data() + written, data.size() - written);
+        if (n <= 0) { writeOk = false; break; }
+        written += static_cast<std::size_t>(n);
+    }
+    const bool closeOk = ::close(fd) == 0;
+    if (!writeOk || !closeOk)
+        throw std::runtime_error("failed while writing private output file: " + path);
+#endif
 }
 
 inline std::string toHex(const std::string& bytes) {

@@ -6,7 +6,7 @@
 **MSSV:** 25522012  
 **Lớp:** NT219.R11.ANTT  
 **Ngày hoàn thành:** 21/10/2026  
-**Ngày cập nhật:** 13/12/2026  
+**Ngày cập nhật:** 19/12/2026  
 
 > Báo cáo này được viết bằng tiếng Việt. Toàn bộ số liệu hiệu năng lấy từ các tệp CSV
 > trong `output/ubuntu/benchmarks/` và `output/windows/benchmarks/`; không có số liệu
@@ -518,7 +518,7 @@ Bộ test Catch2 trong `tests/test_core.cpp` gồm các nhóm:
 | Non-AEAD | Round-trip ECB/CBC/OFB/CFB/CTR với plaintext 37 byte |
 | XTS | Round-trip với khối cuối không đầy đủ (ciphertext stealing) |
 | AEAD | GCM/CCM round-trip; sửa tag, sai IV, sai khoá, sai AAD đều throw |
-| Biên | Plaintext rỗng; khoá/IV sai độ dài; AAD trên non-AEAD bị từ chối |
+| Biên | Plaintext `{0, 1, 15, 16, 17}` B (CBC/CTR/GCM/CCM), AAD 4.096 B (GCM/CCM + tamper 1 bit); khoá/IV sai độ dài; AAD trên non-AEAD bị từ chối |
 | Container | Serialize/parse; header bị cắt; magic sai |
 | Key file | File raw và file `hex:` |
 

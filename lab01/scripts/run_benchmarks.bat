@@ -83,9 +83,28 @@ echo modes:   %modes%
 echo sizes:   %sizes%
 echo out:     %out%
 
+rem Gather system metadata matching run_benchmarks.sh
+set "ts=unknown"
+for /f "delims=" %%T in ('powershell -NoProfile -Command "Get-Date -Format o" 2^>nul') do set "ts=%%T"
+set "cpu_name=unknown"
+for /f "delims=" %%C in ('powershell -NoProfile -Command "(Get-CimInstance Win32_Processor | Select-Object -First 1 -ExpandProperty Name).Trim()" 2^>nul') do set "cpu_name=%%C"
+set "os_ver=unknown"
+for /f "delims=" %%O in ('ver') do set "os_ver=%%O"
+set "active_plan=unknown"
+for /f "tokens=2 delims=()" %%P in ('powercfg /getactivescheme 2^>nul') do set "active_plan=%%P"
+set "pin_label=%PIN_MASK%"
+if not defined PIN_MASK set "pin_label=default"
+
 (
+    echo timestamp: %ts%
     echo platform: %platform%
+    echo os: %os_ver%
+    echo cpu: %cpu_name%
+    echo logical_cpus: %NUMBER_OF_PROCESSORS%
+    echo power_plan: %active_plan%
     echo compiler: %compiler%
+    echo priority: %priority%
+    echo affinity_mask: %pin_label%
     echo threads: %threads%
     echo runs: %runs%
     echo ops: %ops%

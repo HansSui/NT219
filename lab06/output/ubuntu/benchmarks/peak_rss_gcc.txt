@@ -1,0 +1,12 @@
+timestamp: 2026-12-19T12:49:07+07:00
+tool: lab06/build/ubuntu-gcc/pqtool
+command: pqtool bench --algo {mldsa-44,mlkem-768} --sizes 1024,16384,1048576,8388608 --runs 1 --runs-keygen 1 --ops 1 --warmup 0
+note: memory-only probe (max payload 8 MiB); timings excluded due to single-run probe
+[mldsa-44]
+	User time (seconds): 0.20
+	System time (seconds): 0.01
+	Maximum resident set size (kbytes): 17500
+[mlkem-768]
+	User time (seconds): 0.01
+	System time (seconds): 0.00
+	Maximum resident set size (kbytes): 9476

@@ -48,6 +48,17 @@ if [[ -z "${OPENSSL_ROOT_DIR:-}" && "$global_ok" -eq 0 ]]; then
 fi
 
 build="$root/build/ubuntu-$compiler"
+# Drop a stale cache when the cached OpenSSL library moved or disappeared.
+if [[ -f "$build/CMakeCache.txt" ]]; then
+    cached="$(sed -n 's/^OPENSSL_CRYPTO_LIBRARY:FILEPATH=//p' "$build/CMakeCache.txt" | head -n1)"
+    want="${OPENSSL_ROOT_DIR:-}"
+    if [[ -n "$cached" ]] &&
+       { [[ ! -e "$cached" ]] ||
+         [[ -n "$want" && "$cached" != "$want/"* ]] ||
+         [[ -z "$want" && "$cached" == "$HOME"/* ]]; }; then
+        rm -f "$build/CMakeCache.txt"
+    fi
+fi
 args=(-S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$cxx")
 if [[ -n "${OPENSSL_ROOT_DIR:-}" ]]; then args+=(-DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR"); fi
 cmake "${args[@]}"

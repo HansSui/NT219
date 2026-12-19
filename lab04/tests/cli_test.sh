@@ -31,7 +31,9 @@ done
 "$tool" --kat "$kat" | grep -q "0 failed"
 
 if command -v openssl >/dev/null 2>&1; then
-    export OPENSSL_CONF="${OPENSSL_CONF:-/etc/ssl/openssl.cnf}"
+    if [[ ! -r "${OPENSSL_CONF:-}" && -r /etc/ssl/openssl.cnf ]]; then
+        export OPENSSL_CONF=/etc/ssl/openssl.cnf
+    fi
     openssl req -x509 -newkey rsa:3072 -nodes -keyout cert.key -out cert.pem -days 1 \
         -subj '/CN=lab4.example/O=NT219' -addext 'subjectAltName=DNS:lab4.example' \
         -addext 'keyUsage=digitalSignature,keyEncipherment' -sha256 >/dev/null 2>&1

@@ -1,0 +1,7 @@
+timestamp: 2026-12-19T12:49:06+07:00
+tool: lab05/build/ubuntu-gcc/sigtool
+command: sigtool bench --runs 1 --runs-keygen 1 --ops 1 --warmup 0
+note: memory-only probe (max payload 8 MiB); timings excluded due to single-run probe
+	User time (seconds): 1.27
+	System time (seconds): 0.01
+	Maximum resident set size (kbytes): 17844

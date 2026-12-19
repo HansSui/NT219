@@ -45,43 +45,60 @@ Environment overrides: `ALGOS`, `SIZES`, `RUNS`, `OPS`, `RUNS_KEYGEN`,
 
 ## Results
 
-- Raw CSVs: `output/ubuntu/benchmarks/bench_ubuntu_gcc_*.csv`
-- Statistics: `output/ubuntu/benchmarks/summary.csv`
-- Environment: `output/ubuntu/benchmarks/bench_environment.txt`
-- Plots: `output/ubuntu/benchmarks/graphs/`
-- Windows: scripted only; no Windows evidence is claimed here.
+- Ubuntu raw CSVs: `output/ubuntu/benchmarks/bench_ubuntu_gcc_*.csv` (2026-12-17, 720 rows)
+- Ubuntu statistics & env: `output/ubuntu/benchmarks/summary.csv`, `bench_environment.txt`
+- Ubuntu plots: `output/ubuntu/benchmarks/graphs/`
+- Windows raw CSVs: `output/windows/benchmarks/bench_windows_msvc_*.csv` (2026-12-19, 720 rows; missing `bench_environment.txt` for that run — `scripts/run_benchmarks.bat` now writes it)
+- Windows statistics & plots: `output/windows/benchmarks/summary.csv`, `output/windows/benchmarks/graphs/`
+- Cross-OS comparison: `output/compare/cross_platform_summary.csv` and `output/compare/graph/*.png`
 
-### ML-DSA latency
+### Ubuntu vs Windows comparison
 
-The 8 MiB rows below were measured under the old 1-op policy; rerun before
-quoting them.
+Regenerate with:
+
+```bash
+cd lab06
+python3 scripts/plot_crossplatform.py              # mean (default)
+python3 scripts/plot_crossplatform.py --stat median
+```
+
+Outputs under `output/compare/`: `cross_platform_summary.csv` (24 matched rows,
+mean + median) and 9 charts under `graph/` (`cross_throughput_by_algo_1MB.png`,
+`cross_latency_by_algo_16KB.png`, `cross_mlkem_and_keygen.png`,
+`cross_throughput_vs_size.png`, `cross_latency_vs_size.png`,
+`heatmap_throughput_ubuntu.png`, `heatmap_throughput_windows.png`,
+`heatmap_throughput_ratio_windows_vs_ubuntu.png`,
+`heatmap_latency_ratio_windows_vs_ubuntu.png`). Different hosts and missing
+Windows env log mean ratios are indicative, not an OS-only experiment.
+
+### ML-DSA and ML-KEM latency (Ubuntu, 2026-12-17)
 
 | Algo | Operation | Size | Ops/run | Latency mean (ms) | 95% CI (ms) | Throughput (ops/s) | CV |
 |---|---|---:|---:|---:|---:|---:|---:|
-| mldsa-44 | keygen | n/a | 1 | 0.1048 | 0.000744 | 9548.3 | 2.0% |
-| mldsa-44 | sign | 1 KiB | 1000 | 0.6263 | 0.00608 | 1597.7 | 2.7% |
-| mldsa-44 | sign | 16 KiB | 1000 | 0.6646 | 0.00783 | 1506.2 | 3.3% |
-| mldsa-44 | sign | 1 MiB | 1000 | 2.998 | 0.00928 | 333.6 | 0.9% |
-| mldsa-44 | sign | 8 MiB | 1 | 20.01 | 0.223 | 50.0 | 3.1% |
-| mldsa-44 | verify | 1 KiB | 1000 | 0.1237 | 0.000657 | 8084.8 | 1.5% |
-| mldsa-44 | verify | 16 KiB | 1000 | 0.1581 | 0.00145 | 6327.1 | 2.6% |
-| mldsa-44 | verify | 1 MiB | 1000 | 2.515 | 0.0167 | 397.8 | 1.8% |
-| mldsa-44 | verify | 8 MiB | 1 | 19.28 | 0.227 | 51.9 | 3.3% |
-| mldsa-65 | keygen | n/a | 1 | 0.1816 | 0.00327 | 5519.0 | 5.0% |
-| mldsa-65 | sign | 1 KiB | 1000 | 1.017 | 0.00865 | 983.9 | 2.4% |
-| mldsa-65 | sign | 16 KiB | 1000 | 1.045 | 0.0113 | 958.0 | 3.0% |
-| mldsa-65 | sign | 1 MiB | 1000 | 3.498 | 0.0474 | 286.3 | 3.8% |
-| mldsa-65 | sign | 8 MiB | 1 | 19.59 | 0.362 | 51.2 | 5.2% |
-| mldsa-65 | verify | 1 KiB | 1000 | 0.1902 | 0.00134 | 5259.5 | 2.0% |
-| mldsa-65 | verify | 16 KiB | 1000 | 0.2285 | 0.00171 | 4378.9 | 2.1% |
-| mldsa-65 | verify | 1 MiB | 1000 | 2.69 | 0.0328 | 372.1 | 3.4% |
-| mldsa-65 | verify | 8 MiB | 1 | 21.27 | 0.53 | 47.2 | 7.0% |
-| mlkem-512 | decaps | n/a | 1000 | 0.02379 | 0.000476 | 42152.4 | 5.6% |
-| mlkem-512 | encaps | n/a | 1000 | 0.01609 | 0.000233 | 62240.6 | 4.0% |
-| mlkem-512 | keygen | n/a | 1 | 0.02229 | 0.000215 | 44887.2 | 2.7% |
-| mlkem-768 | decaps | n/a | 1000 | 0.03071 | 0.000277 | 32577.2 | 2.5% |
-| mlkem-768 | encaps | n/a | 1000 | 0.02006 | 0.000305 | 49938.9 | 4.2% |
-| mlkem-768 | keygen | n/a | 1 | 0.0335 | 0.000561 | 29913.1 | 4.7% |
+| mldsa-44 | keygen | n/a | 1 | 0.1158 | 0.0028 | 8672.2 | 6.8% |
+| mldsa-44 | sign | 1 KiB | 1000 | 0.6425 | 0.0088 | 1558.7 | 3.8% |
+| mldsa-44 | sign | 16 KiB | 1000 | 0.6918 | 0.0121 | 1448.8 | 4.9% |
+| mldsa-44 | sign | 1 MiB | 1000 | 3.0863 | 0.0201 | 324.1 | 1.8% |
+| mldsa-44 | sign | 8 MiB | 1000 | 21.4842 | 0.2854 | 46.6 | 3.7% |
+| mldsa-44 | verify | 1 KiB | 1000 | 0.1262 | 0.0009 | 7927.3 | 2.1% |
+| mldsa-44 | verify | 16 KiB | 1000 | 0.1733 | 0.0055 | 5804.2 | 8.9% |
+| mldsa-44 | verify | 1 MiB | 1000 | 2.7172 | 0.0545 | 369.1 | 5.6% |
+| mldsa-44 | verify | 8 MiB | 1000 | 20.8216 | 0.3735 | 48.1 | 5.0% |
+| mldsa-65 | keygen | n/a | 1 | 0.1973 | 0.0021 | 5071.7 | 2.9% |
+| mldsa-65 | sign | 1 KiB | 1000 | 1.0377 | 0.0230 | 967.0 | 6.2% |
+| mldsa-65 | sign | 16 KiB | 1000 | 1.1087 | 0.0344 | 907.8 | 8.7% |
+| mldsa-65 | sign | 1 MiB | 1000 | 3.7487 | 0.0562 | 267.2 | 4.2% |
+| mldsa-65 | sign | 8 MiB | 1000 | 22.3900 | 0.3188 | 44.7 | 4.0% |
+| mldsa-65 | verify | 1 KiB | 1000 | 0.1993 | 0.0053 | 5039.3 | 7.4% |
+| mldsa-65 | verify | 16 KiB | 1000 | 0.2459 | 0.0087 | 4096.8 | 9.9% |
+| mldsa-65 | verify | 1 MiB | 1000 | 2.6604 | 0.0189 | 376.0 | 2.0% |
+| mldsa-65 | verify | 8 MiB | 1000 | 19.9191 | 0.0723 | 50.2 | 1.0% |
+| mlkem-512 | decaps | n/a | 1000 | 0.0245 | 0.0005 | 40901.3 | 5.2% |
+| mlkem-512 | encaps | n/a | 1000 | 0.0162 | 0.0003 | 61858.6 | 4.5% |
+| mlkem-512 | keygen | n/a | 1 | 0.0252 | 0.0005 | 39801.0 | 5.0% |
+| mlkem-768 | decaps | n/a | 1000 | 0.0323 | 0.0004 | 30971.6 | 3.3% |
+| mlkem-768 | encaps | n/a | 1000 | 0.0213 | 0.0004 | 47109.4 | 5.1% |
+| mlkem-768 | keygen | n/a | 1 | 0.0429 | 0.0018 | 23581.2 | 11.9% |
 
 ### Interpretation
 

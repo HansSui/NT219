@@ -35,9 +35,35 @@ if defined OPS set OPS_ARG=--ops %OPS%
 set "OPS_LABEL=%OPS%"
 if not defined OPS set "OPS_LABEL=default"
 
+if not defined PIN_MASK set "PIN_MASK=1"
+if not defined PRIORITY set "PRIORITY=high"
+
+set "start_opts=/wait /b /%PRIORITY%"
+if not "%PIN_MASK%"=="0" set "start_opts=%start_opts% /affinity %PIN_MASK%"
+
+set "old_scheme="
+for /f "tokens=4" %%G in ('powercfg /getactivescheme 2^>nul') do set "old_scheme=%%G"
+powercfg /setactive SCHEME_MIN >nul 2>&1
+
+set "ts=unknown"
+for /f "delims=" %%T in ('powershell -NoProfile -Command "Get-Date -Format o" 2^>nul') do set "ts=%%T"
+set "cpu_name=unknown"
+for /f "delims=" %%C in ('powershell -NoProfile -Command "(Get-CimInstance Win32_Processor | Select-Object -First 1 -ExpandProperty Name).Trim()" 2^>nul') do set "cpu_name=%%C"
+set "os_ver=unknown"
+for /f "delims=" %%O in ('ver') do set "os_ver=%%O"
+set "active_plan=unknown"
+for /f "tokens=2 delims=()" %%P in ('powercfg /getactivescheme 2^>nul') do set "active_plan=%%P"
+
 (
+    echo timestamp: %ts%
     echo platform: windows
+    echo os: %os_ver%
+    echo cpu: %cpu_name%
+    echo logical_cpus: %NUMBER_OF_PROCESSORS%
+    echo power_plan: %active_plan%
     echo compiler: %COMPILER%
+    echo priority: %PRIORITY%
+    echo affinity_mask: %PIN_MASK%
     echo algos: %ALGOS%
     echo sizes_mib: %SIZES%
     echo io: %IO%
@@ -47,16 +73,22 @@ if not defined OPS set "OPS_LABEL=default"
     echo tool: %TOOL%
 ) > "%OUTDIR%\bench_environment.txt"
 
-"%TOOL%" bench --algos "%ALGOS%" --sizes "%SIZES%" --io "%IO%" --warmup %WARMUP% %RUNS_ARG% %OPS_ARG% --out "%OUTDIR%\bench_windows_%COMPILER%.csv"
-if errorlevel 1 exit /b 1
+set "rc=0"
+start "" %start_opts% "%TOOL%" bench --algos "%ALGOS%" --sizes "%SIZES%" --io "%IO%" --warmup %WARMUP% %RUNS_ARG% %OPS_ARG% --out "%OUTDIR%\bench_windows_%COMPILER%.csv"
+set "rc=%errorlevel%"
+if not "%rc%"=="0" goto :done
 %PYTHON% "%ROOT%\scripts\summarize_bench.py" --input "%OUTDIR%\bench_windows_%COMPILER%.csv" --out "%OUTDIR%\summary_windows_%COMPILER%.csv"
-if errorlevel 1 exit /b 1
+if errorlevel 1 set "rc=1" & goto :done
 %PYTHON% -c "import matplotlib" >nul 2>nul
 if errorlevel 1 (
     echo [warn] matplotlib is not installed for %PYTHON%; skipping plots.
     echo        Install it with: %PYTHON% -m pip install matplotlib
 ) else (
     %PYTHON% "%ROOT%\scripts\plot_bench.py" --input "%OUTDIR%\summary_windows_%COMPILER%.csv" --out-dir "%OUTDIR%\graphs" --platform "Windows %COMPILER%"
-    if errorlevel 1 exit /b 1
+    if errorlevel 1 set "rc=1" & goto :done
 )
 echo benchmarks written to %OUTDIR%
+
+:done
+if defined old_scheme powercfg /setactive %old_scheme% >nul 2>&1
+exit /b %rc%

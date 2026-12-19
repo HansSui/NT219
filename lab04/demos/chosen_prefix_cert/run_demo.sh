@@ -46,7 +46,9 @@ if ! make_certs_bin="$(find_bin make_certs MAKE_CERTS)" || ! hashtool_bin="$(fin
 fi
 
 hc="${HASHCLASH_DIR:-$HOME/Downloads/hashclash}"
-export OPENSSL_CONF="${OPENSSL_CONF:-/etc/ssl/openssl.cnf}"
+if [[ ! -r "${OPENSSL_CONF:-}" && -r /etc/ssl/openssl.cnf ]]; then
+    export OPENSSL_CONF=/etc/ssl/openssl.cnf
+fi
 
 if [[ "$chosen" -eq 1 ]]; then
     cpc="$hc/scripts/cpc.sh"

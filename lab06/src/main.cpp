@@ -204,10 +204,10 @@ void commandKeygen(const Options& options) {
     const pq::Key key = pq::generate(algo);
     if (options.format == "pem") {
         util::writeFile(options.pubPath, pq::publicPem(key));
-        util::writeFile(options.privPath, pq::privatePem(key));
+        util::writePrivateFile(options.privPath, pq::privatePem(key));
     } else {
         util::writeFile(options.pubPath, pq::publicDer(key));
-        util::writeFile(options.privPath, pq::privateDer(key));
+        util::writePrivateFile(options.privPath, pq::privateDer(key));
     }
 }
 
@@ -248,7 +248,7 @@ void commandEncaps(const Options& options) {
     const pq::Key key = loadValidated(options.pubPath, algo, false);
     const pq::Encapsulation result = pq::encapsulate(key);
     util::writeFile(options.ctPath, result.ciphertext);
-    util::writeFile(options.ssPath, result.secret);
+    util::writePrivateFile(options.ssPath, result.secret);
 }
 
 void commandDecaps(const Options& options) {
@@ -258,7 +258,7 @@ void commandDecaps(const Options& options) {
     requireKem(algo);
     const pq::Key key = loadValidated(options.privPath, algo, true);
     const std::string secret = pq::decapsulate(key, util::readFile(options.ctPath));
-    util::writeFile(options.ssPath, secret);
+    util::writePrivateFile(options.ssPath, secret);
 }
 
 void commandCert(const Options& options) {
